@@ -21,8 +21,9 @@ SITE = "https://bedsizer.com"
 NAME = "bedsizer"
 ADS_ENABLED = False          # turn on after AdSense approval; slots keep their size either way
 ADSENSE_CLIENT = ""          # ca-pub-XXXXXXXXXXXXXXXX
-CONTACT_EMAIL = ""           # set before launch (see TRASPASO.md)
+CONTACT_EMAIL = "calendars261@gmail.com"
 YEAR = 2026
+CF_BEACON = "9e7a45b17c0d4aa59f3e25e243a7d741"  # Cloudflare Web Analytics (public token)
 
 DATA = json.loads((ROOT / "data" / "beds.json").read_text(encoding="utf-8"))
 BEDS = DATA["beds"]
@@ -515,6 +516,7 @@ def layout(p):
 </div></footer>
 <script type="application/json" id="bed-data">{drawing_js_beds()}</script>
 <script src="/draw.js" defer></script><script src="/app.js" defer></script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "{CF_BEACON}"}}'></script>
 </body>
 </html>'''
 
@@ -548,8 +550,11 @@ def build():
         target = DIST / path.strip("/") / "index.html" if path != "/" else DIST / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(doc, encoding="utf-8")
-    for f in ("style.css", "draw.js", "app.js", "favicon.svg"):
-        shutil.copy(ROOT / "static" / f, DIST / f)
+    for f in ROOT.joinpath("static").iterdir():
+        shutil.copy(f, DIST / f.name)
+    import hashlib
+    hashes = {p.path: hashlib.sha1(out_html[p.path].encode()).hexdigest()[:12] for p in pages}
+    (DIST / "hashes.json").write_text(json.dumps(hashes, sort_keys=True))
     nf = Page("/404/", "Page not found | bedsizer", "This page doesn't exist.",
               '<section class="wrap" style="padding:60px 32px"><h1>Page not found</h1><p class="lead">Try the <a href="/">bed size tool</a> or the <a href="/bed-sizes/">size chart</a>.</p></section>')
     (DIST / "404.html").write_text(layout(nf).replace(f'<link rel="canonical" href="{SITE}/404/">', '<meta name="robots" content="noindex">'), encoding="utf-8")

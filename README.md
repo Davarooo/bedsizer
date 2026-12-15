@@ -30,6 +30,6 @@ DNS lives in Vercel: 4 A + 4 AAAA records to GitHub Pages and `www` CNAME `davar
 
 ## Before launch
 
-- [ ] Set `CONTACT_EMAIL` in `src/build.py`.
+- [x] Contact email set (same as the calendar sites).
 - [ ] Submit `https://bedsizer.com/sitemap.xml` in Search Console and Bing Webmaster Tools.
 - [ ] After AdSense approval: set `ADSENSE_CLIENT`, the real slot ids, and `ADS_ENABLED = True`.
