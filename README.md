@@ -25,7 +25,7 @@ Needs Python 3.10+ and Node 18+ (Node only runs `static/draw.js` to pre-render t
 
 ## Publishing
 
-The workflow publishes only when the repo has two secrets: `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+The workflow publishes only when the repo has the secret `CLOUDFLARE_API_TOKEN` (Cloudflare Pages: Edit). The account id is in the workflow file.
 Without them it still builds and tests, and skips the publish step.
 
 ## Before launch
