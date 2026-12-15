@@ -12,6 +12,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from editorial import EDITORIAL, TRIOS  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
 SITE = "https://bedsizer.com"
@@ -304,51 +307,83 @@ def compare_hub():
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>Bed size comparisons</h1>
   <p class="lead">Two mattresses at the same scale, headboards aligned, with the difference in inches.</p>
-  <div class="grid" style="margin-top:32px">{"".join(pair_card(a, b) for a, b in DATA["comparisons"])}</div>
+  <h2 style="margin:32px 0 16px">Three at a time</h2>
+  <div class="grid">{"".join(f'<a class="card" href="/compare/{"-vs-".join(t)}/"><span class="t">{e(" vs ".join(BY_ID[i]["name"] for i in t))}</span><span class="d">{e(" · ".join(f"{fmt(BY_ID[i]['w'])}×{fmt(BY_ID[i]['l'])} in" for i in t))}</span><span class="go">Compare all three →</span></a>' for t in TRIOS)}</div>
+  <h2 style="margin:40px 0 16px">Two at a time</h2>
+  <div class="grid">{"".join(pair_card(a, b) for a, b in DATA["comparisons"])}</div>
 </section>'''
     return Page("/compare/", "Mattress Size Comparisons Drawn to Scale | bedsizer",
                 "Queen vs king, full vs queen, twin vs full and more: each pair of mattress sizes drawn at the same scale.",
                 body, crumbs=[("Comparisons", "/compare/")])
 
 
-def compare_page(a, b):
-    A, B = BY_ID[a], BY_ID[b]
-    rooms = [r for r in ROOMS if r[0] >= 9 and r[0] <= 14][:8]
+def faq_html(slug):
+    ed = EDITORIAL.get(slug)
+    if not ed:
+        return "", None
+    items = "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in ed["faq"])
+    schema = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [
+        {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in ed["faq"]]}
+    return f'<div class="prose faq"><h2>Questions people ask</h2>{items}</div>', schema
+
+
+def compare_page(*ids):
+    beds = [BY_ID[i] for i in ids]
+    slug = "-vs-".join(ids)
+    names = " vs ".join(b["name"] for b in beds)
+    big = max(b["w"] for b in beds) > 80
+    rooms = [r for r in ROOMS if (r[0] >= 12 if big else 9 <= r[0] <= 14)][:8]
     rows = ""
     for w, l in rooms:
-        cells = ""
-        for X in (A, B):
-            side, foot, lvl = fit(X, w, l)
-            cells += f'<td class="lvl-{lvl}">{VERDICT[lvl]}</td>'
+        cells = "".join(f'<td class="lvl-{fit(X, w, l)[2]}">{VERDICT[fit(X, w, l)[2]]}</td>' for X in beds)
         rows += f'<tr><td><a href="/rooms/{w}x{l}-bedroom/">{w} × {l} ft</a></td>{cells}</tr>'
-    da, db = A["w"] * A["l"], B["w"] * B["l"]
-    more = (f"{abs(db - da) / da * 100:.0f}% more" if db > da else f"{abs(db - da) / da * 100:.0f}% less") if da != db else "the same"
+    ed = EDITORIAL.get(slug, {})
+    if len(beds) == 2:
+        A, B = beds
+        da, db = A["w"] * A["l"], B["w"] * B["l"]
+        more = (f"{abs(db - da) / da * 100:.0f}% more" if db > da else f"{abs(db - da) / da * 100:.0f}% less") if da != db else "the same"
+        lead = f"{diff_sentence(A, B)} That's {more} sleeping surface."
+        facts = (f'<div><span>{e(A["name"])}</span><b>{dims(A)}</b></div><div><span>{e(B["name"])}</span><b>{dims(B)}</b></div>'
+                 f'<div><span>Width difference</span><b>{inches(abs(B["w"] - A["w"]))}</b></div>'
+                 f'<div><span>Length difference</span><b>{inches(abs(B["l"] - A["l"]))}</b></div>')
+        visual = ""
+        tool_html = tool("compare-tool", ids[0], 12 if not big else 14, 12 if not big else 14, ids[1])
+        desc = f"{diff_sentence(A, B)} See {an(A['name'])} and {an(B['name'])} drawn to scale and check which one fits your bedroom."
+    else:
+        lead = "Three sizes side by side at the same scale, with the room each one needs."
+        facts = "".join(f'<div><span>{e(b["name"])}</span><b>{dims(b)}</b></div>' for b in beds)
+        visual = '<h2>Side by side, to scale</h2>' + lineup(beds, 1.6)
+        tool_html = tool("compare-tool", ids[1], 11, 12, ids[2])
+        desc = (" vs ".join(f"{b['name']} {fmt(b['w'])}x{fmt(b['l'])} in" for b in beds)
+                + ". All three drawn to scale, with the room size each one needs.")
+    answer = f'<div class="answer"><b>Short answer.</b> {e(ed["answer"])}</div>' if ed.get("answer") else ""
+    faq, faq_schema = faq_html(slug)
+    head = "".join(f"<th>{e(b['name'])}</th>" for b in beds)
+    suits = "".join(f'<p><b>{e(b["name"])}:</b> {e(b["best"])}.</p>' for b in beds)
     body = f'''<section class="wrap" style="padding-top:8px">
-  <h1>{e(A["name"])} vs {e(B["name"])}</h1>
-  <p class="lead">{e(diff_sentence(A, B))} That's {more} sleeping surface.</p>
-  <div class="facts">
-    <div><span>{e(A["name"])}</span><b>{dims(A)}</b></div>
-    <div><span>{e(B["name"])}</span><b>{dims(B)}</b></div>
-    <div><span>Width difference</span><b>{inches(abs(B["w"] - A["w"]))}</b></div>
-    <div><span>Length difference</span><b>{inches(abs(B["l"] - A["l"]))}</b></div>
-  </div>
-  <h2>Both in your room</h2>
-  {tool("compare-tool", a, 12, 12, b)}
+  <h1>{e(names)} size</h1>
+  <p class="lead">{e(lead)}</p>
+  {answer}
+  <div class="facts">{facts}</div>
+  {visual}
+  <h2>See them in your room</h2>
+  {tool_html}
 </section>
 {ad("compare-1")}
 <section class="wrap section" style="padding-top:0">
   <h2 style="margin-bottom:16px">Which fits your room?</h2>
-  <div class="table-wrap"><table><thead><tr><th>Room</th><th>{e(A["name"])}</th><th>{e(B["name"])}</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <div class="table-wrap"><table><thead><tr><th>Room</th>{head}</tr></thead><tbody>{rows}</tbody></table></div>
   <p class="fine">Comfortable means 24 in beside the bed and 30 in at the foot, headboard on the first wall listed.</p>
-  <div class="prose"><h2>Who each one suits</h2>
-  <p><b>{e(A["name"])}:</b> {e(A["best"])}.</p><p><b>{e(B["name"])}:</b> {e(B["best"])}.</p></div>
+  <div class="prose"><h2>Who each one suits</h2>{suits}</div>
+  {faq}
 </section>'''
-    title = f"{A['name']} vs {B['name']} Size: Dimensions Compared to Scale | bedsizer"
+    title = f"{names} Size: Dimensions Compared to Scale | bedsizer"
     if len(title) > 70:
-        title = f"{A['name']} vs {B['name']}: Size Compared to Scale | bedsizer"
-    desc = f"{diff_sentence(A, B)} See {an(A['name'])} and {an(B['name'])} drawn to scale and check which one fits your bedroom."
-    return Page(f"/compare/{pair_slug(a, b)}/", title, desc, body,
-                crumbs=[("Comparisons", "/compare/"), (f"{A['name']} vs {B['name']}", f"/compare/{pair_slug(a, b)}/")])
+        title = f"{names}: Size Compared to Scale | bedsizer"
+    if len(title) > 70:
+        title = f"{names} Size | bedsizer"
+    return Page(f"/compare/{slug}/", title, desc, body, schema=faq_schema,
+                crumbs=[("Comparisons", "/compare/"), (names, f"/compare/{slug}/")])
 
 
 def rooms_hub():
@@ -494,6 +529,7 @@ def all_pages():
     pages = [home(), sizes_hub(), compare_hub(), rooms_hub()]
     pages += [size_page(b) for b in BEDS]
     pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
+    pages += [compare_page(*t) for t in TRIOS]
     pages += [room_page(w, l) for w, l in ROOMS]
     pages += info_pages()
     return pages

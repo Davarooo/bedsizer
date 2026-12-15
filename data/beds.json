@@ -1,33 +1,301 @@
 {
   "_note": "Mattress dimensions in inches (width x length). Standard US sizes. Each entry lists where the figure was checked.",
   "beds": [
-    {"id": "crib", "name": "Crib", "w": 27.25, "l": 51.625, "group": "kids", "best": "Babies and toddlers in a full-size crib", "source": "cpsc-1241", "note": "Federal minimum for a full-size crib mattress; it may not be thicker than 6 in."},
-    {"id": "twin", "name": "Twin", "w": 38, "l": 75, "group": "standard", "best": "Kids, bunk beds, small guest rooms", "source": "standard"},
-    {"id": "twin-xl", "name": "Twin XL", "w": 38, "l": 80, "group": "standard", "best": "College dorms, tall teens", "source": "standard"},
-    {"id": "full", "name": "Full", "w": 54, "l": 75, "group": "standard", "best": "One adult, smaller bedrooms", "source": "sleepdoctor", "aka": "Double"},
-    {"id": "full-xl", "name": "Full XL", "w": 54, "l": 80, "group": "uncommon", "best": "One tall adult who wants more width than a twin XL", "source": "amerisleep"},
-    {"id": "queen", "name": "Queen", "w": 60, "l": 80, "group": "standard", "best": "Most couples; the most common size", "source": "sleepdoctor"},
-    {"id": "olympic-queen", "name": "Olympic Queen", "w": 66, "l": 80, "group": "uncommon", "best": "Couples who want more width without a king", "source": "amerisleep"},
-    {"id": "rv-short-queen", "name": "RV Short Queen", "w": 60, "l": 75, "group": "uncommon", "best": "Campers and RVs", "source": "standard"},
-    {"id": "king", "name": "King", "w": 76, "l": 80, "group": "standard", "best": "Couples who want space, kids or pets in bed", "source": "sleepdoctor", "aka": "Eastern King"},
-    {"id": "split-king", "name": "Split King", "w": 76, "l": 80, "group": "uncommon", "best": "Couples with adjustable bases or different firmness needs", "source": "standard", "note": "Two Twin XL mattresses (38 x 80 in each) side by side."},
-    {"id": "california-king", "name": "California King", "w": 72, "l": 84, "group": "standard", "best": "Tall sleepers; 4 in longer than a king", "source": "standard"},
-    {"id": "wyoming-king", "name": "Wyoming King", "w": 84, "l": 84, "group": "oversized", "best": "Couples sharing the bed with a child or a large dog", "source": "amerisleep"},
-    {"id": "texas-king", "name": "Texas King", "w": 80, "l": 98, "group": "oversized", "best": "Very tall sleepers", "source": "amerisleep"},
-    {"id": "alaskan-king", "name": "Alaskan King", "w": 108, "l": 108, "group": "oversized", "best": "Families who co-sleep", "source": "rtings"}
+    {
+      "id": "crib",
+      "name": "Crib",
+      "w": 27.25,
+      "l": 51.625,
+      "group": "kids",
+      "best": "Babies and toddlers in a full-size crib",
+      "source": "cpsc-1241",
+      "note": "Federal minimum for a full-size crib mattress; it may not be thicker than 6 in."
+    },
+    {
+      "id": "twin",
+      "name": "Twin",
+      "w": 38,
+      "l": 75,
+      "group": "standard",
+      "best": "Kids, bunk beds, small guest rooms",
+      "source": "standard"
+    },
+    {
+      "id": "twin-xl",
+      "name": "Twin XL",
+      "w": 38,
+      "l": 80,
+      "group": "standard",
+      "best": "College dorms, tall teens",
+      "source": "standard"
+    },
+    {
+      "id": "full",
+      "name": "Full",
+      "w": 54,
+      "l": 75,
+      "group": "standard",
+      "best": "One adult, smaller bedrooms",
+      "source": "sleepdoctor",
+      "aka": "Double"
+    },
+    {
+      "id": "full-xl",
+      "name": "Full XL",
+      "w": 54,
+      "l": 80,
+      "group": "uncommon",
+      "best": "One tall adult who wants more width than a twin XL",
+      "source": "amerisleep"
+    },
+    {
+      "id": "queen",
+      "name": "Queen",
+      "w": 60,
+      "l": 80,
+      "group": "standard",
+      "best": "Most couples; the most common size",
+      "source": "sleepdoctor"
+    },
+    {
+      "id": "olympic-queen",
+      "name": "Olympic Queen",
+      "w": 66,
+      "l": 80,
+      "group": "uncommon",
+      "best": "Couples who want more width without a king",
+      "source": "amerisleep"
+    },
+    {
+      "id": "rv-short-queen",
+      "name": "RV Short Queen",
+      "w": 60,
+      "l": 75,
+      "group": "uncommon",
+      "best": "Campers and RVs",
+      "source": "standard"
+    },
+    {
+      "id": "king",
+      "name": "King",
+      "w": 76,
+      "l": 80,
+      "group": "standard",
+      "best": "Couples who want space, kids or pets in bed",
+      "source": "sleepdoctor",
+      "aka": "Eastern King"
+    },
+    {
+      "id": "split-king",
+      "name": "Split King",
+      "w": 76,
+      "l": 80,
+      "group": "uncommon",
+      "best": "Couples with adjustable bases or different firmness needs",
+      "source": "standard",
+      "note": "Two Twin XL mattresses (38 x 80 in each) side by side."
+    },
+    {
+      "id": "california-king",
+      "name": "California King",
+      "w": 72,
+      "l": 84,
+      "group": "standard",
+      "best": "Tall sleepers; 4 in longer than a king",
+      "source": "standard"
+    },
+    {
+      "id": "wyoming-king",
+      "name": "Wyoming King",
+      "w": 84,
+      "l": 84,
+      "group": "oversized",
+      "best": "Couples sharing the bed with a child or a large dog",
+      "source": "amerisleep"
+    },
+    {
+      "id": "texas-king",
+      "name": "Texas King",
+      "w": 80,
+      "l": 98,
+      "group": "oversized",
+      "best": "Very tall sleepers",
+      "source": "amerisleep"
+    },
+    {
+      "id": "alaskan-king",
+      "name": "Alaskan King",
+      "w": 108,
+      "l": 108,
+      "group": "oversized",
+      "best": "Families who co-sleep",
+      "source": "rtings"
+    }
   ],
   "sources": {
-    "standard": {"title": "Common US retail size (same figure across major mattress makers)", "url": ""},
-    "sleepdoctor": {"title": "Sleep Doctor: Mattress sizes", "url": "https://www.thesleepdoctor.com/mattress-sizes/"},
-    "amerisleep": {"title": "Amerisleep: How to measure a mattress (non-standard sizes)", "url": "https://amerisleep.com/blog/how-to-measure-a-mattress/"},
-    "rtings": {"title": "RTINGS: Mattress size guide and dimensions chart", "url": "https://www.rtings.com/mattress/learn/size-guide-and-dimensions-chart"},
-    "cpsc-1241": {"title": "16 CFR part 1241, Safety Standard for Crib Mattresses", "url": "https://www.ecfr.gov/current/title-16/chapter-II/subchapter-B/part-1241"}
+    "standard": {
+      "title": "Common US retail size (same figure across major mattress makers)",
+      "url": ""
+    },
+    "sleepdoctor": {
+      "title": "Sleep Doctor: Mattress sizes",
+      "url": "https://www.thesleepdoctor.com/mattress-sizes/"
+    },
+    "amerisleep": {
+      "title": "Amerisleep: How to measure a mattress (non-standard sizes)",
+      "url": "https://amerisleep.com/blog/how-to-measure-a-mattress/"
+    },
+    "rtings": {
+      "title": "RTINGS: Mattress size guide and dimensions chart",
+      "url": "https://www.rtings.com/mattress/learn/size-guide-and-dimensions-chart"
+    },
+    "cpsc-1241": {
+      "title": "16 CFR part 1241, Safety Standard for Crib Mattresses",
+      "url": "https://www.ecfr.gov/current/title-16/chapter-II/subchapter-B/part-1241"
+    }
   },
   "comparisons": [
-    ["queen", "king"], ["full", "queen"], ["twin", "full"], ["twin-xl", "full"], ["king", "california-king"],
-    ["twin", "twin-xl"], ["queen", "california-king"], ["full", "full-xl"], ["queen", "olympic-queen"],
-    ["king", "split-king"], ["california-king", "wyoming-king"], ["king", "wyoming-king"], ["wyoming-king", "texas-king"],
-    ["texas-king", "alaskan-king"], ["king", "alaskan-king"], ["twin-xl", "full-xl"], ["full", "king"], ["twin", "queen"]
+    [
+      "queen",
+      "king"
+    ],
+    [
+      "full",
+      "queen"
+    ],
+    [
+      "twin",
+      "full"
+    ],
+    [
+      "twin-xl",
+      "full"
+    ],
+    [
+      "king",
+      "california-king"
+    ],
+    [
+      "alaskan-king",
+      "california-king"
+    ],
+    [
+      "twin",
+      "twin-xl"
+    ],
+    [
+      "queen",
+      "california-king"
+    ],
+    [
+      "full",
+      "full-xl"
+    ],
+    [
+      "queen",
+      "olympic-queen"
+    ],
+    [
+      "king",
+      "split-king"
+    ],
+    [
+      "california-king",
+      "wyoming-king"
+    ],
+    [
+      "king",
+      "wyoming-king"
+    ],
+    [
+      "wyoming-king",
+      "texas-king"
+    ],
+    [
+      "texas-king",
+      "alaskan-king"
+    ],
+    [
+      "king",
+      "alaskan-king"
+    ],
+    [
+      "twin-xl",
+      "full-xl"
+    ],
+    [
+      "full",
+      "king"
+    ],
+    [
+      "twin",
+      "queen"
+    ]
   ],
-  "rooms": [[8,10],[9,10],[9,12],[10,10],[10,11],[10,12],[11,11],[11,12],[12,12],[12,13],[12,14],[13,13],[13,15],[14,14],[14,16],[16,16]]
+  "rooms": [
+    [
+      8,
+      10
+    ],
+    [
+      9,
+      10
+    ],
+    [
+      9,
+      12
+    ],
+    [
+      10,
+      10
+    ],
+    [
+      10,
+      11
+    ],
+    [
+      10,
+      12
+    ],
+    [
+      11,
+      11
+    ],
+    [
+      11,
+      12
+    ],
+    [
+      12,
+      12
+    ],
+    [
+      12,
+      13
+    ],
+    [
+      12,
+      14
+    ],
+    [
+      13,
+      13
+    ],
+    [
+      13,
+      15
+    ],
+    [
+      14,
+      14
+    ],
+    [
+      14,
+      16
+    ],
+    [
+      16,
+      16
+    ]
+  ]
 }

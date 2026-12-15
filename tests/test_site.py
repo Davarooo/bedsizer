@@ -168,3 +168,19 @@ def test_static_svg_present_on_tool_pages():
     for rel in ["index.html", "bed-sizes/queen/index.html", "compare/queen-vs-king/index.html", "rooms/10x12-bedroom/index.html"]:
         t = (DIST / rel).read_text(encoding="utf-8")
         assert '<div class="tool-drawing"><svg' in t, rel
+
+
+def test_editorial_pages_exist_and_numbers_match():
+    from editorial import EDITORIAL
+    for slug in EDITORIAL:
+        assert (DIST / "compare" / slug / "index.html").exists(), slug
+    q, k = build.BY_ID["queen"], build.BY_ID["king"]
+    assert k["w"] - q["w"] == 16 and k["l"] == q["l"] == 80
+    f = build.BY_ID["full"]
+    assert (q["w"] - f["w"], q["l"] - f["l"]) == (6, 5) and f["w"] / 2 == 27
+    c = build.BY_ID["california-king"]
+    assert (k["w"] - c["w"], c["l"] - k["l"]) == (4, 4) and k["w"] * k["l"] == 6080 and c["w"] * c["l"] == 6048
+    t, x = build.BY_ID["twin"], build.BY_ID["twin-xl"]
+    assert x["l"] - t["l"] == 5 and 2 * x["w"] == k["w"] and x["l"] == k["l"]
+    assert build.fit(k, 10, 12)[0] == 22 and build.fit(q, 10, 12)[0] == 30
+    assert build.fit(f, 10, 10)[0] == 33
