@@ -1,0 +1,170 @@
+"""Checks that block publishing. Run: python -m pytest -q"""
+import json
+import re
+import subprocess
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parent.parent
+DIST = ROOT / "dist"
+sys.path.insert(0, str(ROOT / "src"))
+import build  # noqa: E402
+
+
+@pytest.fixture(scope="session", autouse=True)
+def site():
+    build.build()
+    return DIST
+
+
+def pages():
+    return sorted(DIST.rglob("index.html"))
+
+
+# ---------------------------------------------------------------- data
+
+EXPECTED = {  # inches, checked against the sources listed in data/beds.json
+    "twin": (38, 75), "twin-xl": (38, 80), "full": (54, 75), "full-xl": (54, 80), "queen": (60, 80),
+    "olympic-queen": (66, 80), "king": (76, 80), "california-king": (72, 84), "wyoming-king": (84, 84),
+    "texas-king": (80, 98), "alaskan-king": (108, 108), "crib": (27.25, 51.625),
+}
+
+
+@pytest.mark.parametrize("bid,size", EXPECTED.items())
+def test_known_dimensions(bid, size):
+    b = build.BY_ID[bid]
+    assert (b["w"], b["l"]) == size
+
+
+def test_every_bed_has_a_source():
+    for b in build.BEDS:
+        assert b["source"] in build.SOURCES, b["id"]
+
+
+def test_comparisons_reference_real_beds_and_are_unique():
+    seen = set()
+    for a, b in build.DATA["comparisons"]:
+        assert a in build.BY_ID and b in build.BY_ID and a != b
+        key = tuple(sorted((a, b)))
+        assert key not in seen, key
+        seen.add(key)
+
+
+def test_fit_rule():
+    q = build.BY_ID["queen"]
+    assert build.fit(q, 10, 12)[2] == "good"      # 30 in each side, 60 in at the foot
+    assert build.fit(build.BY_ID["king"], 10, 12)[2] == "tight"
+    assert build.fit(build.BY_ID["alaskan-king"], 8, 10)[2] == "no"
+
+
+# ---------------------------------------------------------------- pages
+
+class Collector(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links, self.ids, self.titles, self.h1 = [], [], [], 0
+        self._in_title = False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "a" and a.get("href"):
+            self.links.append(a["href"])
+        if "id" in a:
+            self.ids.append(a["id"])
+        if tag == "h1":
+            self.h1 += 1
+        if tag == "title":
+            self._in_title = True
+
+    def handle_endtag(self, tag):
+        if tag == "title":
+            self._in_title = False
+
+    def handle_data(self, d):
+        if self._in_title:
+            self.titles.append(d)
+
+
+def parse(p):
+    c = Collector()
+    c.feed(p.read_text(encoding="utf-8"))
+    return c
+
+
+def test_page_count():
+    assert len(pages()) >= 50
+
+
+def test_no_unfilled_placeholders():
+    for p in pages() + [DIST / "404.html"]:
+        t = p.read_text(encoding="utf-8")
+        assert "{{SVG:" not in t, p
+        assert "None" not in re.sub(r"<script.*?</script>", "", t, flags=re.S), p
+
+
+def test_one_h1_and_unique_titles():
+    titles = {}
+    for p in pages():
+        c = parse(p)
+        assert c.h1 == 1, p
+        title = "".join(c.titles)
+        assert title and title not in titles, (p, titles.get(title))
+        titles[title] = p
+        assert len(title) <= 75, (title, len(title))
+
+
+def test_unique_ids_per_page():
+    for p in pages():
+        ids = parse(p).ids
+        dup = {i for i in ids if ids.count(i) > 1}
+        assert not dup, (p, dup)
+
+
+def test_internal_links_resolve():
+    for p in pages():
+        for href in parse(p).links:
+            if href.startswith("/") and not href.startswith("//"):
+                path = href.split("#")[0]
+                target = DIST / path.strip("/") / "index.html" if path.endswith("/") else DIST / path.strip("/")
+                if path == "/":
+                    target = DIST / "index.html"
+                assert target.exists(), (p, href)
+
+
+def test_sitemap_matches_pages():
+    xml = (DIST / "sitemap.xml").read_text()
+    locs = re.findall(r"<loc>https://bedsizer.com(.*?)</loc>", xml)
+    assert len(locs) == len(pages())
+    for loc in locs:
+        f = DIST / loc.strip("/") / "index.html" if loc != "/" else DIST / "index.html"
+        assert f.exists(), loc
+
+
+def test_every_page_has_canonical_and_description():
+    for p in pages():
+        t = p.read_text(encoding="utf-8")
+        assert '<link rel="canonical" href="https://bedsizer.com/' in t, p
+        m = re.search(r'<meta name="description" content="([^"]+)"', t)
+        assert m and 50 <= len(m.group(1)) <= 200, (p, m and len(m.group(1)))
+
+
+# ---------------------------------------------------------------- drawings
+
+def test_drawing_is_to_scale():
+    """The bed rectangle in the room SVG must be exactly the mattress size in inches."""
+    spec = {"t": {"kind": "room", "id": "t", "roomW": 10, "roomL": 12, "unit": "in", "nightstands": False, "person": False,
+                  "bed": {"id": "queen", "name": "Queen", "w": 60, "l": 80}}}
+    out = subprocess.run(["node", str(ROOT / "src" / "render.js")], input=json.dumps(spec),
+                         capture_output=True, text=True, check=True)
+    svg = json.loads(out.stdout)["t"]
+    assert 'x="30" y="4" width="60" height="80"' in svg     # centered on a 120 in wall
+    assert ">30 in<" in svg and ">60 in<" in svg             # side and foot labels
+
+
+def test_static_svg_present_on_tool_pages():
+    for rel in ["index.html", "bed-sizes/queen/index.html", "compare/queen-vs-king/index.html", "rooms/10x12-bedroom/index.html"]:
+        t = (DIST / rel).read_text(encoding="utf-8")
+        assert '<div class="tool-drawing"><svg' in t, rel

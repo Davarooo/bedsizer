@@ -1,0 +1,530 @@
+"""Static site generator for bedsizer.com.
+
+python src/build.py  ->  dist/
+
+Every drawing is produced by static/draw.js (run through Node) so the HTML that
+search engines and no-JS visitors see is the same picture the live tool draws.
+"""
+import html
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DIST = ROOT / "dist"
+SITE = "https://bedsizer.com"
+NAME = "bedsizer"
+ADS_ENABLED = False          # turn on after AdSense approval; slots keep their size either way
+ADSENSE_CLIENT = ""          # ca-pub-XXXXXXXXXXXXXXXX
+CONTACT_EMAIL = ""           # set before launch (see TRASPASO.md)
+YEAR = 2026
+
+DATA = json.loads((ROOT / "data" / "beds.json").read_text(encoding="utf-8"))
+BEDS = DATA["beds"]
+BY_ID = {b["id"]: b for b in BEDS}
+SOURCES = DATA["sources"]
+STANDARD = [b for b in BEDS if b["group"] == "standard"]
+ROOMS = sorted(DATA["rooms"], key=lambda r: (r[0] * r[1], r[0]))
+
+e = html.escape
+
+
+def fmt(n):
+    return ("%g" % n) if n != int(n) else str(int(n))
+
+
+def inches(n):
+    return f'<span data-len="{n}">{fmt(round(n, 2)) if n % 1 else int(n)} in</span>'
+
+
+def dims(b):
+    return f'<span data-dims="{b["w"]}x{b["l"]}">{fmt(b["w"])} in × {fmt(b["l"])} in</span>'
+
+
+def area(b):
+    return f'<span data-area="{b["w"]}x{b["l"]}">{b["w"] * b["l"] / 144:.1f} sq ft</span>'
+
+
+def ft_in(n):
+    f, i = divmod(round(n), 12)
+    return f"{f} ft {i} in" if i else f"{f} ft"
+
+
+def fit(b, w, l):
+    W, L = w * 12, l * 12
+    side, foot = (W - b["w"]) / 2, L - 4 - b["l"]
+    level = "good"
+    if side < 0 or foot < 0:
+        level = "no"
+    elif side < 24 or foot < 30:
+        level = "tight"
+    return side, foot, level
+
+
+VERDICT = {"good": "Fits comfortably", "tight": "Tight squeeze", "no": "Won't fit"}
+
+
+def min_room(b):
+    for w, l in ROOMS:
+        if fit(b, w, l)[2] == "good":
+            return w, l
+    return None
+
+
+def an(word):
+    return ("an " if word[:1].lower() in "aeiou" else "a ") + word
+
+
+def An(word):
+    w = an(word)
+    return w[0].upper() + w[1:]
+
+
+def pair_slug(a, b):
+    return f"{a}-vs-{b}"
+
+
+def drawing_js_beds():
+    return json.dumps([{"id": b["id"], "name": b["name"], "w": b["w"], "l": b["l"],
+                        "split": b["id"] == "split-king"} for b in BEDS], separators=(",", ":"))
+
+
+class Page:
+    def __init__(self, path, title, desc, body, crumbs=None, schema=None):
+        self.path, self.title, self.desc, self.body = path, title, desc, body
+        self.crumbs, self.schema = crumbs or [], schema
+
+
+SPECS = {}
+
+
+def svg(key, spec):
+    SPECS[key] = spec
+    return "{{SVG:" + key + "}}"
+
+
+def jsbed(b):
+    return {"id": b["id"], "name": b["name"], "w": b["w"], "l": b["l"], "split": b["id"] == "split-king"}
+
+
+def tool(key, bed, room_w, room_l, ghost="none", heading="h2"):
+    """The interactive room planner, rendered statically and enhanced by app.js."""
+    btns = list(STANDARD)
+    if bed not in [b["id"] for b in btns]:
+        btns.append(BY_ID[bed])
+    if ghost != "none" and ghost not in [b["id"] for b in btns]:
+        btns.append(BY_ID[ghost])
+    cfg = json.dumps({"bed": bed, "ghost": ghost, "roomW": room_w, "roomL": room_l})
+    b = BY_ID[bed]
+    side, foot, level = fit(b, room_w, room_l)
+    line = (f"{An(b['name'])} is bigger than this room." if level == "no" else
+            f"{An(b['name'])} leaves {round(side)} in on each side and {round(foot)} in at the foot.")
+    bed_buttons = "".join(
+        f'<button type="button" data-bed="{x["id"]}" aria-pressed="{"true" if x["id"] == bed else "false"}" '
+        f'style="--g:{x["w"]}"><span>{e(x["name"].replace("California King", "Cal King"))}</span>'
+        f'<span data-len="{x["w"]}">{fmt(x["w"])} in</span></button>' for x in btns)
+    ghost_opts = '<option value="none">Nothing</option>' + "".join(
+        f'<option value="{x["id"]}"{" selected" if x["id"] == ghost else ""}>{e(x["name"])}</option>' for x in BEDS)
+    presets = "".join(f'<button type="button" data-preset="{w}x{l}">{w}×{l}</button>' for w, l in [[9, 10], [10, 10], [10, 12], [12, 12], [12, 14]])
+    drawing = svg(key, {"kind": "room", "id": key, "roomW": room_w, "roomL": room_l, "bed": jsbed(b),
+                        "ghost": jsbed(BY_ID[ghost]) if ghost != "none" else None,
+                        "nightstands": True, "person": True, "unit": "in"})
+    return f'''
+<div class="tool" id="{key}" data-tool='{cfg}'>
+  <div class="tool-controls">
+    <div class="needs-js">
+      <div class="label" id="{key}-mat">Mattress <span style="text-transform:none;letter-spacing:0">· widths drawn to scale</span></div>
+      <div class="beds" role="group" aria-labelledby="{key}-mat">{bed_buttons}</div>
+      <p class="more-beds"><a href="/bed-sizes/">All {len(BEDS)} sizes, including oversized and crib</a></p>
+    </div>
+    <div class="needs-js">
+      <div class="steppers">
+        <div class="stepper"><div class="label">Room width</div><div class="row">
+          <button type="button" data-step="w:-0.5" aria-label="Narrower room">−</button><output data-value="w">{room_w} ft</output>
+          <button type="button" data-step="w:0.5" aria-label="Wider room">+</button></div></div>
+        <div class="stepper"><div class="label">Room length</div><div class="row">
+          <button type="button" data-step="l:-0.5" aria-label="Shorter room">−</button><output data-value="l">{room_l} ft</output>
+          <button type="button" data-step="l:0.5" aria-label="Longer room">+</button></div></div>
+      </div>
+      <p class="hint">The headboard goes against the width wall.</p>
+      <div class="presets">Common rooms: {presets}</div>
+    </div>
+    <div class="toggles needs-js">
+      <button type="button" class="toggle" data-toggle="nightstands" aria-pressed="true"><span class="track" aria-hidden="true"></span>Nightstands (20 in each)</button>
+      <button type="button" class="toggle" data-toggle="person" aria-pressed="true"><span class="track" aria-hidden="true"></span>Show a 5′9″ person for scale</button>
+      <label class="ghost-pick">Compare with <select data-ghost>{ghost_opts}</select></label>
+    </div>
+  </div>
+  <figure class="tool-figure">
+    <div class="drawing-box"><div class="tool-drawing">{drawing}</div></div>
+    <figcaption class="verdict-row"><span class="tool-verdict" data-level="{level}">{VERDICT[level]}</span>
+      <span class="tool-line">{e(line)}</span></figcaption>
+    <p class="fine">Comfortable means 24 in (61 cm) beside the bed and 30 in (76 cm) at the foot. Door swing shown for reference.</p>
+  </figure>
+</div>'''
+
+
+def ad(slot):
+    if not ADS_ENABLED or not ADSENSE_CLIENT:
+        return ""
+    return (f'<div class="ad"><ins class="adsbygoogle" style="display:block;width:100%;height:100%" '
+            f'data-ad-client="{ADSENSE_CLIENT}" data-ad-slot="{slot}"></ins>'
+            '<script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>')
+
+
+def lineup(beds, scale=1.15):
+    items = []
+    for b in beds:
+        items.append(f'<a href="/bed-sizes/{b["id"]}/">'
+                     + svg(f"single-{b['id']}-{scale}", {"kind": "single", "bed": jsbed(b), "scale": scale, "selected": False})
+                     + f'<strong>{e(b["name"])}</strong><span class="mono">{dims(b)}</span></a>')
+    return '<div class="lineup">' + "".join(items) + "</div>"
+
+
+def pair_card(a, b):
+    A, B = BY_ID[a], BY_ID[b]
+    return (f'<a class="card" href="/compare/{pair_slug(a, b)}/">'
+            + svg(f"pair-{a}-{b}", {"kind": "pair", "a": jsbed(A), "b": jsbed(B), "size": 80})
+            + f'<span class="t">{e(A["name"])} vs {e(B["name"])}</span><span class="d">{e(diff_sentence(A, B))}</span>'
+              f'<span class="go">See both in a room →</span></a>')
+
+
+def diff_sentence(A, B):
+    dw, dl = B["w"] - A["w"], B["l"] - A["l"]
+    if dw == 0 and dl == 0:
+        return f"{An(B['name'])} has the same outside size as {an(A['name'])}."
+    parts = []
+    parts.append(f"{fmt(abs(dw))} in {'wider' if dw > 0 else 'narrower'}" if dw else "the same width")
+    parts.append(f"{fmt(abs(dl))} in {'longer' if dl > 0 else 'shorter'}" if dl else "the same length")
+    return f"{An(B['name'])} is {parts[0]} and {parts[1]} than {an(A['name'])}."
+
+
+def size_table(beds):
+    rows = "".join(
+        f'<tr><td><a href="/bed-sizes/{b["id"]}/">{e(b["name"])}</a></td><td class="m">{dims(b)}</td>'
+        f'<td class="m">{ft_in(b["w"])} × {ft_in(b["l"])}</td><td class="m">{area(b)}</td><td>{e(b["best"])}</td></tr>'
+        for b in beds)
+    return ('<div class="table-wrap"><table><thead><tr><th>Size</th><th>Width × length</th><th>In feet</th>'
+            '<th>Surface</th><th>Good for</th></tr></thead><tbody>' + rows + "</tbody></table></div>")
+
+
+# ---------------------------------------------------------------- pages
+
+def home():
+    body = f'''
+<section class="wrap" style="padding-top:24px">
+  <h1>Will it fit?</h1>
+  <p class="lead">Drop any mattress into a room your size and see the floor you'd really have left. Every inch is drawn to scale.</p>
+  {tool("home-tool", "queen", 11, 12, "king")}
+</section>
+{ad("home-1")}
+<section class="section-alt"><div class="wrap section">
+  <h2>Every size, side by side</h2>
+  <p class="sub">Same scale, headboards lined up. Open any size for its full measurements.</p>
+  {lineup(STANDARD)}
+</div></section>
+<section class="wrap section">
+  <h2>The comparisons people search for</h2>
+  <p class="sub">Both mattresses drawn at the same scale.</p>
+  <div class="grid">{"".join(pair_card(a, b) for a, b in DATA["comparisons"][:8])}</div>
+  <p style="margin-top:18px"><a href="/compare/">All {len(DATA["comparisons"])} comparisons</a></p>
+</section>
+{ad("home-2")}
+<section class="wrap section" style="padding-top:0">
+  <h2>US mattress size chart</h2>
+  <p class="sub">Standard dimensions. Brands can vary by about an inch, so check the listing before you buy.</p>
+  {size_table(STANDARD)}
+  <p style="margin-top:18px"><a href="/bed-sizes/">Every size, including oversized kings and crib mattresses</a></p>
+</section>'''
+    schema = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": SITE + "/"}
+    return Page("/", "Bed Size Comparison: Will It Fit Your Room? | bedsizer",
+                "Compare every US mattress size to scale and see how much floor space a twin, full, queen or king leaves in your bedroom.",
+                body, schema=schema)
+
+
+def sizes_hub():
+    groups = [("standard", "Standard sizes"), ("uncommon", "Less common sizes"), ("oversized", "Oversized kings"), ("kids", "Baby")]
+    parts = []
+    for g, title in groups:
+        beds = [b for b in BEDS if b["group"] == g]
+        parts.append(f'<h2 style="margin:40px 0 16px">{title}</h2>' + size_table(beds))
+    body = f'''<section class="wrap" style="padding-top:24px">
+  <h1>Bed sizes</h1>
+  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits.</p>
+  {"".join(parts)}
+  <h2 style="margin:48px 0 18px">To scale</h2>
+  {lineup([b for b in BEDS if b["group"] != "kids"], 0.9)}
+</section>'''
+    return Page("/bed-sizes/", "Bed Sizes and Dimensions Chart (All US Mattress Sizes) | bedsizer",
+                "Every US mattress size in one chart: twin, full, queen, king, California king, oversized kings and crib, in inches and centimeters.",
+                body, crumbs=[("Bed sizes", "/bed-sizes/")])
+
+
+def size_page(b):
+    room = min_room(b)
+    rw, rl = room if room else (16, 16)
+    pairs = [p for p in DATA["comparisons"] if b["id"] in p]
+    note = f'<p class="fine">{e(b["note"])}</p>' if b.get("note") else ""
+    aka = f' It is also called {e(an(b["aka"]))}.' if b.get("aka") else ""
+    src = SOURCES[b["source"]]
+    src_html = (f'<a href="{e(src["url"])}" rel="nofollow">{e(src["title"])}</a>' if src["url"] else e(src["title"]))
+    rooms_line = (f"The smallest common room where it fits comfortably is {rw} × {rl} ft." if room else
+                  "None of the common room sizes we check (up to 16 × 16 ft) leaves comfortable space around it.")
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>{e(b["name"])} size</h1>
+  <p class="lead">{e(An(b["name"]))} mattress is {dims(b)}.{aka} {rooms_line}</p>
+  <div class="facts">
+    <div><span>Width</span><b>{inches(b["w"])}</b></div>
+    <div><span>Length</span><b>{inches(b["l"])}</b></div>
+    <div><span>In feet</span><b>{ft_in(b["w"])} × {ft_in(b["l"])}</b></div>
+    <div><span>Surface</span><b>{area(b)}</b></div>
+  </div>
+  {note}
+  <h2>See a {e(b["name"])} in your room</h2>
+  {tool("size-tool", b["id"], rw, rl)}
+</section>
+{ad("size-1")}
+<section class="wrap section" style="padding-top:0">
+  <div class="prose">
+    <h2>Who it's for</h2>
+    <p>{e(b["best"])}.</p>
+    <p class="fine">Measurement source: {src_html}.</p>
+  </div>
+  {('<h2 style="margin:40px 0 18px">Compare it</h2><div class="grid">' + "".join(pair_card(x, y) for x, y in pairs) + "</div>") if pairs else ""}
+</section>'''
+    title = f"{b['name']} Size Bed Dimensions: {fmt(b['w'])} x {fmt(b['l'])} Inches | bedsizer"
+    desc = (f"{An(b['name'])} mattress measures {fmt(b['w'])} x {fmt(b['l'])} inches ({round(b['w'] * 2.54)} x {round(b['l'] * 2.54)} cm). "
+            f"See it to scale in your bedroom and check the room size you need.")
+    return Page(f"/bed-sizes/{b['id']}/", title, desc, body, crumbs=[("Bed sizes", "/bed-sizes/"), (b["name"], f"/bed-sizes/{b['id']}/")])
+
+
+def compare_hub():
+    body = f'''<section class="wrap" style="padding-top:24px">
+  <h1>Bed size comparisons</h1>
+  <p class="lead">Two mattresses at the same scale, headboards aligned, with the difference in inches.</p>
+  <div class="grid" style="margin-top:32px">{"".join(pair_card(a, b) for a, b in DATA["comparisons"])}</div>
+</section>'''
+    return Page("/compare/", "Mattress Size Comparisons Drawn to Scale | bedsizer",
+                "Queen vs king, full vs queen, twin vs full and more: each pair of mattress sizes drawn at the same scale.",
+                body, crumbs=[("Comparisons", "/compare/")])
+
+
+def compare_page(a, b):
+    A, B = BY_ID[a], BY_ID[b]
+    rooms = [r for r in ROOMS if r[0] >= 9 and r[0] <= 14][:8]
+    rows = ""
+    for w, l in rooms:
+        cells = ""
+        for X in (A, B):
+            side, foot, lvl = fit(X, w, l)
+            cells += f'<td class="lvl-{lvl}">{VERDICT[lvl]}</td>'
+        rows += f'<tr><td><a href="/rooms/{w}x{l}-bedroom/">{w} × {l} ft</a></td>{cells}</tr>'
+    da, db = A["w"] * A["l"], B["w"] * B["l"]
+    more = (f"{abs(db - da) / da * 100:.0f}% more" if db > da else f"{abs(db - da) / da * 100:.0f}% less") if da != db else "the same"
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>{e(A["name"])} vs {e(B["name"])}</h1>
+  <p class="lead">{e(diff_sentence(A, B))} That's {more} sleeping surface.</p>
+  <div class="facts">
+    <div><span>{e(A["name"])}</span><b>{dims(A)}</b></div>
+    <div><span>{e(B["name"])}</span><b>{dims(B)}</b></div>
+    <div><span>Width difference</span><b>{inches(abs(B["w"] - A["w"]))}</b></div>
+    <div><span>Length difference</span><b>{inches(abs(B["l"] - A["l"]))}</b></div>
+  </div>
+  <h2>Both in your room</h2>
+  {tool("compare-tool", a, 12, 12, b)}
+</section>
+{ad("compare-1")}
+<section class="wrap section" style="padding-top:0">
+  <h2 style="margin-bottom:16px">Which fits your room?</h2>
+  <div class="table-wrap"><table><thead><tr><th>Room</th><th>{e(A["name"])}</th><th>{e(B["name"])}</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">Comfortable means 24 in beside the bed and 30 in at the foot, headboard on the first wall listed.</p>
+  <div class="prose"><h2>Who each one suits</h2>
+  <p><b>{e(A["name"])}:</b> {e(A["best"])}.</p><p><b>{e(B["name"])}:</b> {e(B["best"])}.</p></div>
+</section>'''
+    title = f"{A['name']} vs {B['name']} Size: Dimensions Compared to Scale | bedsizer"
+    if len(title) > 70:
+        title = f"{A['name']} vs {B['name']}: Size Compared to Scale | bedsizer"
+    desc = f"{diff_sentence(A, B)} See {an(A['name'])} and {an(B['name'])} drawn to scale and check which one fits your bedroom."
+    return Page(f"/compare/{pair_slug(a, b)}/", title, desc, body,
+                crumbs=[("Comparisons", "/compare/"), (f"{A['name']} vs {B['name']}", f"/compare/{pair_slug(a, b)}/")])
+
+
+def rooms_hub():
+    rows = "".join(f'<tr><td><a href="/rooms/{w}x{l}-bedroom/">{w} × {l} ft</a></td><td class="m">{w * l} sq ft</td>'
+                   f'<td>{e(best_bed(w, l)["name"]) if best_bed(w, l) else "Twin is already tight"}</td></tr>' for w, l in ROOMS)
+    body = f'''<section class="wrap" style="padding-top:24px">
+  <h1>What size bed fits my room?</h1>
+  <p class="lead">Pick your room size to see every mattress drawn inside it, with the space left on each side.</p>
+  <div class="table-wrap" style="margin-top:28px"><table><thead><tr><th>Room</th><th>Floor area</th><th>Largest comfortable bed</th></tr></thead><tbody>{rows}</tbody></table></div>
+</section>'''
+    return Page("/rooms/", "What Size Bed Fits My Room? Bedroom Size Guide | bedsizer",
+                "Bedroom sizes from 8x10 to 16x16 feet and the largest mattress that fits each one comfortably.",
+                body, crumbs=[("Room sizes", "/rooms/")])
+
+
+def best_bed(w, l):
+    ok = [b for b in BEDS if b["group"] in ("standard", "oversized") and fit(b, w, l)[2] == "good"]
+    return max(ok, key=lambda b: (b["w"] * b["l"], b["w"])) if ok else None
+
+
+def room_page(w, l):
+    best = best_bed(w, l)
+    start = best["id"] if best else "twin"
+    rows = ""
+    for b in [x for x in BEDS if x["group"] != "kids"]:
+        side, foot, lvl = fit(b, w, l)
+        rows += (f'<tr><td><a href="/bed-sizes/{b["id"]}/">{e(b["name"])}</a></td><td class="m hide-sm">{dims(b)}</td>'
+                 f'<td class="m">{inches(side) if side >= 0 else "none"}</td><td class="m">{inches(foot) if foot >= 0 else "none"}</td>'
+                 f'<td class="lvl-{lvl}">{VERDICT[lvl]}</td></tr>')
+    lead = (f"The largest mattress that fits a {w} × {l} ft bedroom comfortably is {an(best['name'])} ({fmt(best['w'])} × {fmt(best['l'])} in)."
+            if best else f"A {w} × {l} ft room is tight even for a twin bed.")
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>What size bed fits a {w}×{l} room?</h1>
+  <p class="lead">{e(lead)} That room has {w * l} sq ft of floor.</p>
+  {tool("room-tool", start, w, l)}
+</section>
+{ad("room-1")}
+<section class="wrap section" style="padding-top:0">
+  <h2 style="margin-bottom:16px">Every mattress in a {w}×{l} room</h2>
+  <div class="table-wrap"><table><thead><tr><th>Size</th><th class="hide-sm">Mattress</th><th>Each side</th><th>At the foot</th><th>Verdict</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">Headboard on the {w} ft wall. Comfortable means 24 in beside the bed and 30 in at the foot.</p>
+</section>'''
+    return Page(f"/rooms/{w}x{l}-bedroom/", f"What Size Bed Fits a {w}x{l} Room? | bedsizer",
+                f"{lead} See every mattress size drawn inside a {w} by {l} foot bedroom.",
+                body, crumbs=[("Room sizes", "/rooms/"), (f"{w}×{l} room", f"/rooms/{w}x{l}-bedroom/")])
+
+
+def prose_page(path, title, h1, paragraphs, desc):
+    body = f'<section class="wrap" style="padding-top:24px"><div class="prose"><h1>{e(h1)}</h1>{paragraphs}</div></section>'
+    return Page(path, title, desc, body, crumbs=[(h1, path)])
+
+
+def info_pages():
+    def src_li(s):
+        if s["url"]:
+            return '<li><a href="%s" rel="nofollow">%s</a></li>' % (e(s["url"]), e(s["title"]))
+        return "<li>%s</li>" % e(s["title"])
+    src_items = "".join(src_li(s) for s in SOURCES.values())
+    contact = (f'<p>Write to <a href="mailto:{e(CONTACT_EMAIL)}">{e(CONTACT_EMAIL)}</a>. We read every message about a wrong measurement.</p>'
+               if CONTACT_EMAIL else "<p>A contact address will be listed here shortly.</p>")
+    return [
+        prose_page("/how-we-measure/", "How We Measure | bedsizer", "How we measure",
+                   "<p>Every size on bedsizer is the mattress itself, width × length, in inches. Frames, headboards and footboards add more, usually 2 to 6 inches each way.</p>"
+                   "<p>We use the standard US sizes that mattress makers share. Individual brands can differ by about an inch, so check the listing before you buy.</p>"
+                   "<h2>How the room check works</h2><p>The drawing puts the headboard against the room's width wall, centered. "
+                   "We call it comfortable when there are at least 24 inches (61 cm) on each side of the bed and 30 inches (76 cm) at the foot: enough to walk past and make the bed. "
+                   "Nightstands are drawn 20 inches wide and only when there's room for them.</p>"
+                   f"<h2>Sources</h2><ul>{src_items}</ul>",
+                   "Where bedsizer's mattress dimensions come from and how the room fit check works."),
+        prose_page("/about/", "About | bedsizer", "About bedsizer",
+                   "<p>bedsizer is a free tool for one question: will this bed fit my room? Pick a mattress, enter your room size and see the result drawn to scale.</p>"
+                   "<p>The site is independent. We don't sell mattresses, and the measurements aren't paid placements.</p>",
+                   "bedsizer is a free, independent tool that shows mattress sizes to scale inside your room."),
+        prose_page("/privacy/", "Privacy Policy | bedsizer", "Privacy policy",
+                   f"<p>Last updated: December {YEAR}.</p><p>bedsizer doesn't ask for an account or any personal details. Your unit choice (inches or centimeters) is saved in your own browser.</p>"
+                   "<p>We count visits with Cloudflare Web Analytics, which doesn't use cookies or track you across sites.</p>"
+                   "<p>When ads are shown, they're served by Google AdSense, which may use cookies to show ads based on your visits to this and other sites. "
+                   "You can turn off personalized ads in <a href=\"https://adssettings.google.com\" rel=\"nofollow\">Google's ad settings</a>, and read how Google uses data at "
+                   "<a href=\"https://policies.google.com/technologies/partner-sites\" rel=\"nofollow\">policies.google.com</a>.</p>",
+                   "What bedsizer collects (very little) and how ads and analytics work on this site."),
+        prose_page("/terms/", "Terms of Use | bedsizer", "Terms of use",
+                   "<p>The measurements and drawings on bedsizer are for planning only. Real mattresses, frames and rooms vary, so measure your space and check the product's listed size before you buy.</p>"
+                   "<p>The content may be shared with a link back to the page it came from.</p>",
+                   "Terms for using bedsizer's mattress measurements and drawings."),
+        prose_page("/contact/", "Contact | bedsizer", "Contact", contact, "How to reach bedsizer about a measurement or the site."),
+    ]
+
+
+# ---------------------------------------------------------------- layout
+
+def layout(p):
+    crumbs_html = ""
+    schema = [p.schema] if p.schema else []
+    if p.crumbs:
+        items = [("Home", "/")] + p.crumbs
+        crumbs_html = '<nav class="crumbs wrap" aria-label="Breadcrumb">' + " / ".join(
+            (f'<a href="{u}">{e(n)}</a>' if i < len(items) - 1 else e(n)) for i, (n, u) in enumerate(items)) + "</nav>"
+        schema.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+            {"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (n, u) in enumerate(items)]})
+    ld = "".join(f'<script type="application/ld+json">{json.dumps(s, separators=(",", ":"))}</script>' for s in schema)
+    ads_head = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>'
+                if ADS_ENABLED and ADSENSE_CLIENT else "")
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{e(p.title)}</title>
+<meta name="description" content="{e(p.desc)}">
+<link rel="canonical" href="{SITE}{p.path}">
+<meta property="og:type" content="website"><meta property="og:title" content="{e(p.title)}"><meta property="og:description" content="{e(p.desc)}"><meta property="og:url" content="{SITE}{p.path}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+{ld}{ads_head}
+</head>
+<body>
+<header class="site-head"><div class="wrap">
+<a class="logo" href="/"><svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><rect x="1" y="8" width="28" height="10" rx="2" fill="#2A2622"/><rect x="3" y="4" width="10" height="5" rx="2" fill="#2F6B62"/><rect x="1" y="18" width="3" height="4" fill="#2A2622"/><rect x="26" y="18" width="3" height="4" fill="#2A2622"/></svg>bedsizer</a>
+<nav class="nav" aria-label="Main"><a href="/bed-sizes/">Bed sizes</a><a href="/compare/">Comparisons</a><a href="/rooms/">Room sizes</a><a href="/how-we-measure/">How we measure</a></nav>
+<div class="units" role="group" aria-label="Units"><button type="button" data-unit="in" aria-pressed="true">ft / in</button><button type="button" data-unit="cm" aria-pressed="false">m / cm</button></div>
+</div></header>
+{crumbs_html}
+<main>{p.body}</main>
+<footer class="site-foot"><div class="wrap">
+<span><b>bedsizer</b> · Mattress sizes drawn to scale. Measurements follow US industry standards.</span>
+<nav aria-label="Footer"><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
+</div></footer>
+<script type="application/json" id="bed-data">{drawing_js_beds()}</script>
+<script src="/draw.js" defer></script><script src="/app.js" defer></script>
+</body>
+</html>'''
+
+
+def render_svgs():
+    res = subprocess.run(["node", str(ROOT / "src" / "render.js")], input=json.dumps(SPECS),
+                         capture_output=True, text=True, check=True)
+    return json.loads(res.stdout)
+
+
+def all_pages():
+    pages = [home(), sizes_hub(), compare_hub(), rooms_hub()]
+    pages += [size_page(b) for b in BEDS]
+    pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
+    pages += [room_page(w, l) for w, l in ROOMS]
+    pages += info_pages()
+    return pages
+
+
+def build():
+    if DIST.exists():
+        shutil.rmtree(DIST)
+    DIST.mkdir()
+    pages = all_pages()
+    out_html = {p.path: layout(p) for p in pages}
+    svgs = render_svgs()
+    for path, doc in out_html.items():
+        for k, v in svgs.items():
+            doc = doc.replace("{{SVG:" + k + "}}", v)
+        target = DIST / path.strip("/") / "index.html" if path != "/" else DIST / "index.html"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(doc, encoding="utf-8")
+    for f in ("style.css", "draw.js", "app.js", "favicon.svg"):
+        shutil.copy(ROOT / "static" / f, DIST / f)
+    nf = Page("/404/", "Page not found | bedsizer", "This page doesn't exist.",
+              '<section class="wrap" style="padding:60px 32px"><h1>Page not found</h1><p class="lead">Try the <a href="/">bed size tool</a> or the <a href="/bed-sizes/">size chart</a>.</p></section>')
+    (DIST / "404.html").write_text(layout(nf).replace(f'<link rel="canonical" href="{SITE}/404/">', '<meta name="robots" content="noindex">'), encoding="utf-8")
+    urls = "".join(f"<url><loc>{SITE}{p.path}</loc></url>" for p in pages)
+    (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', encoding="utf-8")
+    (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+    print(f"built {len(pages)} pages into {DIST}")
+    if not CONTACT_EMAIL:
+        print("warning: CONTACT_EMAIL is empty", file=sys.stderr)
+    return pages
+
+
+if __name__ == "__main__":
+    build()

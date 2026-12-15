@@ -1,0 +1,144 @@
+/* bedsizer drawing engine. Same code runs in the browser and at build time (Node),
+   so the static SVG in each page and the interactive one always match. */
+(function (root) {
+  'use strict';
+
+  var C = {
+    floorA: '#E3CFAF', floorB: '#DDC7A4', floorC: '#E8D6B8', joint: '#C9B08A',
+    rug: '#B4CBC1', rugEdge: '#6F9488', wall: '#2A2622', head: '#8A6447',
+    sheet: '#FFFFFF', duvet: '#F1EADD', fold: '#FFFFFF', edge: '#CDBFA8',
+    stand: '#A27A57', standEdge: '#8A6447', bulb: '#FBE7C3', glow: '#E9AE5B',
+    accent: '#2F6B62', accentDark: '#1E4D46', ghost: '#C2603A', muted: '#6B6258', panel: '#FBF8F2'
+  };
+
+  function r(n) { return Math.round(n * 100) / 100; }
+
+  function len(inch, unit) {
+    return unit === 'cm' ? Math.round(inch * 2.54) + ' cm' : Math.round(inch) + ' in';
+  }
+
+  function feet(ft, unit) {
+    return unit === 'cm' ? (ft * 0.3048).toFixed(2) + ' m' : ft + ' ft';
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /* Fit verdict. Comfortable = 24 in beside the bed and 30 in at the foot. */
+  function fit(bed, roomW, roomL) {
+    var W = roomW * 12, L = roomL * 12;
+    var side = (W - bed.w) / 2, foot = L - 4 - bed.l;
+    var level = 'good';
+    if (side < 0 || foot < 0) level = 'no';
+    else if (side < 24 || foot < 30) level = 'tight';
+    return { side: side, foot: foot, level: level };
+  }
+
+  var VERDICT = { good: 'Fits comfortably', tight: 'Tight squeeze', no: "Won't fit" };
+
+  /* Top view of a room with one bed against the top (width) wall. */
+  function room(o) {
+    var id = o.id || 'r';
+    var unit = o.unit || 'in';
+    var W = o.roomW * 12, L = o.roomL * 12, B = o.bed;
+    var bx = (W - B.w) / 2, side = bx, foot = L - 4 - B.l;
+    var out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + [-16, -18, r(W + 26), r(L + 26)].join(' ') +
+      '" role="img" aria-label="' + esc('Top view of a ' + feet(o.roomW, unit) + ' by ' + feet(o.roomL, unit) +
+      ' room with a ' + B.name + ' mattress (' + len(B.w, unit) + ' by ' + len(B.l, unit) + ') drawn to scale') + '">');
+    out.push('<defs><pattern id="' + id + '-p" width="24" height="96" patternUnits="userSpaceOnUse">' +
+      '<rect width="24" height="96" fill="' + C.floorA + '"/><rect x="6" width="6" height="96" fill="' + C.floorB + '"/>' +
+      '<rect x="18" width="6" height="96" fill="' + C.floorC + '"/>' +
+      '<path d="M0 0V96M6 0V96M12 0V96M18 0V96M0 40H6M12 70H18M6 20H12" stroke="' + C.joint + '" stroke-width="0.4"/></pattern>' +
+      '<radialGradient id="' + id + '-g"><stop offset="0" stop-color="' + C.glow + '" stop-opacity="0.55"/>' +
+      '<stop offset="1" stop-color="' + C.glow + '" stop-opacity="0"/></radialGradient>' +
+      '<clipPath id="' + id + '-c"><rect width="' + r(W) + '" height="' + r(L) + '"/></clipPath></defs>');
+    out.push('<rect width="' + r(W) + '" height="' + r(L) + '" fill="url(#' + id + '-p)"/>');
+
+    var rugW = Math.min(W - 8, B.w + 36);
+    var rugY = 4 + B.l * 0.4;
+    var rugH = Math.max(10, Math.min(L - rugY - 4, B.l * 0.6 + 24));
+    out.push('<rect x="' + r((W - rugW) / 2) + '" y="' + r(rugY) + '" width="' + r(rugW) + '" height="' + r(rugH) +
+      '" fill="' + C.rug + '" stroke="' + C.rugEdge + '" stroke-width="1.4"/>');
+
+    if (o.nightstands && side >= 22) {
+      var lx = bx - 11, rx = bx + B.w + 11;
+      out.push('<g clip-path="url(#' + id + '-c)"><circle cx="' + r(lx) + '" cy="12" r="22" fill="url(#' + id + '-g)"/>' +
+        '<circle cx="' + r(rx) + '" cy="12" r="22" fill="url(#' + id + '-g)"/></g>');
+      out.push('<rect x="' + r(bx - 21) + '" y="3" width="20" height="17" rx="1.5" fill="' + C.stand + '" stroke="' + C.standEdge + '" stroke-width="0.8"/>');
+      out.push('<rect x="' + r(bx + B.w + 1) + '" y="3" width="20" height="17" rx="1.5" fill="' + C.stand + '" stroke="' + C.standEdge + '" stroke-width="0.8"/>');
+      out.push('<circle cx="' + r(lx) + '" cy="11.5" r="4.2" fill="' + C.bulb + '"/><circle cx="' + r(rx) + '" cy="11.5" r="4.2" fill="' + C.bulb + '"/>');
+    }
+
+    out.push('<rect x="' + r(bx - 2) + '" y="0" width="' + r(B.w + 4) + '" height="4.5" rx="1" fill="' + C.head + '"/>');
+    out.push('<rect x="' + r(bx) + '" y="4" width="' + r(B.w) + '" height="' + r(B.l) + '" rx="2.5" fill="' + C.sheet + '" stroke="' + C.edge + '" stroke-width="0.8"/>');
+    out.push('<rect x="' + r(bx) + '" y="30" width="' + r(B.w) + '" height="' + r(Math.max(4, B.l - 26)) + '" rx="2.5" fill="' + C.duvet + '"/>');
+    out.push('<rect x="' + r(bx) + '" y="30" width="' + r(B.w) + '" height="7" fill="' + C.fold + '"/>');
+    if (B.split) {
+      out.push('<line x1="' + r(bx + B.w / 2) + '" y1="4" x2="' + r(bx + B.w / 2) + '" y2="' + r(4 + B.l) + '" stroke="' + C.edge + '" stroke-width="0.8"/>');
+    }
+    var two = B.w >= 50, pw = two ? (B.w - 12) / 2 : Math.max(8, B.w - 8);
+    out.push('<rect x="' + r(bx + 4) + '" y="8" width="' + r(pw) + '" height="' + (B.l < 60 ? 8 : 15) + '" rx="4" fill="#FFFFFF" stroke="' + C.edge + '" stroke-width="0.6"/>');
+    if (two) out.push('<rect x="' + r(bx + 8 + pw) + '" y="8" width="' + r(pw) + '" height="15" rx="4" fill="#FFFFFF" stroke="' + C.edge + '" stroke-width="0.6"/>');
+
+    if (o.person && B.l >= 70) {
+      var cx = two ? bx + 4 + pw / 2 : W / 2;
+      out.push('<g fill="none" stroke="' + C.accent + '" stroke-width="1.2" stroke-dasharray="2 1.4">' +
+        '<circle cx="' + r(cx) + '" cy="16" r="4.6"/><rect x="' + r(cx - 9.5) + '" y="22" width="19" height="24" rx="7"/>' +
+        '<rect x="' + r(cx - 8) + '" y="44" width="7" height="30" rx="3.5"/><rect x="' + r(cx + 1) + '" y="44" width="7" height="30" rx="3.5"/></g>');
+    }
+
+    if (o.ghost && o.ghost.id !== B.id) {
+      var G = o.ghost;
+      out.push('<rect x="' + r((W - G.w) / 2) + '" y="4" width="' + r(G.w) + '" height="' + r(G.l) + '" rx="2.5" fill="none" stroke="' + C.ghost + '" stroke-width="1.3" stroke-dasharray="4 2.5"/>');
+      out.push('<text x="' + r((W + G.w) / 2 - 2) + '" y="' + r(Math.min(L - 3, G.l + 10)) + '" font-family="Hanken Grotesk, sans-serif" font-size="4.6" font-weight="700" fill="' + C.ghost + '" text-anchor="end">' + esc(G.name) + '</text>');
+    }
+
+    out.push('<rect width="' + r(W) + '" height="' + r(L) + '" fill="none" stroke="' + C.wall + '" stroke-width="3"/>');
+    var d1 = L - 40, d2 = L - 8;
+    if (L > 60) {
+      out.push('<line x1="' + r(W) + '" y1="' + r(d1) + '" x2="' + r(W) + '" y2="' + r(d2) + '" stroke="' + C.panel + '" stroke-width="4"/>');
+      out.push('<path d="M ' + r(W - 32) + ' ' + r(d2) + ' A 32 32 0 0 1 ' + r(W) + ' ' + r(d1) + '" fill="none" stroke="' + C.muted + '" stroke-width="0.7" stroke-dasharray="1.5 1.5"/>');
+      out.push('<line x1="' + r(W) + '" y1="' + r(d2) + '" x2="' + r(W - 32) + '" y2="' + r(d2) + '" stroke="' + C.wall + '" stroke-width="1.2"/>');
+    }
+
+    var gy = 4 + B.l * 0.78;
+    var lab = function (x1, y1, x2, y2, tx, ty, t) {
+      return '<line x1="' + r(x1) + '" y1="' + r(y1) + '" x2="' + r(x2) + '" y2="' + r(y2) + '" stroke="' + C.accent + '" stroke-width="0.6"/>' +
+        '<text x="' + r(tx) + '" y="' + r(ty) + '" text-anchor="middle" font-family="DM Mono, monospace" font-size="4.6" fill="' + C.accentDark + '" stroke="#FFFFFF" stroke-width="1.6" paint-order="stroke">' + t + '</text>';
+    };
+    if (side > 6 && gy < L) {
+      out.push(lab(0, gy, bx, gy, bx / 2, gy - 2.5, len(side, unit)));
+      out.push(lab(bx + B.w, gy, W, gy, bx + B.w + side / 2, gy - 2.5, len(side, unit)));
+    }
+    if (foot > 10) out.push(lab(W / 2 - 14, 4 + B.l, W / 2 - 14, L, W / 2 - 14, 4 + B.l + foot / 2 + 1.6, len(foot, unit)));
+    out.push('<text x="' + r(W / 2) + '" y="-8" text-anchor="middle" font-family="DM Mono, monospace" font-size="5" fill="' + C.muted + '">' + feet(o.roomW, unit) + '</text>');
+    out.push('<text x="-8" y="' + r(L / 2) + '" text-anchor="middle" font-family="DM Mono, monospace" font-size="5" fill="' + C.muted + '" transform="rotate(-90 -8 ' + r(L / 2) + ')">' + feet(o.roomL, unit) + '</text>');
+    out.push('</svg>');
+    return out.join('');
+  }
+
+  /* Two mattresses at the same scale, headboards aligned. */
+  function pair(a, b, size) {
+    var S = (size || 80) / 112;
+    var w = 112 * S, h = 112 * S;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + r(w) + ' ' + r(h) + '" role="img" aria-label="' +
+      esc(a.name + ' (' + a.w + ' by ' + a.l + ' in) and ' + b.name + ' (' + b.w + ' by ' + b.l + ' in) at the same scale') + '">' +
+      '<rect x="' + r((w - a.w * S) / 2) + '" y="2" width="' + r(a.w * S) + '" height="' + r(a.l * S) + '" rx="2" fill="#FFFFFF" stroke="' + C.edge + '" stroke-width="1"/>' +
+      '<rect x="' + r((w - b.w * S) / 2) + '" y="2" width="' + r(b.w * S) + '" height="' + r(b.l * S) + '" rx="2" fill="none" stroke="' + C.ghost + '" stroke-width="1.2" stroke-dasharray="3 2"/></svg>';
+  }
+
+  /* One mattress, scaled so every size shares the same inches-per-pixel. */
+  function single(b, scale, selected) {
+    var S = scale || 1.2;
+    var w = b.w * S + 2, h = b.l * S + 2;
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + r(w) + '" height="' + r(h) + '" viewBox="0 0 ' + r(w) + ' ' + r(h) + '" aria-hidden="true">' +
+      '<rect x="1" y="1" width="' + r(b.w * S) + '" height="' + r(b.l * S) + '" rx="3" fill="' + (selected ? C.accent : '#FFFFFF') + '" stroke="' + (selected ? C.accentDark : C.edge) + '" stroke-width="1.4"/>' +
+      '<rect x="5" y="5" width="' + r(Math.max(4, b.w * S - 8)) + '" height="' + r(Math.min(12, b.l * S * 0.12)) + '" rx="3" fill="#FFFFFF" opacity="' + (selected ? 0.9 : 0.0) + '"/></svg>';
+  }
+
+  var api = { room: room, pair: pair, single: single, fit: fit, len: len, feet: feet, VERDICT: VERDICT };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.BedDraw = api;
+})(typeof window !== 'undefined' ? window : this);
