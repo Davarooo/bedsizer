@@ -25,13 +25,11 @@ Needs Python 3.10+ and Node 18+ (Node only runs `static/draw.js` to pre-render t
 
 ## Publishing
 
-The workflow publishes only when the repo has the secret `CLOUDFLARE_API_TOKEN` (Cloudflare Pages: Edit). The account id is in the workflow file.
-Without them it still builds and tests, and skips the publish step.
+GitHub Pages, same as the calendar sites. Settings › Pages › Source: GitHub Actions; custom domain bedsizer.com.
+DNS lives in Vercel: 4 A + 4 AAAA records to GitHub Pages and `www` CNAME `davarooo.github.io`.
 
 ## Before launch
 
 - [ ] Set `CONTACT_EMAIL` in `src/build.py`.
-- [ ] Create the Cloudflare Pages project `bedsizer` and add the two secrets.
-- [ ] Point bedsizer.com to Cloudflare Pages. If DNS moves away from Vercel, copy the Search Console TXT record first.
 - [ ] Submit `https://bedsizer.com/sitemap.xml` in Search Console and Bing Webmaster Tools.
 - [ ] After AdSense approval: set `ADSENSE_CLIENT`, the real slot ids, and `ADS_ENABLED = True`.
