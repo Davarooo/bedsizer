@@ -91,7 +91,7 @@ def pair_slug(a, b):
 
 
 def drawing_js_beds():
-    return json.dumps([{"id": b["id"], "name": b["name"], "w": b["w"], "l": b["l"],
+    return json.dumps([{"id": b["id"], "name": b["name"], "w": b["w"], "l": b["l"], "group": b["group"],
                         "split": b["id"] == "split-king"} for b in BEDS], separators=(",", ":"))
 
 
@@ -440,8 +440,11 @@ def finder(w=11, l=12):
       <option value="0x0">Mattress only</option><option value="2x2">Slim frame, +2 in</option>
       <option value="4x4">Platform bed, +4 in</option><option value="4x8">Head and footboard, +4 × 8 in</option>
     </select></span></label>
+    <button type="button" class="finder-go" data-finder-go>Show beds that fit</button>
   </div>
-  <p class="finder-best">Largest bed that fits comfortably: <b data-best>{e(best["name"]) if best else "none, even a twin is tight"}</b></p>
+  <p class="finder-hint">Examples: 10, 10' 6", 126 in, 320 cm. The list updates as you type.</p>
+  <p class="finder-best">Largest standard bed that fits comfortably: <b data-best>{e(best["name"]) if best else "none, even a twin is tight"}</b></p>
+  <p class="finder-extra" data-extra>{("Bigger, less common sizes that also fit: " + e(", ".join(BY_ID[i]["name"] for i in FINDER_BEDS if BY_ID[i]["group"] != "standard" and fit(BY_ID[i], w, l)[2] == "good" and (not best or BY_ID[i]["w"] * BY_ID[i]["l"] > best["w"] * best["l"])))) if (", ".join(BY_ID[i]["name"] for i in FINDER_BEDS if BY_ID[i]["group"] != "standard" and fit(BY_ID[i], w, l)[2] == "good" and (not best or BY_ID[i]["w"] * BY_ID[i]["l"] > best["w"] * best["l"]))) else ""}</p>
   <ul class="finder-list">{finder_rows(w, l)}</ul>
   <p class="fine">Type feet and inches (10' 6"), inches (126 in) or centimeters (320 cm). Comfortable means 24 in beside the bed and 30 in at the foot, past a 4 in headboard on the width wall.</p>
 </div>'''
@@ -463,11 +466,12 @@ def rooms_hub():
 
 
 def best_bed(w, l):
-    ok = [b for b in BEDS if b["group"] in ("standard", "oversized") and fit(b, w, l)[2] == "good"]
+    ok = [b for b in BEDS if b["group"] == "standard" and fit(b, w, l)[2] == "good"]
     return max(ok, key=lambda b: (b["w"] * b["l"], b["w"])) if ok else None
 
 
 def room_page(w, l):
+    a = "an" if str(w).startswith(("8", "11", "18")) else "a"
     best = best_bed(w, l)
     start = best["id"] if best else "twin"
     rows = ""
@@ -476,21 +480,21 @@ def room_page(w, l):
         rows += (f'<tr><td><a href="/bed-sizes/{b["id"]}/">{e(b["name"])}</a></td><td class="m hide-sm">{dims(b)}</td>'
                  f'<td class="m">{inches(side) if side >= 0 else "none"}</td><td class="m">{inches(foot) if foot >= 0 else "none"}</td>'
                  f'<td class="lvl-{lvl}">{VERDICT[lvl]}</td></tr>')
-    lead = (f"The largest mattress that fits a {w} × {l} ft bedroom comfortably is {an(best['name'])} ({fmt(best['w'])} × {fmt(best['l'])} in)."
+    lead = (f"The largest mattress that fits {a} {w} × {l} ft bedroom comfortably is {an(best['name'])} ({fmt(best['w'])} × {fmt(best['l'])} in)."
             if best else f"A {w} × {l} ft room is tight even for a twin bed.")
     body = f'''<section class="wrap" style="padding-top:8px">
-  <h1>What size bed fits a {w}×{l} room?</h1>
+  <h1>What size bed fits {a} {w}×{l} room?</h1>
   <p class="lead">{e(lead)} That room has {w * l} sq ft of floor.</p>
   {tool("room-tool", start, w, l)}
 </section>
 {ad("room-1")}
 <section class="wrap section" style="padding-top:0">
-  <h2 style="margin-bottom:16px">Every mattress in a {w}×{l} room</h2>
+  <h2 style="margin-bottom:16px">Every mattress in {a} {w}×{l} room</h2>
   <div class="table-wrap"><table><thead><tr><th>Size</th><th class="hide-sm">Mattress</th><th>Each side</th><th>At the foot</th><th>Verdict</th></tr></thead><tbody>{rows}</tbody></table></div>
   <p class="fine">Headboard on the {w} ft wall. Comfortable means 24 in beside the bed and 30 in at the foot.</p>
 </section>'''
-    return Page(f"/rooms/{w}x{l}-bedroom/", f"What Size Bed Fits a {w}x{l} Room? | bedsizer",
-                f"{lead} See every mattress size drawn inside a {w} by {l} foot bedroom.",
+    return Page(f"/rooms/{w}x{l}-bedroom/", f"What Size Bed Fits {a} {w}x{l} Room? | bedsizer",
+                f"{lead} See every mattress size drawn inside {a} {w} by {l} foot bedroom.",
                 body, crumbs=[("Room sizes", "/rooms/"), (f"{w}×{l} room", f"/rooms/{w}x{l}-bedroom/")])
 
 
@@ -537,6 +541,10 @@ def info_pages():
 
 # ---------------------------------------------------------------- layout
 
+import hashlib as _hl
+ASSET_V = {f: _hl.sha1((ROOT / "static" / f).read_bytes()).hexdigest()[:8] for f in ("style.css", "draw.js", "app.js")}
+
+
 def layout(p):
     crumbs_html = ""
     schema = [p.schema] if p.schema else []
@@ -561,7 +569,7 @@ def layout(p):
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/style.css?v={ASSET_V['style.css']}">
 {ld}{ads_head}
 </head>
 <body>
@@ -577,7 +585,7 @@ def layout(p):
 <nav aria-label="Footer"><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
 </div></footer>
 <script type="application/json" id="bed-data">{drawing_js_beds()}</script>
-<script src="/draw.js" defer></script><script src="/app.js" defer></script>
+<script src="/draw.js?v={ASSET_V['draw.js']}" defer></script><script src="/app.js?v={ASSET_V['app.js']}" defer></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "{CF_BEACON}"}}'></script>
 </body>
 </html>'''

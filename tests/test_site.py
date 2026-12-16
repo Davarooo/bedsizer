@@ -202,3 +202,9 @@ def test_room_claims_in_editorial_follow_the_fit_rule():
     assert build.min_room(B["king"]) == (11, 11) and f(B["king"], 10, 10)[0] == 22
     assert f(B["california-king"], 10, 10)[2] == "good" and f(B["california-king"], 10, 10)[0] == 24
     assert f(B["queen"], 9, 10)[0] == 24 and f(B["queen"], 9, 10)[1] == 36 and f(B["queen"], 10, 10)[0] == 30
+
+
+def test_assets_are_versioned_so_browsers_reload_them():
+    t = (DIST / "index.html").read_text()
+    for f in ("style.css", "draw.js", "app.js"):
+        assert f'/{f}?v=' in t, f

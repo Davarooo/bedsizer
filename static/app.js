@@ -171,7 +171,7 @@
     var s = { w: cfg.w, l: cfg.l, frame: '0x0' };
     var clamp = function (v) { return Math.min(40, Math.max(5, Math.round(v * 12) / 12)); };
     this.render = function () {
-      var f = s.frame.split('x').map(parseFloat), best = null, bestArea = 0;
+      var f = s.frame.split('x').map(parseFloat), best = null, bestArea = 0, fits = [];
       root.querySelectorAll('[data-bed-row]').forEach(function (li) {
         var b = byId[li.getAttribute('data-bed-row')];
         var B = { w: b.w + f[0], l: b.l + f[1] }, r = D.fit(B, s.w, s.l);
@@ -182,9 +182,12 @@
           : D.len(r.side, unit) + ' each side · ' + D.len(r.foot, unit) + ' at the foot';
         li.querySelector('.fo').href = '/?bed=' + b.id + '&w=' + +s.w.toFixed(3) + '&l=' + +s.l.toFixed(3) +
           (s.frame !== '0x0' ? '&frame=' + s.frame : '') + '#home-tool';
-        if (r.level === 'good' && b.w * b.l > bestArea) { best = b; bestArea = b.w * b.l; }
+        if (r.level === 'good') fits.push(b);
+        if (r.level === 'good' && b.group === 'standard' && b.w * b.l > bestArea) { best = b; bestArea = b.w * b.l; }
       });
       root.querySelector('[data-best]').textContent = best ? best.name : 'none, even a twin is tight';
+      var more = fits.filter(function (b) { return b.group !== 'standard' && b.w * b.l > bestArea; }).map(function (b) { return b.name; });
+      root.querySelector('[data-extra]').textContent = more.length ? 'Bigger, less common sizes that also fit: ' + more.join(', ') : '';
       root.querySelectorAll('[data-f]').forEach(function (i) {
         if (document.activeElement !== i) i.value = D.feet(s[i.getAttribute('data-f')], unit);
       });
@@ -198,6 +201,17 @@
       self.render();
     });
     root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-f]')) e.target.blur(); });
+    root.addEventListener('input', function (e) {
+      if (!e.target.matches('[data-f]')) return;
+      var v = D.parseFeet(e.target.value);
+      if (v && v >= 5) { s[e.target.getAttribute('data-f')] = clamp(v); self.render(); }
+    });
+    root.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-finder-go]')) return;
+      root.querySelectorAll('[data-f]').forEach(function (i) { var v = D.parseFeet(i.value); if (v) s[i.getAttribute('data-f')] = clamp(v); });
+      self.render();
+      var list = root.querySelector('.finder-best'); if (list && list.scrollIntoView) list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     root.classList.add('is-live');
   }
 
