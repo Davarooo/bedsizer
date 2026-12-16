@@ -199,10 +199,13 @@ def diff_sentence(A, B):
     dw, dl = B["w"] - A["w"], B["l"] - A["l"]
     if dw == 0 and dl == 0:
         return f"{An(B['name'])} has the same outside size as {an(A['name'])}."
-    parts = []
-    parts.append(f"{fmt(abs(dw))} in {'wider' if dw > 0 else 'narrower'}" if dw else "the same width")
-    parts.append(f"{fmt(abs(dl))} in {'longer' if dl > 0 else 'shorter'}" if dl else "the same length")
-    return f"{An(B['name'])} is {parts[0]} and {parts[1]} than {an(A['name'])}."
+    w = f"{fmt(abs(dw))} in {'wider' if dw > 0 else 'narrower'}" if dw else ""
+    l = f"{fmt(abs(dl))} in {'longer' if dl > 0 else 'shorter'}" if dl else ""
+    if w and l:
+        return f"{An(B['name'])} is {w} and {l} than {an(A['name'])}."
+    if w:
+        return f"{An(B['name'])} is {w} than {an(A['name'])} and the same length."
+    return f"{An(B['name'])} is {l} than {an(A['name'])} and the same width."
 
 
 def size_table(beds):

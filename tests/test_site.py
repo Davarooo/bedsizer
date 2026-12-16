@@ -184,3 +184,12 @@ def test_editorial_pages_exist_and_numbers_match():
     assert x["l"] - t["l"] == 5 and 2 * x["w"] == k["w"] and x["l"] == k["l"]
     assert build.fit(k, 10, 12)[0] == 22 and build.fit(q, 10, 12)[0] == 30
     assert build.fit(f, 10, 10)[0] == 33
+
+
+def test_comparison_sentences_read_naturally():
+    B = build.BY_ID
+    assert build.diff_sentence(B["queen"], B["king"]) == "A King is 16 in wider than a Queen and the same length."
+    assert build.diff_sentence(B["twin"], B["twin-xl"]) == "A Twin XL is 5 in longer than a Twin and the same width."
+    assert build.diff_sentence(B["full"], B["queen"]) == "A Queen is 6 in wider and 5 in longer than a Full."
+    for p in pages():
+        assert "the same length than" not in p.read_text() and "the same width and" not in p.read_text(), p
