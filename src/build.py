@@ -153,19 +153,21 @@ def tool(key, bed, room_w, room_l, ghost="none", heading="h2"):
           <button type="button" data-step="l:0.5" aria-label="Longer room">+</button></div></div>
       </div>
       <p class="hint">Type your exact size (10\' 6", 126 in or 320 cm) or use − and +. The headboard goes against the width wall.</p>
-      <div class="presets">Common rooms <span data-unit-label>(ft)</span>: {presets}</div>
+      <div class="presets"><span>Common rooms <span data-unit-label>(ft)</span>:</span> {presets}</div>
     </div>
     <div class="toggles needs-js">
-      <button type="button" class="toggle" data-toggle="nightstands" aria-pressed="true"><span class="track" aria-hidden="true"></span>Nightstands (<span data-len="20">20 in</span> each)</button>
-      <button type="button" class="toggle" data-toggle="person" aria-pressed="true"><span class="track" aria-hidden="true"></span>Show a <span data-height="69">5′9″</span> person for scale</button>
-      <label class="ghost-pick">Bed frame <select data-frame>
+      <button type="button" class="toggle" data-toggle="nightstands" aria-pressed="true"><span class="track" aria-hidden="true"></span><span>Nightstands (<span data-len="20">20 in</span> each)</span></button>
+      <button type="button" class="toggle" data-toggle="person" aria-pressed="true"><span class="track" aria-hidden="true"></span><span>Show a <span data-height="69">5′9″</span> person for scale</span></button>
+      <label class="ghost-pick"><span>Bed frame</span><span class="select"><select data-frame>
         <option value="0x0">Mattress only</option>
         <option value="2x2">Slim frame, +2 in</option>
         <option value="4x4">Platform bed, +4 in</option>
         <option value="4x8">Head and footboard, +4 × 8 in</option>
-      </select></label>
-      <label class="ghost-pick">Compare with <select data-ghost>{ghost_opts}</select></label>
-      <button type="button" class="share" data-share>Copy a link to this room</button>
+      </select></span></label>
+      <label class="ghost-pick"><span>Compare with</span><span class="select"><select data-ghost>{ghost_opts}</select></span></label>
+      <div class="share-box"><button type="button" class="share" data-share><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Copy a link to this room</span></button>
+      <p class="share-note">Opens this page with your mattress, room size, frame and comparison already set. Paste it in a message or a moving checklist.</p>
+      <input class="share-url" type="text" readonly aria-label="Link to this room" hidden></div>
     </div>
   </div>
   <figure class="tool-figure">

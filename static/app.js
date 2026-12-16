@@ -133,18 +133,23 @@
       var q = 'bed=' + s.bed + '&w=' + +s.w.toFixed(3) + '&l=' + +s.l.toFixed(3);
       if (s.ghost !== 'none') q += '&vs=' + s.ghost;
       if (s.frame !== '0x0') q += '&frame=' + s.frame;
-      return location.origin + location.pathname + '?' + q + '#' + id;
+      var canon = document.querySelector('link[rel="canonical"]');
+      var base = canon ? canon.href.split('?')[0].split('#')[0] : location.origin + location.pathname;
+      return base + '?' + q + '#' + id;
     }
     function share(btn) {
-      var url = link(), label = btn.textContent;
-      function done(ok) {
-        btn.textContent = ok ? 'Link copied' : url;
-        if (ok) setTimeout(function () { btn.textContent = label; }, 2500);
+      var url = link(), label = btn.querySelector('span'), box = btn.parentNode, field = box.querySelector('.share-url');
+      var text = label.textContent;
+      try { history.replaceState(null, '', location.pathname + url.slice(url.indexOf('?'))); } catch (err) { /* ignore */ }
+      function shown(ok) {
+        btn.classList.toggle('is-done', ok);
+        label.textContent = ok ? 'Link copied' : 'Copy this link:';
+        if (!ok && field) { field.hidden = false; field.value = url; field.focus(); field.select(); }
+        if (ok) { if (field) field.hidden = true; setTimeout(function () { label.textContent = text; btn.classList.remove('is-done'); }, 2500); }
       }
       try {
-        history.replaceState(null, '', url);
-        navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
-      } catch (err) { done(false); }
+        navigator.clipboard.writeText(url).then(function () { shown(true); }, function () { shown(false); });
+      } catch (err) { shown(false); }
     }
 
     this.load = function (p) {
