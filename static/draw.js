@@ -39,12 +39,13 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  /* Fit verdict. Comfortable = 24 in beside the bed and 30 in at the foot. */
+  /* Fit verdict. Comfortable = 24 in beside the bed and 30 in at the foot.
+     Under 12 in beside it or 18 in at the foot nobody can walk past, so it counts as not fitting. */
   function fit(bed, roomW, roomL) {
     var W = roomW * 12, L = roomL * 12;
     var side = (W - bed.w) / 2, foot = L - 4 - bed.l;
     var level = 'good';
-    if (side < 0 || foot < 0) level = 'no';
+    if (side < 12 || foot < 18) level = 'no';
     else if (side < 24 || foot < 30) level = 'tight';
     return { side: side, foot: foot, level: level };
   }

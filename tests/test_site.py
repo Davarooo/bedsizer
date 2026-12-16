@@ -127,7 +127,7 @@ def test_internal_links_resolve():
     for p in pages():
         for href in parse(p).links:
             if href.startswith("/") and not href.startswith("//"):
-                path = href.split("#")[0]
+                path = href.split("#")[0].split("?")[0]
                 target = DIST / path.strip("/") / "index.html" if path.endswith("/") else DIST / path.strip("/")
                 if path == "/":
                     target = DIST / "index.html"

@@ -60,7 +60,7 @@ def fit(b, w, l):
     W, L = w * 12, l * 12
     side, foot = (W - b["w"]) / 2, L - 4 - b["l"]
     level = "good"
-    if side < 0 or foot < 0:
+    if side < 12 or foot < 18:  # nobody can walk past: counts as not fitting
         level = "no"
     elif side < 24 or foot < 30:
         level = "tight"
@@ -123,7 +123,8 @@ def tool(key, bed, room_w, room_l, ghost="none", heading="h2"):
     cfg = json.dumps({"bed": bed, "ghost": ghost, "roomW": room_w, "roomL": room_l})
     b = BY_ID[bed]
     side, foot, level = fit(b, room_w, room_l)
-    line = (f"{An(b['name'])} is bigger than this room." if level == "no" else
+    line = ((f"{An(b['name'])} is bigger than this room." if side < 0 or foot < 0 else
+             f"{An(b['name'])} leaves only {round(max(0, min(side, foot)))} in to walk past: too tight to use.") if level == "no" else
             f"{An(b['name'])} leaves {round(side)} in on each side and {round(foot)} in at the foot.")
     bed_buttons = "".join(
         f'<button type="button" data-bed="{x["id"]}" aria-pressed="{"true" if x["id"] == bed else "false"}" '
@@ -234,6 +235,7 @@ def home():
   <h1>Will it fit?</h1>
   <p class="lead">Drop any mattress into a room your size and see the floor you'd really have left. Every inch is drawn to scale.</p>
   {tool("home-tool", "queen", 11, 12, "king")}
+  <p class="finder-cta"><a href="/rooms/">Not sure which size? Type your room and see every bed that fits →</a></p>
 </section>
 {ad("home-1")}
 <section class="section-alt"><div class="wrap section">
@@ -409,16 +411,54 @@ def compare_page(*ids):
                 crumbs=[("Comparisons", "/compare/"), (names, f"/compare/{slug}/")])
 
 
+FINDER_BEDS = ["twin", "twin-xl", "full", "full-xl", "queen", "olympic-queen", "king", "california-king",
+               "wyoming-king", "texas-king", "alaskan-king"]
+
+
+def finder_rows(w, l):
+    rows = []
+    for bid in FINDER_BEDS:
+        b = BY_ID[bid]
+        side, foot, lvl = fit(b, w, l)
+        space = (f"{inches(side)} each side · {inches(foot)} at the foot" if lvl != "no" else
+                 "Bigger than the room" if side < 0 or foot < 0 else f"Only {inches(max(0, min(side, foot)))} to walk past")
+        rows.append(f'<li data-bed-row="{bid}" data-level="{lvl}"><span class="fn">{e(b["name"])}<small>{dims(b)}</small></span>'
+                    f'<span class="fs">{space}</span><span class="fv" data-level="{lvl}">{VERDICT[lvl]}</span>'
+                    f'<a class="fo" href="/?bed={bid}&amp;w={w}&amp;l={l}#home-tool">See it</a></li>')
+    return "".join(rows)
+
+
+def finder(w=11, l=12):
+    best = best_bed(w, l)
+    return f'''
+<div class="finder" data-finder='{{"w":{w},"l":{l}}}'>
+  <div class="finder-in">
+    <label><span>Room width</span><input class="finder-input" data-f="w" inputmode="decimal" value="{w} ft" aria-label="Room width"></label>
+    <span class="finder-x" aria-hidden="true">×</span>
+    <label><span>Room length</span><input class="finder-input" data-f="l" inputmode="decimal" value="{l} ft" aria-label="Room length"></label>
+    <label class="ghost-pick finder-frame"><span>Bed frame</span><span class="select"><select data-frame>
+      <option value="0x0">Mattress only</option><option value="2x2">Slim frame, +2 in</option>
+      <option value="4x4">Platform bed, +4 in</option><option value="4x8">Head and footboard, +4 × 8 in</option>
+    </select></span></label>
+  </div>
+  <p class="finder-best">Largest bed that fits comfortably: <b data-best>{e(best["name"]) if best else "none, even a twin is tight"}</b></p>
+  <ul class="finder-list">{finder_rows(w, l)}</ul>
+  <p class="fine">Type feet and inches (10' 6"), inches (126 in) or centimeters (320 cm). Comfortable means 24 in beside the bed and 30 in at the foot, past a 4 in headboard on the width wall.</p>
+</div>'''
+
+
 def rooms_hub():
     rows = "".join(f'<tr><td><a href="/rooms/{w}x{l}-bedroom/">{w} × {l} ft</a></td><td class="m">{w * l} sq ft</td>'
                    f'<td>{e(best_bed(w, l)["name"]) if best_bed(w, l) else "Twin is already tight"}</td></tr>' for w, l in ROOMS)
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>What size bed fits my room?</h1>
-  <p class="lead">Pick your room size to see every mattress drawn inside it, with the space left on each side.</p>
-  <div class="table-wrap" style="margin-top:28px"><table><thead><tr><th>Room</th><th>Floor area</th><th>Largest comfortable bed</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="lead">Type your room size and see every mattress that fits, from twin to Alaskan king, with the space left around it.</p>
+  {finder()}
+  <h2 style="margin:48px 0 16px">Common bedroom sizes</h2>
+  <div class="table-wrap"><table><thead><tr><th>Room</th><th>Floor area</th><th>Largest comfortable bed</th></tr></thead><tbody>{rows}</tbody></table></div>
 </section>'''
-    return Page("/rooms/", "What Size Bed Fits My Room? Bedroom Size Guide | bedsizer",
-                "Bedroom sizes from 8x10 to 16x16 feet and the largest mattress that fits each one comfortably.",
+    return Page("/rooms/", "What Size Bed Fits My Room? Calculator | bedsizer",
+                "Type your bedroom size and see which mattress fits, from twin to king, with the inches left on each side and at the foot.",
                 body, crumbs=[("Room sizes", "/rooms/")])
 
 
@@ -472,7 +512,7 @@ def info_pages():
                    "<p>Every size on bedsizer is the mattress itself, width × length, in inches. Frames, headboards and footboards add more, usually 2 to 6 inches each way.</p>"
                    "<p>We use the standard US sizes that mattress makers share. Individual brands can differ by about an inch, so check the listing before you buy.</p>"
                    "<h2>How the room check works</h2><p>The drawing puts the headboard against the room's width wall, centered. "
-                   "We call it comfortable when there are at least 24 inches (61 cm) on each side of the bed and 30 inches (76 cm) at the foot: enough to walk past and make the bed. "
+                   "We call it comfortable when there are at least 24 inches (61 cm) on each side of the bed and 30 inches (76 cm) at the foot: enough to walk past and make the bed. With less than 12 inches (30 cm) at the sides or 18 inches (46 cm) at the foot nobody can walk past, so we count it as not fitting. "
                    "Nightstands are drawn 20 inches wide and only when there's room for them.</p>"
                    f"<h2>Sources</h2><ul>{src_items}</ul>",
                    "Where bedsizer's mattress dimensions come from and how the room fit check works."),

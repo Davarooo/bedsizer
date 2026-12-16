@@ -75,7 +75,8 @@
       verdict.setAttribute('data-level', f.level);
       var art = /^[AEIOU]/i.test(B.name) ? 'An ' : 'A ';
       var what = s.frame === '0x0' ? B.name : B.name + ' on this frame';
-      var msg = f.level === 'no' ? art + what + ' is bigger than this room.'
+      var msg = f.level === 'no' ? (f.side < 0 || f.foot < 0 ? art + what + ' is bigger than this room.'
+        : art + what + ' leaves only ' + D.len(Math.max(0, Math.min(f.side, f.foot)), unit) + ' to walk past: too tight to use.')
         : art + what + ' leaves ' + D.len(f.side, unit) + ' on each side and ' + D.len(f.foot, unit) + ' at the foot.';
       if (s.nightstands && f.level !== 'no' && f.side < 22) msg += ' No room for nightstands.';
       line.textContent = msg;
@@ -164,7 +165,44 @@
     this.state = s;
   }
 
+  /* "What size bed fits my room?" finder */
+  function Finder(root) {
+    var cfg = JSON.parse(root.getAttribute('data-finder'));
+    var s = { w: cfg.w, l: cfg.l, frame: '0x0' };
+    var clamp = function (v) { return Math.min(40, Math.max(5, Math.round(v * 12) / 12)); };
+    this.render = function () {
+      var f = s.frame.split('x').map(parseFloat), best = null, bestArea = 0;
+      root.querySelectorAll('[data-bed-row]').forEach(function (li) {
+        var b = byId[li.getAttribute('data-bed-row')];
+        var B = { w: b.w + f[0], l: b.l + f[1] }, r = D.fit(B, s.w, s.l);
+        li.setAttribute('data-level', r.level);
+        var v = li.querySelector('.fv'); v.textContent = D.VERDICT[r.level]; v.setAttribute('data-level', r.level);
+        li.querySelector('.fs').textContent = r.level === 'no' ? (r.side < 0 || r.foot < 0 ? 'Bigger than the room'
+          : 'Only ' + D.len(Math.max(0, Math.min(r.side, r.foot)), unit) + ' to walk past')
+          : D.len(r.side, unit) + ' each side · ' + D.len(r.foot, unit) + ' at the foot';
+        li.querySelector('.fo').href = '/?bed=' + b.id + '&w=' + +s.w.toFixed(3) + '&l=' + +s.l.toFixed(3) +
+          (s.frame !== '0x0' ? '&frame=' + s.frame : '') + '#home-tool';
+        if (r.level === 'good' && b.w * b.l > bestArea) { best = b; bestArea = b.w * b.l; }
+      });
+      root.querySelector('[data-best]').textContent = best ? best.name : 'none, even a twin is tight';
+      root.querySelectorAll('[data-f]').forEach(function (i) {
+        if (document.activeElement !== i) i.value = D.feet(s[i.getAttribute('data-f')], unit);
+      });
+    };
+    var self = this;
+    root.addEventListener('change', function (e) {
+      var el = e.target;
+      if (el.matches('[data-f]')) { var v = D.parseFeet(el.value); if (v) s[el.getAttribute('data-f')] = clamp(v); el.blur(); }
+      else if (el.matches('select[data-frame]')) s.frame = el.value;
+      else return;
+      self.render();
+    });
+    root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('[data-f]')) e.target.blur(); });
+    root.classList.add('is-live');
+  }
+
   var tools = [];
+  document.querySelectorAll('[data-finder]').forEach(function (el) { tools.push(new Finder(el)); });
   document.querySelectorAll('[data-tool]').forEach(function (el) { tools.push(new Tool(el)); });
   try {
     var params = new URLSearchParams(location.search);
