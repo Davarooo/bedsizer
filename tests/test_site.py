@@ -173,7 +173,9 @@ def test_static_svg_present_on_tool_pages():
 def test_editorial_pages_exist_and_numbers_match():
     from editorial import EDITORIAL
     for slug in EDITORIAL:
-        assert (DIST / "compare" / slug / "index.html").exists(), slug
+        path = DIST / "bed-sizes" / slug[4:] if slug.startswith("bed:") else DIST / "compare" / slug
+        assert (path / "index.html").exists(), slug
+        assert "{room}" not in (path / "index.html").read_text(), slug
     q, k = build.BY_ID["queen"], build.BY_ID["king"]
     assert k["w"] - q["w"] == 16 and k["l"] == q["l"] == 80
     f = build.BY_ID["full"]
@@ -193,3 +195,10 @@ def test_comparison_sentences_read_naturally():
     assert build.diff_sentence(B["full"], B["queen"]) == "A Queen is 6 in wider and 5 in longer than a Full."
     for p in pages():
         assert "the same length than" not in p.read_text() and "the same width and" not in p.read_text(), p
+
+
+def test_room_claims_in_editorial_follow_the_fit_rule():
+    B, f = build.BY_ID, build.fit
+    assert build.min_room(B["king"]) == (11, 11) and f(B["king"], 10, 10)[0] == 22
+    assert f(B["california-king"], 10, 10)[2] == "good" and f(B["california-king"], 10, 10)[0] == 24
+    assert f(B["queen"], 9, 10)[0] == 24 and f(B["queen"], 9, 10)[1] == 36 and f(B["queen"], 10, 10)[0] == 30

@@ -274,14 +274,23 @@ def size_page(b):
     rw, rl = room if room else (16, 16)
     pairs = [p for p in DATA["comparisons"] if b["id"] in p]
     note = f'<p class="fine">{e(b["note"])}</p>' if b.get("note") else ""
+    ed = EDITORIAL.get("bed:" + b["id"])
+    answer = ""
+    if ed:
+        mr = min_room(b)
+        answer = '<div class="answer"><b>Short answer.</b> ' + e(ed["answer"].replace("{room}", f"{mr[0]} × {mr[1]} ft")) + "</div>"
+    faq, faq_schema = faq_html("bed:" + b["id"])
     aka = f' It is also called {e(an(b["aka"]))}.' if b.get("aka") else ""
     src = SOURCES[b["source"]]
     src_html = (f'<a href="{e(src["url"])}" rel="nofollow">{e(src["title"])}</a>' if src["url"] else e(src["title"]))
     rooms_line = (f"The smallest common room where it fits comfortably is {rw} × {rl} ft." if room else
                   "None of the common room sizes we check (up to 16 × 16 ft) leaves comfortable space around it.")
+    if ed:
+        rooms_line = ""  # the short answer already gives the room
     body = f'''<section class="wrap" style="padding-top:8px">
   <h1>{e(b["name"])} size</h1>
   <p class="lead">{e(An(b["name"]))} mattress is {dims(b)}.{aka} {rooms_line}</p>
+  {answer}
   <div class="facts">
     <div><span>Width</span><b>{inches(b["w"])}</b></div>
     <div><span>Length</span><b>{inches(b["l"])}</b></div>
@@ -300,11 +309,12 @@ def size_page(b):
     <p class="fine">Measurement source: {src_html}.</p>
   </div>
   {('<h2 style="margin:40px 0 18px">Compare it</h2><div class="grid">' + "".join(pair_card(x, y) for x, y in pairs) + "</div>") if pairs else ""}
+  {faq}
 </section>'''
     title = f"{b['name']} Size Bed Dimensions: {fmt(b['w'])} x {fmt(b['l'])} Inches | bedsizer"
     desc = (f"{An(b['name'])} mattress measures {fmt(b['w'])} x {fmt(b['l'])} inches ({round(b['w'] * 2.54)} x {round(b['l'] * 2.54)} cm). "
             f"See it to scale in your bedroom and check the room size you need.")
-    return Page(f"/bed-sizes/{b['id']}/", title, desc, body, crumbs=[("Bed sizes", "/bed-sizes/"), (b["name"], f"/bed-sizes/{b['id']}/")])
+    return Page(f"/bed-sizes/{b['id']}/", title, desc, body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), (b["name"], f"/bed-sizes/{b['id']}/")])
 
 
 def compare_hub():
