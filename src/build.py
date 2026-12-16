@@ -505,7 +505,7 @@ FRAMES = [("Mattress only", 0, 0), ("Slim metal or platform frame", 2, 2), ("Uph
 def frames_page():
     beds = [BY_ID[i] for i in ["twin", "twin-xl", "full", "queen", "king", "california-king"]]
     head = "".join(f"<th>{e(n)}<small> +{w} × {l} in</small></th>" if w else f"<th>{e(n)}</th>" for n, w, l in FRAMES)
-    rows = "".join("<tr><td><a href=\"/bed-sizes/" + b["id"] + "/\">" + e(b["name"]) + "</a></td>" +
+    rows = "".join("<tr><td><a href=\"/bed-frame-sizes/" + b["id"] + "/\">" + e(b["name"]) + "</a></td>" +
                    "".join(f'<td class="m"><span data-dims="{b["w"] + w}x{b["l"] + l}">{fmt(b["w"] + w)} × {fmt(b["l"] + l)} in</span></td>'
                            for _, w, l in FRAMES) + "</tr>" for b in beds)
     q = BY_ID["queen"]
@@ -530,6 +530,62 @@ def frames_page():
     return Page("/bed-frame-sizes/", "Bed Frame Sizes: How Much Space a Bed Really Takes | bedsizer",
                 "Bed frame dimensions for twin, full, queen, king and California king: how much a frame, headboard and footboard add to the mattress size.",
                 body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Bed frame sizes", "/bed-frame-sizes/")])
+
+
+FRAME_SIZES = ["twin", "twin-xl", "full", "queen", "king", "california-king"]
+
+
+def min_room_with(b, fw, fl):
+    B = {"w": b["w"] + fw, "l": b["l"] + fl}
+    for w, l in ROOMS:
+        if fit(B, w, l)[2] == "good":
+            return w, l
+    return None
+
+
+def frame_size_page(bid):
+    b = BY_ID[bid]
+    n = b["name"]
+    rows = "".join(f'<tr><td>{e(name)}</td><td class="m"><span data-dims="{b["w"] + w}x{b["l"] + l}">{fmt(b["w"] + w)} × {fmt(b["l"] + l)} in</span></td>'
+                   f'<td class="m">{ft_in(b["w"] + w)} × {ft_in(b["l"] + l)}</td>'
+                   f'<td class="m">{(lambda r: f"{r[0]} × {r[1]} ft" if r else "16 × 16 ft or more")(min_room_with(b, w, l))}</td></tr>'
+                   for name, w, l in FRAMES)
+    full = (b["w"] + 4, b["l"] + 8)
+    room = min_room_with(b, 4, 8)
+    nl = "California king" if bid == "california-king" else ("twin XL" if bid == "twin-xl" else n.lower())
+    answer = (f"{An(nl)} bed frame takes about {fmt(b['w'] + 2)} × {fmt(b['l'] + 2)} inches on a slim frame, "
+              f"{fmt(b['w'] + 4)} × {fmt(b['l'] + 4)} inches as an upholstered platform bed, and {fmt(full[0])} × {fmt(full[1])} inches "
+              f"with a headboard and footboard. The {nl} mattress itself is {fmt(b['w'])} × {fmt(b['l'])} inches.")
+    faq = [
+        (f"How big is {an(n.lower() if bid != 'california-king' else 'California king')} bed frame with a headboard?",
+         f"Plan on about {fmt(b['w'] + 4)} inches wide and {fmt(b['l'] + 4)} to {fmt(b['l'] + 8)} inches long, depending on whether it also has a footboard."),
+        (f"What room size do I need for {an(n.lower() if bid != 'california-king' else 'California king')} bed with a headboard and footboard?",
+         (f"About {room[0]} × {room[1]} ft for 24 inches on each side and 30 at the foot." if room else "More than 16 × 16 ft.")),
+        (f"Will {an(n.lower() if bid != 'california-king' else 'California king')} mattress fit any {n.lower() if bid != 'california-king' else 'California king'} frame?",
+         f"Yes, if the frame is sold as {n.lower() if bid != 'california-king' else 'California king'}: it is built around the {fmt(b['w'])} × {fmt(b['l'])} inch mattress. Check the overall dimensions for the floor space it needs."),
+    ]
+    faq_block, faq_schema = faq_html("frame-" + bid, faq)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>{e(n)} bed frame dimensions</h1>
+  <p class="lead">How much floor {an(n.lower() if bid != "california-king" else "California king")} bed really takes once it sits on a frame.</p>
+  <div class="answer"><b>Short answer.</b> {e(answer)}</div>
+  <div class="table-wrap"><table><thead><tr><th>Frame</th><th>Footprint</th><th>In feet</th><th>Room for comfortable space</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">Typical footprints. Frames vary by brand: check the overall dimensions in the product listing. Room sizes use 24 in beside the bed and 30 in at the foot.</p>
+  <h2 style="margin-top:48px">See it in your room</h2>
+  {tool("frame-tool", bid, max(10, room[0]) if room else 14, max(10, room[1]) if room else 14, frame="4x8")}
+</section>
+{ad("frames-2")}
+<section class="wrap section" style="padding-top:0">
+  {faq_block}
+  <p style="margin-top:28px"><a href="/bed-frame-sizes/">All bed frame sizes</a> · <a href="/bed-sizes/{bid}/">{e(n)} mattress size</a></p>
+</section>'''
+    title = f"{n} Bed Frame Dimensions: With Headboard and Footboard | bedsizer"
+    if len(title) > 70:
+        title = f"{n} Bed Frame Dimensions | bedsizer"
+    return Page(f"/bed-frame-sizes/{bid}/", title,
+                f"{n} bed frame dimensions: {fmt(b['w'] + 2)}x{fmt(b['l'] + 2)} in on a slim frame, {fmt(full[0])}x{fmt(full[1])} in with headboard and footboard, and the room size you need.",
+                body, schema=faq_schema,
+                crumbs=[("Bed sizes", "/bed-sizes/"), ("Bed frame sizes", "/bed-frame-sizes/"), (n, f"/bed-frame-sizes/{bid}/")])
 
 
 def prose_page(path, title, h1, paragraphs, desc):
@@ -638,7 +694,7 @@ def all_pages():
     pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
     pages += [compare_page(*t) for t in TRIOS]
     pages += [room_page(w, l) for w, l in ROOMS]
-    pages += [frames_page()]
+    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES]
     pages += info_pages()
     return pages
 
