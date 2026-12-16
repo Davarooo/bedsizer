@@ -172,3 +172,8 @@ td.m{font-family:var(--mono);white-space:nowrap}
 
 .finder-extra{margin:-4px 0 12px;font-size:14px;color:var(--ink2,#5E554B)}
 .finder-extra:empty{display:none}
+
+.sheets td small.sub{display:block;font-size:12px;color:var(--muted,#6B6258);font-weight:400}
+.pocket .finder-input{width:180px}
+.finder-best b{font-family:inherit}
+.pocket .finder-best b{font-weight:700;color:var(--accent,#2F6B62)}

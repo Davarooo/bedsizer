@@ -215,6 +215,28 @@
     root.classList.add('is-live');
   }
 
+  /* Fitted sheet pocket depth helper */
+  var SHEET = { 'twin': [40, 75], 'twin-xl': [40, 80], 'full': [55, 75], 'queen': [60, 80], 'king': [80, 80], 'california-king': [70, 85] };
+  document.querySelectorAll('[data-pocket]').forEach(function (root) {
+    function run() {
+      var bed = root.querySelector('[data-p="bed"]').value, raw = root.querySelector('[data-p="h"]').value;
+      var t = String(raw).toLowerCase(), n = parseFloat(t.replace(',', '.'));
+      if (!n) return;
+      var h = /cm/.test(t) ? n / 2.54 : n;
+      var lo = Math.ceil(h + 1), hi = Math.ceil(h + 3);
+      var kind = h <= 8 ? 'low-profile pocket' : h <= 14 ? 'standard pocket' : h <= 18 ? 'deep pocket' : 'extra-deep pocket';
+      var s = SHEET[bed], name = root.querySelector('[data-p="bed"] option:checked').textContent;
+      var size = unit === 'cm' ? Math.round(s[0] * 2.54) + ' × ' + Math.round(s[1] * 2.54) + ' cm' : s[0] + ' × ' + s[1] + ' in';
+      var pocket = unit === 'cm' ? Math.round(lo * 2.54) + '–' + Math.round(hi * 2.54) + ' cm' : lo + '–' + hi + ' in';
+      var out = root.querySelector('[data-p-out]');
+      out.textContent = '';
+      out.appendChild(document.createTextNode('Get a ' + name.toLowerCase().replace('california king', 'California king').replace('twin xl', 'twin XL') + ' fitted sheet (about ' + size + ') with a '));
+      var b = document.createElement('b'); b.textContent = kind + ', ' + pocket; out.appendChild(b);
+      out.appendChild(document.createTextNode('.'));
+    }
+    root.addEventListener('input', run); root.addEventListener('change', run);
+  });
+
   var tools = [];
   document.querySelectorAll('[data-finder]').forEach(function (el) { tools.push(new Finder(el)); });
   document.querySelectorAll('[data-tool]').forEach(function (el) { tools.push(new Tool(el)); });

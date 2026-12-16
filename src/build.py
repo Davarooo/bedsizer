@@ -270,7 +270,7 @@ def sizes_hub():
         parts.append(f'<h2 style="margin:40px 0 16px">{title}</h2>' + size_table(beds))
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>Bed sizes</h1>
-  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>.</p>
+  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a>.</p>
   {"".join(parts)}
   <h2 style="margin:48px 0 18px">To scale</h2>
   {lineup([b for b in BEDS if b["group"] != "kids"], 0.9)}
@@ -588,6 +588,70 @@ def frame_size_page(bid):
                 crumbs=[("Bed sizes", "/bed-sizes/"), ("Bed frame sizes", "/bed-frame-sizes/"), (n, f"/bed-frame-sizes/{bid}/")])
 
 
+SHEETS = [  # width x length ranges in inches (low, high); sources listed on the page
+    ("twin", (40, 75), ((65, 70), (95, 95)), ((66, 68), (86, 90)), "Twin / Twin XL"),
+    ("twin-xl", (40, 80), ((65, 70), (100, 100)), ((68, 68), (86, 90)), "Twin / Twin XL"),
+    ("full", (55, 75), ((80, 80), (95, 105)), ((78, 88), (86, 92)), "Full / Queen"),
+    ("queen", (60, 80), ((90, 100), (100, 110)), ((86, 90), (90, 100)), "Full / Queen"),
+    ("king", (80, 80), ((100, 110), (105, 115)), ((90, 108), (86, 108)), "King / Cal King"),
+    ("california-king", (70, 85), ((110, 120), (100, 110)), ((90, 108), (86, 108)), "King / Cal King"),
+]
+SHEET_SOURCES = [
+    ("Wayfair: bed sheet sizes chart", "https://www.wayfair.com/sca/ideas-and-advice/rooms/bed-sheet-buying-guide-T1262"),
+    ("Sleep Foundation: comforter sizes", "https://www.sleepfoundation.org/bedding/comforter"),
+    ("Casper: duvet sizes", "https://casper.com/blog/duvet-sizes"),
+    ("Tuft & Needle: duvet dimensions", "https://tuftandneedle.com/resources/duvet-dimensions"),
+]
+
+
+def rng(a):
+    lo, hi = a
+    return f"{lo}" if lo == hi else f"{lo}–{hi}"
+
+
+def sheets_page():
+    rows = ""
+    for bid, fitted, flat, comf, duvet in SHEETS:
+        b = BY_ID[bid]
+        rows += (f'<tr><td><a href="/bed-sizes/{bid}/">{e(b["name"])}</a><small class="sub">{fmt(b["w"])} × {fmt(b["l"])} in mattress</small></td>'
+                 f'<td class="m">{fitted[0]} × {fitted[1]} in</td><td class="m">{rng(flat[0])} × {rng(flat[1])} in</td>'
+                 f'<td class="m">{rng(comf[0])} × {rng(comf[1])} in</td><td>{e(duvet)}</td></tr>')
+    src = "".join(f'<li><a href="{u}" rel="nofollow">{e(t)}</a></li>' for t, u in SHEET_SOURCES)
+    opts = "".join(f'<option value="{bid}"{" selected" if bid == "queen" else ""}>{e(BY_ID[bid]["name"])}</option>' for bid, *_ in SHEETS)
+    faq = [
+        ("What pocket depth do I need for a fitted sheet?", "Pick a pocket 1 to 3 inches deeper than your mattress, toppers included. Standard pockets fit mattresses up to about 14 inches; deep-pocket sheets fit about 15 to 18 inches."),
+        ("Do queen sheets fit a full bed?", "The flat sheet and comforter will, with extra drape. The fitted sheet won't: it is 5 inches too long and 6 inches too wide for a full mattress."),
+        ("Do king sheets fit a California king?", "No. A California king is 4 inches narrower and 4 inches longer, so the fitted sheet is a different shape. Comforters and duvets are usually sold as king / California king and fit both."),
+        ("Why do flat sheets and comforters come in ranges?", "There is no single industry size for them. Each brand picks its own overhang, so a queen flat sheet can be anywhere from about 90 to 100 inches wide."),
+    ]
+    faq_block, faq_schema = faq_html("sheets", faq)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>Bed sheet sizes</h1>
+  <p class="lead">Fitted sheet, flat sheet, comforter and duvet sizes for every standard mattress, plus the pocket depth your mattress needs.</p>
+  <div class="answer"><b>Short answer.</b> A fitted sheet matches the mattress (a queen fitted sheet is about 60 × 80 in) and needs a pocket 1 to 3 inches deeper than the mattress. Flat sheets and comforters are bigger so they hang over the sides; a queen flat sheet runs about 90–100 × 100–110 in.</div>
+  <div class="table-wrap"><table class="sheets"><thead><tr><th>Bed</th><th>Fitted sheet</th><th>Flat sheet</th><th>Comforter</th><th>Duvet sold as</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">Width × length. Flat sheets and comforters vary by brand, so we show the usual range. Fitted sheets from Wayfair's chart; comforters from Sleep Foundation.</p>
+
+  <h2 style="margin-top:48px">Which fitted sheet do I need?</h2>
+  <div class="finder pocket" data-pocket>
+    <div class="finder-in">
+      <label class="ghost-pick finder-frame"><span>Mattress</span><span class="select"><select data-p="bed">{opts}</select></span></label>
+      <label><span>Mattress height, with topper</span><input class="finder-input" data-p="h" inputmode="decimal" value="12 in" aria-label="Mattress height"></label>
+    </div>
+    <p class="finder-best" data-p-out>Get a queen fitted sheet (about 60 × 80 in) with a <b>standard pocket, 13–15 in</b>.</p>
+    <p class="fine">Pocket 1 to 3 in deeper than the mattress. Up to about 14 in: standard pocket. About 15 to 18 in: deep pocket. Taller: extra-deep.</p>
+  </div>
+</section>
+{ad("sheets-1")}
+<section class="wrap section" style="padding-top:0">
+  {faq_block}
+  <div class="prose"><h2>Sources</h2><ul>{src}</ul></div>
+</section>'''
+    return Page("/sheet-sizes/", "Bed Sheet Sizes Chart: Fitted, Flat, Comforter and Duvet | bedsizer",
+                "Bed sheet sizes for twin, twin XL, full, queen, king and California king: fitted and flat sheets, comforters, duvets and the pocket depth you need.",
+                body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Bed sheet sizes", "/sheet-sizes/")])
+
+
 def prose_page(path, title, h1, paragraphs, desc):
     body = f'<section class="wrap" style="padding-top:24px"><div class="prose"><h1>{e(h1)}</h1>{paragraphs}</div></section>'
     return Page(path, title, desc, body, crumbs=[(h1, path)])
@@ -673,7 +737,7 @@ def layout(p):
 <main>{p.body}</main>
 <footer class="site-foot"><div class="wrap">
 <span><b>bedsizer</b> · Mattress sizes drawn to scale. Measurements follow US industry standards.</span>
-<nav aria-label="Footer"><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
+<nav aria-label="Footer"><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
 </div></footer>
 <script type="application/json" id="bed-data">{drawing_js_beds()}</script>
 <script src="/draw.js?v={ASSET_V['draw.js']}" defer></script><script src="/app.js?v={ASSET_V['app.js']}" defer></script>
@@ -694,7 +758,7 @@ def all_pages():
     pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
     pages += [compare_page(*t) for t in TRIOS]
     pages += [room_page(w, l) for w, l in ROOMS]
-    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES]
+    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page()]
     pages += info_pages()
     return pages
 
