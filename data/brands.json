@@ -1,0 +1,27 @@
+{
+  "checked": "2026-12-16",
+  "brands": [
+    {"name": "Casper", "kind": "Mattress brand", "url": "https://casper.com/mattress-size-comparison/",
+     "sizes": {"twin": [38, 75], "twin-xl": [38, 80], "full": [53, 75], "queen": [60, 80], "king": [76, 80], "california-king": [72, 84]},
+     "note": "Casper's Canadian size guide adds that product dimensions may vary up to 1 inch."},
+    {"name": "Purple", "kind": "Mattress brand", "url": "https://purple.com/blog/how-to-measure-mattress",
+     "sizes": {"twin": [38, 75], "twin-xl": [38, 80], "full": [54, 75], "queen": [60, 80], "king": [76, 80], "california-king": [72, 84]}},
+    {"name": "Saatva", "kind": "Mattress brand", "url": "https://saatvahelp.saatva.com/hc/en-us/articles/360041786253-What-are-Saatva-mattress-dimensions",
+     "sizes": {"twin": [38, 75], "twin-xl": [38, 80], "full": [54, 75], "queen": [60, 80], "king": [76, 80], "california-king": [72, 84]},
+     "note": "Saatva also sells a split California king: two 36 x 84 in mattresses."},
+    {"name": "Tempur-Pedic", "kind": "Mattress brand", "url": "https://www.tempurpedic.com/shop-mattresses/all-king/",
+     "sizes": {"twin-xl": [38, 80], "full": [53, 74], "queen": [60, 80], "king": [76, 80], "california-king": [72, 84]},
+     "note": "Tempur-Pedic's own pages list the full as 53 x 74 in and note that each mattress may vary."},
+    {"name": "Sleep Number", "kind": "Smart bed brand", "url": "https://support.sleepnumber.com/hc/en-us/articles/233071868-Bed-Buying-Guide",
+     "sizes": {"queen": [60, 80], "king": [76, 80]},
+     "note": "Sleep Number lists queen and king explicitly; other sizes vary by model."},
+    {"name": "IKEA", "kind": "Furniture store", "url": "https://www.ikea.ca/ca/en/catalog/categories/departments/bedroom/Mattresses/",
+     "sizes": {"twin": [38, 75], "full": [53, 75], "queen": [60, 80], "king": [76, 80]},
+     "note": "IKEA sells few twin XL and California king mattresses in North America."},
+    {"name": "Leesa", "kind": "Mattress brand", "url": "https://www.leesa.com/collections/king-size-mattresses",
+     "sizes": {"queen": [60, 80], "king": [76, 80], "california-king": [72, 84]}},
+    {"name": "Raymour & Flanigan", "kind": "Furniture store", "url": "https://www.raymourflanigan.com/blog/expertise/guides/mattress-size-guide",
+     "sizes": {"twin": [38, 75], "full": [52, 75], "queen": [60, 80], "california-king": [72, 84]},
+     "note": "Its size guide gives the full as 52 x 75 in."}
+  ]
+}

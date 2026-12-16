@@ -28,6 +28,7 @@ CF_BEACON = "9e7a45b17c0d4aa59f3e25e243a7d741"  # Cloudflare Web Analytics (publ
 DATA = json.loads((ROOT / "data" / "beds.json").read_text(encoding="utf-8"))
 BEDS = DATA["beds"]
 BY_ID = {b["id"]: b for b in BEDS}
+BRANDS = json.loads((ROOT / "data" / "brands.json").read_text(encoding="utf-8"))
 SOURCES = DATA["sources"]
 STANDARD = [b for b in BEDS if b["group"] == "standard"]
 ROOMS = sorted(DATA["rooms"], key=lambda r: (r[0] * r[1], r[0]))
@@ -270,7 +271,7 @@ def sizes_hub():
         parts.append(f'<h2 style="margin:40px 0 16px">{title}</h2>' + size_table(beds))
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>Bed sizes</h1>
-  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a>.</p>
+  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>.</p>
   {"".join(parts)}
   <h2 style="margin:48px 0 18px">To scale</h2>
   {lineup([b for b in BEDS if b["group"] != "kids"], 0.9)}
@@ -652,6 +653,57 @@ def sheets_page():
                 body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Bed sheet sizes", "/sheet-sizes/")])
 
 
+BRAND_SIZES = ["twin", "twin-xl", "full", "queen", "king", "california-king"]
+
+
+def brands_page():
+    from datetime import date as _d
+    checked = _d.fromisoformat(BRANDS["checked"])
+    head = "".join(f"<th>{e(BY_ID[i]['name'])}<small>{fmt(BY_ID[i]['w'])} × {fmt(BY_ID[i]['l'])}</small></th>" for i in BRAND_SIZES)
+    rows = ""
+    diffs = []
+    for br in BRANDS["brands"]:
+        cells = ""
+        for i in BRAND_SIZES:
+            v = br["sizes"].get(i)
+            if not v:
+                cells += '<td class="m na">—</td>'
+                continue
+            std = (BY_ID[i]["w"], BY_ID[i]["l"])
+            off = (v[0], v[1]) != std
+            if off:
+                diffs.append((br["name"], BY_ID[i]["name"], v, std))
+            cells += f'<td class="m{" off" if off else ""}">{fmt(v[0])} × {fmt(v[1])}</td>'
+        rows += (f'<tr><td><a href="{e(br["url"])}" rel="nofollow">{e(br["name"])}</a><small class="sub">{e(br["kind"])}</small></td>{cells}</tr>')
+    notes = "".join(f"<li><b>{e(br['name'])}:</b> {e(br['note'])}</li>" for br in BRANDS["brands"] if br.get("note"))
+    diff_txt = "; ".join(f"{n} lists its {sz.lower()} as {fmt(v[0])} × {fmt(v[1])} in" for n, sz, v, _ in diffs)
+    full_vals = sorted({tuple(br["sizes"]["full"]) for br in BRANDS["brands"] if "full" in br["sizes"]})
+    answer = (f"Brands agree on the queen (60 × 80 in), the king (76 × 80 in) and the California king (72 × 84 in). "
+              f"The full is where they differ: we found {len(full_vals)} different widths and lengths, from "
+              f"{fmt(full_vals[0][0])} × {fmt(full_vals[0][1])} to {fmt(full_vals[-1][0])} × {fmt(full_vals[-1][1])} in. "
+              "Check the listing before buying a full mattress for an existing frame.")
+    faq = [
+        ("Are all queen mattresses the same size?", "Every brand we checked lists the queen at 60 × 80 inches. Real mattresses can still be up to about an inch off, as several brands note."),
+        ("Why is a Casper full 53 inches wide?", "Some brands make their full an inch narrower than the 54 inch standard. It still fits a full frame and full sheets."),
+        ("Is a Tempur-Pedic full smaller?", "Tempur-Pedic lists its full as 53 × 74 inches, an inch narrower and an inch shorter than the usual 54 × 75."),
+    ]
+    faq_block, faq_schema = faq_html("brands", faq)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>Mattress sizes by brand</h1>
+  <p class="lead">What each brand says its mattresses measure, side by side with the US standard. Checked on each brand's own site on {checked.strftime("%B")} {checked.day}, {checked.year}.</p>
+  <div class="answer"><b>Short answer.</b> {e(answer)}</div>
+  <div class="table-wrap"><table class="brands"><thead><tr><th>Brand</th>{head}</tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">Width × length in inches, as each brand publishes it. Highlighted cells differ from the standard size in the header. A dash means the brand's page does not list that size. Click a brand to see its source.</p>
+  <div class="prose"><h2>What we noticed</h2>
+  <p>{e(diff_txt)}.</p><ul>{notes}</ul></div>
+</section>
+{ad("brands-1")}
+<section class="wrap section" style="padding-top:0">{faq_block}</section>'''
+    return Page("/mattress-sizes-by-brand/", "Mattress Sizes by Brand: Casper, Purple, Saatva and More | bedsizer",
+                "Mattress dimensions as Casper, Purple, Saatva, Tempur-Pedic, Sleep Number, IKEA and others publish them, compared with the US standard sizes.",
+                body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Sizes by brand", "/mattress-sizes-by-brand/")])
+
+
 def prose_page(path, title, h1, paragraphs, desc):
     body = f'<section class="wrap" style="padding-top:24px"><div class="prose"><h1>{e(h1)}</h1>{paragraphs}</div></section>'
     return Page(path, title, desc, body, crumbs=[(h1, path)])
@@ -737,7 +789,7 @@ def layout(p):
 <main>{p.body}</main>
 <footer class="site-foot"><div class="wrap">
 <span><b>bedsizer</b> · Mattress sizes drawn to scale. Measurements follow US industry standards.</span>
-<nav aria-label="Footer"><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
+<nav aria-label="Footer"><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
 </div></footer>
 <script type="application/json" id="bed-data">{drawing_js_beds()}</script>
 <script src="/draw.js?v={ASSET_V['draw.js']}" defer></script><script src="/app.js?v={ASSET_V['app.js']}" defer></script>
@@ -758,7 +810,7 @@ def all_pages():
     pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
     pages += [compare_page(*t) for t in TRIOS]
     pages += [room_page(w, l) for w, l in ROOMS]
-    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page()]
+    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page()]
     pages += info_pages()
     return pages
 

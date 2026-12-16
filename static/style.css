@@ -177,3 +177,11 @@ td.m{font-family:var(--mono);white-space:nowrap}
 .pocket .finder-input{width:180px}
 .finder-best b{font-family:inherit}
 .pocket .finder-best b{font-weight:700;color:var(--accent,#2F6B62)}
+
+.brands th small{display:block;font:11px var(--mono);font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted,#6B6258)}
+.brands td.off{background:#F5E6C8;color:#7A4800;font-weight:600}
+.brands td.na{color:#B9AC97}
+.brands td small.sub,.sheets td small.sub{display:block;font-size:12px;color:var(--muted,#6B6258);font-weight:400}
+
+.brands td,.sheets td{padding-top:12px;padding-bottom:12px;vertical-align:middle}
+.brands td small.sub,.sheets td small.sub{margin:2px 0 0;line-height:1.3}

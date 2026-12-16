@@ -214,3 +214,12 @@ def test_share_image_on_every_page():
     assert (DIST / "og.png").exists()
     for p in pages():
         assert '<meta property="og:image" content="https://bedsizer.com/og.png">' in p.read_text(), p
+
+
+def test_brand_data_is_sourced_and_dated():
+    import datetime
+    datetime.date.fromisoformat(build.BRANDS["checked"])
+    for br in build.BRANDS["brands"]:
+        assert br["url"].startswith("https://"), br["name"]
+        for sz, v in br["sizes"].items():
+            assert sz in build.BY_ID and len(v) == 2 and 30 < v[0] < 120 and 70 < v[1] < 120, (br["name"], sz)
