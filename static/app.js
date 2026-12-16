@@ -26,6 +26,22 @@
       var p = el.getAttribute('data-area').split('x'), a = parseFloat(p[0]) * parseFloat(p[1]);
       el.textContent = unit === 'cm' ? (a * 6.4516 / 10000).toFixed(2) + ' m²' : (a / 144).toFixed(1) + ' sq ft';
     });
+    document.querySelectorAll('[data-height]').forEach(function (el) {
+      var h = parseFloat(el.getAttribute('data-height'));
+      el.textContent = unit === 'cm' ? Math.round(h * 2.54) + ' cm' : Math.floor(h / 12) + '\u2032' + (h % 12) + '\u2033';
+    });
+    document.querySelectorAll('[data-room]').forEach(function (el) {
+      var p = el.getAttribute('data-room').split('x');
+      el.textContent = unit === 'cm' ? (p[0] * 0.3048).toFixed(1) + '×' + (p[1] * 0.3048).toFixed(1) : p[0] + '×' + p[1];
+    });
+    document.querySelectorAll('select[data-frame] option').forEach(function (o) {
+      var f = o.value.split('x').map(parseFloat);
+      o.textContent = o.value === '0x0' ? 'Mattress only'
+        : o.value === '2x2' ? 'Slim frame, +' + D.len(f[0], unit)
+        : o.value === '4x4' ? 'Platform bed, +' + D.len(f[0], unit)
+        : 'Head and footboard, +' + D.len(f[0], unit) + ' × ' + D.len(f[1], unit);
+    });
+    document.querySelectorAll('[data-unit-label]').forEach(function (el) { el.textContent = unit === 'cm' ? '(m)' : '(ft)'; });
     document.querySelectorAll('[data-unit]').forEach(function (b) {
       b.setAttribute('aria-pressed', b.getAttribute('data-unit') === unit ? 'true' : 'false');
     });

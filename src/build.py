@@ -131,7 +131,7 @@ def tool(key, bed, room_w, room_l, ghost="none", heading="h2"):
         f'<span data-len="{x["w"]}">{fmt(x["w"])} in</span></button>' for x in btns)
     ghost_opts = '<option value="none">Nothing</option>' + "".join(
         f'<option value="{x["id"]}"{" selected" if x["id"] == ghost else ""}>{e(x["name"])}</option>' for x in BEDS)
-    presets = "".join(f'<button type="button" data-preset="{w}x{l}">{w}×{l}</button>' for w, l in [[9, 10], [10, 10], [10, 12], [12, 12], [12, 14]])
+    presets = "".join(f'<button type="button" data-preset="{w}x{l}" data-room="{w}x{l}">{w}×{l}</button>' for w, l in [[9, 10], [10, 10], [10, 12], [12, 12], [12, 14]])
     drawing = svg(key, {"kind": "room", "id": key, "roomW": room_w, "roomL": room_l, "bed": jsbed(b),
                         "ghost": jsbed(BY_ID[ghost]) if ghost != "none" else None,
                         "nightstands": True, "person": True, "unit": "in"})
@@ -153,11 +153,11 @@ def tool(key, bed, room_w, room_l, ghost="none", heading="h2"):
           <button type="button" data-step="l:0.5" aria-label="Longer room">+</button></div></div>
       </div>
       <p class="hint">Type your exact size (10\' 6", 126 in or 320 cm) or use − and +. The headboard goes against the width wall.</p>
-      <div class="presets">Common rooms: {presets}</div>
+      <div class="presets">Common rooms <span data-unit-label>(ft)</span>: {presets}</div>
     </div>
     <div class="toggles needs-js">
-      <button type="button" class="toggle" data-toggle="nightstands" aria-pressed="true"><span class="track" aria-hidden="true"></span>Nightstands (20 in each)</button>
-      <button type="button" class="toggle" data-toggle="person" aria-pressed="true"><span class="track" aria-hidden="true"></span>Show a 5′9″ person for scale</button>
+      <button type="button" class="toggle" data-toggle="nightstands" aria-pressed="true"><span class="track" aria-hidden="true"></span>Nightstands (<span data-len="20">20 in</span> each)</button>
+      <button type="button" class="toggle" data-toggle="person" aria-pressed="true"><span class="track" aria-hidden="true"></span>Show a <span data-height="69">5′9″</span> person for scale</button>
       <label class="ghost-pick">Bed frame <select data-frame>
         <option value="0x0">Mattress only</option>
         <option value="2x2">Slim frame, +2 in</option>
@@ -172,7 +172,7 @@ def tool(key, bed, room_w, room_l, ghost="none", heading="h2"):
     <div class="drawing-box"><div class="tool-drawing">{drawing}</div></div>
     <figcaption class="verdict-row"><span class="tool-verdict" data-level="{level}">{VERDICT[level]}</span>
       <span class="tool-line">{e(line)}</span></figcaption>
-    <p class="fine">Comfortable means 24 in (61 cm) beside the bed and 30 in (76 cm) at the foot. Door swing shown for reference.</p>
+    <p class="fine">Comfortable means 24 in (61 cm) beside the bed and 30 in (76 cm) at the foot, measured past a 4 in (10 cm) headboard. Door swing shown for reference.</p>
   </figure>
 </div>'''
 

@@ -5,7 +5,7 @@
 
   var C = {
     floorA: '#E3CFAF', floorB: '#DDC7A4', floorC: '#E8D6B8', joint: '#C9B08A',
-    rug: '#B4CBC1', rugEdge: '#6F9488', wall: '#2A2622', head: '#8A6447',
+    rug: '#B4CBC1', rugEdge: '#5E8A7E', wall: '#2A2622', head: '#8A6447',
     sheet: '#FFFFFF', duvet: '#F1EADD', fold: '#FFFFFF', edge: '#CDBFA8',
     stand: '#A27A57', standEdge: '#8A6447', bulb: '#FBE7C3', glow: '#E9AE5B',
     accent: '#2F6B62', accentDark: '#1E4D46', ghost: '#C2603A', muted: '#6B6258', panel: '#FBF8F2'
@@ -76,12 +76,14 @@
     out.push('<rect x="' + r((W - rugW) / 2) + '" y="' + r(rugY) + '" width="' + r(rugW) + '" height="' + r(rugH) +
       '" fill="' + C.rug + '" stroke="' + C.rugEdge + '" stroke-width="1.4"/>');
 
-    if (o.nightstands && side >= 22) {
-      var lx = bx - 11, rx = bx + B.w + 11;
+    /* Nightstands sit beside the wider of the two beds, so a compared size never runs over them. */
+    var nsW = Math.max(B.w, o.ghost ? o.ghost.w : 0), nx = (W - nsW) / 2;
+    if (o.nightstands && nx >= 22) {
+      var lx = nx - 11, rx = nx + nsW + 11;
       out.push('<g clip-path="url(#' + id + '-c)"><circle cx="' + r(lx) + '" cy="12" r="22" fill="url(#' + id + '-g)"/>' +
         '<circle cx="' + r(rx) + '" cy="12" r="22" fill="url(#' + id + '-g)"/></g>');
-      out.push('<rect x="' + r(bx - 21) + '" y="3" width="20" height="17" rx="1.5" fill="' + C.stand + '" stroke="' + C.standEdge + '" stroke-width="0.8"/>');
-      out.push('<rect x="' + r(bx + B.w + 1) + '" y="3" width="20" height="17" rx="1.5" fill="' + C.stand + '" stroke="' + C.standEdge + '" stroke-width="0.8"/>');
+      out.push('<rect x="' + r(nx - 21) + '" y="3" width="20" height="17" rx="1.5" fill="' + C.stand + '" stroke="' + C.standEdge + '" stroke-width="0.8"/>');
+      out.push('<rect x="' + r(nx + nsW + 1) + '" y="3" width="20" height="17" rx="1.5" fill="' + C.stand + '" stroke="' + C.standEdge + '" stroke-width="0.8"/>');
       out.push('<circle cx="' + r(lx) + '" cy="11.5" r="4.2" fill="' + C.bulb + '"/><circle cx="' + r(rx) + '" cy="11.5" r="4.2" fill="' + C.bulb + '"/>');
     }
 
@@ -99,8 +101,8 @@
     if (o.person && B.l >= 70) {
       var cx = two ? bx + 4 + pw / 2 : W / 2;
       out.push('<g fill="none" stroke="' + C.accent + '" stroke-width="1.2" stroke-dasharray="2 1.4">' +
-        '<circle cx="' + r(cx) + '" cy="16" r="4.6"/><rect x="' + r(cx - 9.5) + '" y="22" width="19" height="24" rx="7"/>' +
-        '<rect x="' + r(cx - 8) + '" y="44" width="7" height="30" rx="3.5"/><rect x="' + r(cx + 1) + '" y="44" width="7" height="30" rx="3.5"/></g>');
+        '<circle cx="' + r(cx) + '" cy="12.8" r="4.8"/><rect x="' + r(cx - 9) + '" y="18.5" width="18" height="26" rx="7"/>' +
+        '<rect x="' + r(cx - 7.5) + '" y="42" width="6.5" height="35" rx="3.2"/><rect x="' + r(cx + 1) + '" y="42" width="6.5" height="35" rx="3.2"/></g>');
     }
 
     if (o.ghost && o.ghost.id !== B.id) {
