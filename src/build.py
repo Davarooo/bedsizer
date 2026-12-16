@@ -458,6 +458,7 @@ def rooms_hub():
   <h1>What size bed fits my room?</h1>
   <p class="lead">Type your room size and see every mattress that fits, from twin to Alaskan king, with the space left around it.</p>
   {finder()}
+  <p class="lead" style="margin-top:28px">Adding a dresser, desk or wardrobe? Place them with the bed in the <a href="/room-planner/">bedroom layout planner</a> and see every walkway measured.</p>
   <h2 style="margin:48px 0 16px">Common bedroom sizes</h2>
   <div class="table-wrap"><table><thead><tr><th>Room</th><th>Floor area</th><th>Largest comfortable bed</th></tr></thead><tbody>{rows}</tbody></table></div>
 </section>'''
@@ -704,6 +705,82 @@ def brands_page():
                 body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Sizes by brand", "/mattress-sizes-by-brand/")])
 
 
+PLANNER_KINDS = [("nightstands", "Nightstands", "20 × 16"), ("dresser", "Dresser", "60 × 18"), ("desk", "Desk", "48 × 24"),
+                 ("wardrobe", "Wardrobe", "40 × 24"), ("bench", "Bench", "48 × 16"), ("chair", "Armchair", "30 × 30")]
+
+PLANNER_FAQ = [
+    ("How much space do you need around a bed?", "About 24 in (61 cm) on each side you get out of and 30 in (76 cm) at the foot is comfortable. Under 12 in (30 cm) most adults have to turn sideways to get by."),
+    ("How much space should be between a bed and a dresser?", "Leave at least 30 in (76 cm) between the foot of the bed and a dresser so the drawers open and you can still walk past. 36 in (91 cm) feels roomy."),
+    ("Does a queen bed fit in a 10 by 10 room with a dresser?", "Yes, if the dresser goes on a side wall. Facing the bed, an 18 in deep dresser leaves only about 18 in at the foot of a queen on a slim frame, which is tight. Check your own layout in the planner above."),
+    ("How do I measure my bedroom for furniture?", "Measure wall to wall at floor level, then note where the door is and which way it swings, plus windows and radiators. Measure each piece of furniture at its widest point, including handles."),
+]
+
+
+def planner_static(W=144, L=144, bed="queen"):
+    js = ("const P=require(process.argv[1]);const s=P.defaults(%d,%d,%s);"
+          "process.stdout.write(JSON.stringify({svg:P.draw(s,'in','pl'),v:P.verdict(s,'in')}))") % (W, L, json.dumps(bed))
+    res = subprocess.run(["node", "-e", js, str(ROOT / "static" / "planner.js")], capture_output=True, text=True, check=True)
+    return json.loads(res.stdout)
+
+
+def planner_page():
+    st = planner_static()
+    v = st["v"]
+    beds = "".join(f'<button type="button" data-pbed="{b}" aria-pressed="{"true" if b == "queen" else "false"}" style="--g:{BY_ID[b]["w"]}">'
+                   f'<span>{e(BY_ID[b]["name"].replace("California King", "Cal King"))}</span><span data-len="{BY_ID[b]["w"]}">{BY_ID[b]["w"]} in</span></button>'
+                   for b in ("twin", "full", "queen", "king", "california-king"))
+    chips = "".join(f'<button type="button" class="piece" data-pkind="{k}" aria-pressed="{"true" if k in ("nightstands", "dresser", "desk") else "false"}">'
+                    f'<span class="box" aria-hidden="true"></span>{n} <span class="m">{d} in</span></button>' for k, n, d in PLANNER_KINDS)
+    gaps = "".join(f'<li data-level="{g["level"]}"><span>{e(g["label"].capitalize())}</span><b>{round(g["gap"])} in</b></li>' for g in v["gaps"])
+    faq, schema = faq_html("planner", PLANNER_FAQ)
+    body = f'''<section class="wrap" style="padding-top:24px">
+  <h1>Bedroom layout planner</h1>
+  <p class="lead">Put your bed, nightstands, dresser and desk in your room, drawn to scale. Every walkway is measured, so you see the tight spots before you buy.</p>
+  <div class="planner" data-planner='{{"W":144,"L":144,"bed":"queen"}}'>
+    <div class="planner-controls">
+      <div><div class="label" id="pl-bed">Bed</div><div class="beds" role="group" aria-labelledby="pl-bed">{beds}</div>
+        <label class="ghost-pick" style="margin-top:12px"><span>Bed frame</span><span class="select"><select data-pframe>
+          <option value="0x0">Mattress only</option><option value="2x2" selected>Slim frame, +2 in</option>
+          <option value="4x4">Platform bed, +4 in</option><option value="4x8">Head and footboard, +4 × 8 in</option></select></span></label></div>
+      <div class="pl-dims"><label><span class="label">Room width</span><input class="size-input" data-pdim="W" inputmode="decimal" value="12 ft" aria-label="Room width"></label>
+        <span class="x" aria-hidden="true">×</span>
+        <label><span class="label">Room length</span><input class="size-input" data-pdim="L" inputmode="decimal" value="12 ft" aria-label="Room length"></label></div>
+      <div><div class="label" id="pl-furn">Furniture</div><div class="pieces" role="group" aria-labelledby="pl-furn">{chips}</div>
+        <details class="custom-piece"><summary>+ Add a piece with your own size</summary>
+          <div class="custom-row"><input data-cname placeholder="Name" aria-label="Piece name" maxlength="18">
+          <input data-cw placeholder="Width: 36 in" inputmode="decimal" aria-label="Piece width">
+          <input data-cd placeholder="Depth: 18 in" inputmode="decimal" aria-label="Piece depth">
+          <button type="button" data-padd>Add</button></div></details>
+        <p class="hint">Drag any piece to move it. Tap it to turn it.</p></div>
+      <label class="ghost-pick"><span>Door on the</span><span class="select"><select data-pdoor>
+        <option value="left" selected>Left wall</option><option value="right">Right wall</option><option value="bottom">Wall facing the bed</option></select></span></label>
+      <div class="share-box"><button type="button" class="share" data-pshare><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Copy a link to this room</span></button></div>
+    </div>
+    <figure class="planner-figure">
+      <div class="drawing-box"><div class="planner-drawing">{st["svg"]}</div></div>
+      <div class="planner-result">
+        <div class="planner-verdict" data-level="{v["level"]}"><div class="pv-head" data-pv-head>{e(v["head"])}</div><p data-pv-line>{e(v["line"])}</p></div>
+        <ul class="pv-list" data-pv-list>{gaps}</ul>
+      </div>
+      <p class="fine">Comfortable means 24 in (61 cm) to walk past and 30 in (76 cm) at the foot of the bed. Under 12 in (30 cm) counts as too tight. Furniture sizes are typical; type your own for an exact answer.</p>
+    </figure>
+  </div>
+  <h2 style="margin:56px 0 12px">Typical bedroom furniture sizes</h2>
+  <div class="table-wrap"><table><thead><tr><th>Piece</th><th>Typical width × depth</th><th>Space to leave in front</th></tr></thead><tbody>
+    <tr><td>Nightstand</td><td class="m">18–24 × 14–18 in</td><td>Fits beside the headboard</td></tr>
+    <tr><td>Dresser (6 drawers)</td><td class="m">60 × 18 in</td><td>30–36 in so drawers open</td></tr>
+    <tr><td>Desk</td><td class="m">48 × 24 in</td><td>30 in for the chair</td></tr>
+    <tr><td>Wardrobe</td><td class="m">40 × 24 in</td><td>Door width plus 6 in</td></tr>
+    <tr><td>Bench at the foot</td><td class="m">48 × 16 in</td><td>24 in to walk around</td></tr>
+  </tbody></table></div>
+  {faq}
+</section>
+<script src="/planner.js?v={ASSET_V['planner.js']}" defer></script>'''
+    return Page("/room-planner/", "Bedroom Layout Planner: Bed and Furniture to Scale | bedsizer",
+                "Place your bed, nightstands, dresser and desk in your bedroom, drawn to scale, and see the space left to walk around each one.",
+                body, crumbs=[("Room planner", "/room-planner/")], schema=schema)
+
+
 def prose_page(path, title, h1, paragraphs, desc):
     body = f'<section class="wrap" style="padding-top:24px"><div class="prose"><h1>{e(h1)}</h1>{paragraphs}</div></section>'
     return Page(path, title, desc, body, crumbs=[(h1, path)])
@@ -748,7 +825,7 @@ def info_pages():
 # ---------------------------------------------------------------- layout
 
 import hashlib as _hl
-ASSET_V = {f: _hl.sha1((ROOT / "static" / f).read_bytes()).hexdigest()[:8] for f in ("style.css", "draw.js", "app.js")}
+ASSET_V = {f: _hl.sha1((ROOT / "static" / f).read_bytes()).hexdigest()[:8] for f in ("style.css", "draw.js", "app.js", "planner.js")}
 
 
 def layout(p):
@@ -782,7 +859,7 @@ def layout(p):
 <body>
 <header class="site-head"><div class="wrap">
 <a class="logo" href="/"><svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><rect x="1" y="8" width="28" height="10" rx="2" fill="#2A2622"/><rect x="3" y="4" width="10" height="5" rx="2" fill="#2F6B62"/><rect x="1" y="18" width="3" height="4" fill="#2A2622"/><rect x="26" y="18" width="3" height="4" fill="#2A2622"/></svg>bedsizer</a>
-<nav class="nav" aria-label="Main"><a href="/bed-sizes/">Bed sizes</a><a href="/compare/">Comparisons</a><a href="/rooms/">Room sizes</a><a href="/how-we-measure/">How we measure</a></nav>
+<nav class="nav" aria-label="Main"><a href="/bed-sizes/">Bed sizes</a><a href="/compare/">Comparisons</a><a href="/rooms/">Room sizes</a><a href="/room-planner/">Room planner</a><a href="/how-we-measure/">How we measure</a></nav>
 <div class="units" role="group" aria-label="Units"><button type="button" data-unit="in" aria-pressed="true">ft / in</button><button type="button" data-unit="cm" aria-pressed="false">m / cm</button></div>
 </div></header>
 {crumbs_html}
@@ -810,7 +887,7 @@ def all_pages():
     pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
     pages += [compare_page(*t) for t in TRIOS]
     pages += [room_page(w, l) for w, l in ROOMS]
-    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page()]
+    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page(), planner_page()]
     pages += info_pages()
     return pages
 

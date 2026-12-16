@@ -223,3 +223,23 @@ def test_brand_data_is_sourced_and_dated():
         assert br["url"].startswith("https://"), br["name"]
         for sz, v in br["sizes"].items():
             assert sz in build.BY_ID and len(v) == 2 and 30 < v[0] < 120 and 70 < v[1] < 120, (br["name"], sz)
+
+
+def test_room_planner_page():
+    html = (DIST / "room-planner" / "index.html").read_text()
+    assert "Bedroom layout planner" in html and "/planner.js?v=" in html
+    assert 'data-piece="bed"' in html and "FAQPage" in html
+    assert 'href="/room-planner/"' in (DIST / "index.html").read_text()
+
+
+def test_planner_measures_walkways():
+    import subprocess, json as _j
+    js = ("const P=require(process.argv[1]);const s=P.defaults(144,144,'queen');"
+          "const v=P.verdict(s,'in');process.stdout.write(JSON.stringify(v))")
+    v = _j.loads(subprocess.run(["node", "-e", js, str(ROOT / "static" / "planner.js")], capture_output=True, text=True, check=True).stdout)
+    # Queen 60 in on a slim frame (62 in wide) in a 144 in room: 41 in each side.
+    sides = [round(g["gap"]) for g in v["gaps"] if g.get("bedSide") in ("left", "right")]
+    assert sides == [41, 41]
+    js2 = ("const P=require(process.argv[1]);const s=P.defaults(144,144,'queen');P.add(s,'wardrobe');"
+           "process.stdout.write(JSON.stringify(P.analyze(s).problems.length))")
+    assert subprocess.run(["node", "-e", js2, str(ROOT / "static" / "planner.js")], capture_output=True, text=True, check=True).stdout == "0"

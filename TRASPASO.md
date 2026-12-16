@@ -25,3 +25,10 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - Pinterest: al final, por decisión de Juanda (16 dic).
 - Dibujos de colchón sueltos (fila "lado a lado") más trabajados; etiquetas que se montan en cuartos pequeños; borde del tapete más oscuro.
 - AdSense: pedirlo cuando haya indexación y algo de tráfico. `ADS_ENABLED` está en False.
+
+## 16 dic 2026 (tarde): planificador de cuarto completo
+- Página nueva /room-planner/ ("Bedroom layout planner"): cama + mesitas, cómoda, escritorio, armario, banca, silla y piezas con medida propia. Se arrastran, se giran con un toque, puerta en 3 paredes, enlace para compartir (?plan=base64), unidades in/cm.
+- Mide cada paso: lados y pie de la cama, y entre muebles. Reglas: 24 in cómodo, 30 in al pie, menos de 12 in = no pasa. Choques y piezas fuera del cuarto se marcan en rojo; la puerta que golpea un mueble sale en ámbar.
+- Código: static/planner.js (UMD, mismo dibujo en Node y navegador), planner_page() en src/build.py, estilos al final de style.css, 2 pruebas nuevas (32 en total).
+- Enlazada en el menú principal y desde /rooms/.
+- Pendiente: pedir indexación de /room-planner/ en Search Console.
