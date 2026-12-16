@@ -567,7 +567,7 @@ def frame_size_page(bid):
     ]
     faq_block, faq_schema = faq_html("frame-" + bid, faq)
     body = f'''<section class="wrap" style="padding-top:8px">
-  <h1>{e(n)} bed frame dimensions</h1>
+  <h1>{e(n)} size bed frame dimensions</h1>
   <p class="lead">How much floor {an(n.lower() if bid != "california-king" else "California king")} bed really takes once it sits on a frame.</p>
   <div class="answer"><b>Short answer.</b> {e(answer)}</div>
   <div class="table-wrap"><table><thead><tr><th>Frame</th><th>Footprint</th><th>In feet</th><th>Room for comfortable space</th></tr></thead><tbody>{rows}</tbody></table></div>
@@ -580,9 +580,9 @@ def frame_size_page(bid):
   {faq_block}
   <p style="margin-top:28px"><a href="/bed-frame-sizes/">All bed frame sizes</a> · <a href="/bed-sizes/{bid}/">{e(n)} mattress size</a></p>
 </section>'''
-    title = f"{n} Bed Frame Dimensions: With Headboard and Footboard | bedsizer"
-    if len(title) > 70:
-        title = f"{n} Bed Frame Dimensions | bedsizer"
+    title = f"{n} Size Bed Frame Dimensions: With Headboard and Footboard | bedsizer"
+    if len(title) > 75:
+        title = f"{n} Size Bed Frame Dimensions (in Inches and Feet) | bedsizer"
     return Page(f"/bed-frame-sizes/{bid}/", title,
                 f"{n} bed frame dimensions: {fmt(b['w'] + 2)}x{fmt(b['l'] + 2)} in on a slim frame, {fmt(full[0])}x{fmt(full[1])} in with headboard and footboard, and the room size you need.",
                 body, schema=faq_schema,
