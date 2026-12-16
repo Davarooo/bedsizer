@@ -23,7 +23,7 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 .units button{border:0;border-radius:6px;padding:6px 12px;min-height:36px;font:13px var(--mono);background:transparent}
 .units button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 
-.crumbs{font-size:14px;color:var(--muted);margin:8px 0 0}
+.crumbs{font-size:14px;color:var(--muted);margin:8px auto 0}
 .crumbs a{color:var(--muted)}
 h1,h2,h3{font-family:var(--serif);font-weight:400;line-height:1.1;margin:0}
 h1{font-size:clamp(40px,6vw,64px);letter-spacing:-1px}

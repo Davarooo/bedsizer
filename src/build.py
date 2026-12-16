@@ -331,7 +331,7 @@ def size_page(b):
 def compare_hub():
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>Bed size comparisons</h1>
-  <p class="lead">Two mattresses at the same scale, headboards aligned, with the difference in inches.</p>
+  <p class="lead">Two mattresses at the same scale, headboards aligned, with the exact difference in width and length.</p>
   <h2 style="margin:32px 0 16px">Three at a time</h2>
   <div class="grid">{"".join(f'<a class="card" href="/compare/{"-vs-".join(t)}/"><span class="t">{e(" vs ".join(BY_ID[i]["name"] for i in t))}</span><span class="d">{e(" · ".join(f"{fmt(BY_ID[i]['w'])}×{fmt(BY_ID[i]['l'])} in" for i in t))}</span><span class="go">Compare all three →</span></a>' for t in TRIOS)}</div>
   <h2 style="margin:40px 0 16px">Two at a time</h2>
