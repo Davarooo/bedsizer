@@ -36,32 +36,43 @@
     var cfg = JSON.parse(root.getAttribute('data-tool'));
     var s = {
       bed: cfg.bed, ghost: cfg.ghost || 'none', w: cfg.roomW, l: cfg.roomL,
-      nightstands: cfg.nightstands !== false, person: cfg.person !== false
+      nightstands: cfg.nightstands !== false, person: cfg.person !== false, frame: '0x0'
     };
     var drawing = root.querySelector('.tool-drawing');
     var verdict = root.querySelector('.tool-verdict');
     var line = root.querySelector('.tool-line');
     var id = root.id || 'tool';
 
-    function clamp(v) { return Math.min(20, Math.max(6, Math.round(v * 2) / 2)); }
+    function clamp(v) { return Math.min(30, Math.max(5, Math.round(v * 12) / 12)); }
+    function framed(B) {
+      var f = s.frame.split('x').map(parseFloat);
+      if (!f[0] && !f[1]) return B;
+      return { id: B.id, name: B.name, split: B.split, w: B.w + f[0], l: B.l + f[1] };
+    }
 
     this.render = function () {
-      var B = byId[s.bed], G = s.ghost !== 'none' ? byId[s.ghost] : null;
+      var B = framed(byId[s.bed]), G = s.ghost !== 'none' ? framed(byId[s.ghost]) : null;
       drawing.innerHTML = D.room({ id: id, roomW: s.w, roomL: s.l, bed: B, ghost: G,
         nightstands: s.nightstands, person: s.person, unit: unit });
       var f = D.fit(B, s.w, s.l);
       verdict.textContent = D.VERDICT[f.level];
       verdict.setAttribute('data-level', f.level);
       var art = /^[AEIOU]/i.test(B.name) ? 'An ' : 'A ';
-      var msg = f.level === 'no' ? art + B.name + ' is bigger than this room.'
-        : art + B.name + ' leaves ' + D.len(f.side, unit) + ' on each side and ' + D.len(f.foot, unit) + ' at the foot.';
+      var what = s.frame === '0x0' ? B.name : B.name + ' on this frame';
+      var msg = f.level === 'no' ? art + what + ' is bigger than this room.'
+        : art + what + ' leaves ' + D.len(f.side, unit) + ' on each side and ' + D.len(f.foot, unit) + ' at the foot.';
       if (s.nightstands && f.level !== 'no' && f.side < 22) msg += ' No room for nightstands.';
       line.textContent = msg;
       root.querySelectorAll('[data-bed]').forEach(function (b) {
         b.setAttribute('aria-pressed', b.getAttribute('data-bed') === s.bed ? 'true' : 'false');
       });
-      root.querySelectorAll('[data-value="w"]').forEach(function (e) { e.textContent = D.feet(s.w, unit); });
-      root.querySelectorAll('[data-value="l"]').forEach(function (e) { e.textContent = D.feet(s.l, unit); });
+      ['w', 'l'].forEach(function (k) {
+        root.querySelectorAll('[data-value="' + k + '"]').forEach(function (e) {
+          if (document.activeElement !== e) e.value = D.feet(s[k], unit);
+        });
+      });
+      var fr = root.querySelector('select[data-frame]');
+      if (fr) fr.value = s.frame;
       root.querySelectorAll('[data-toggle]').forEach(function (b) {
         b.setAttribute('aria-pressed', s[b.getAttribute('data-toggle')] ? 'true' : 'false');
       });
@@ -82,18 +93,62 @@
         s.w = parseFloat(q[0]); s.l = parseFloat(q[1]);
       } else if (t.hasAttribute('data-toggle')) {
         var k = t.getAttribute('data-toggle'); s[k] = !s[k];
+      } else if (t.hasAttribute('data-share')) {
+        share(t); return;
       } else return;
       self.render();
     });
     root.addEventListener('change', function (e) {
-      if (e.target.matches('select[data-ghost]')) { s.ghost = e.target.value; self.render(); }
+      var el = e.target;
+      if (el.matches('select[data-ghost]')) s.ghost = el.value;
+      else if (el.matches('select[data-frame]')) s.frame = el.value;
+      else if (el.matches('input[data-value]')) {
+        var v = D.parseFeet(el.value);
+        if (v) s[el.getAttribute('data-value')] = clamp(v);
+        el.blur();
+      } else return;
+      self.render();
     });
+    root.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && e.target.matches('input[data-value]')) e.target.blur();
+    });
+
+    function link() {
+      var q = 'bed=' + s.bed + '&w=' + +s.w.toFixed(3) + '&l=' + +s.l.toFixed(3);
+      if (s.ghost !== 'none') q += '&vs=' + s.ghost;
+      if (s.frame !== '0x0') q += '&frame=' + s.frame;
+      return location.origin + location.pathname + '?' + q + '#' + id;
+    }
+    function share(btn) {
+      var url = link(), label = btn.textContent;
+      function done(ok) {
+        btn.textContent = ok ? 'Link copied' : url;
+        if (ok) setTimeout(function () { btn.textContent = label; }, 2500);
+      }
+      try {
+        history.replaceState(null, '', url);
+        navigator.clipboard.writeText(url).then(function () { done(true); }, function () { done(false); });
+      } catch (err) { done(false); }
+    }
+
+    this.load = function (p) {
+      if (p.get('bed') && byId[p.get('bed')]) s.bed = p.get('bed');
+      if (p.get('vs') && byId[p.get('vs')]) s.ghost = p.get('vs');
+      var w = parseFloat(p.get('w')), l = parseFloat(p.get('l'));
+      if (w) s.w = clamp(w);
+      if (l) s.l = clamp(l);
+      if (/^[0-9]+x[0-9]+$/.test(p.get('frame') || '')) s.frame = p.get('frame');
+    };
     root.classList.add('is-live');
     this.state = s;
   }
 
   var tools = [];
   document.querySelectorAll('[data-tool]').forEach(function (el) { tools.push(new Tool(el)); });
+  try {
+    var params = new URLSearchParams(location.search);
+    if (params.get('bed') && tools[0]) tools[0].load(params);
+  } catch (err) { /* old browser: ignore the link */ }
 
   document.addEventListener('click', function (e) {
     var u = e.target.closest('[data-unit]');

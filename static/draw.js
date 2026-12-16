@@ -18,7 +18,21 @@
   }
 
   function feet(ft, unit) {
-    return unit === 'cm' ? (ft * 0.3048).toFixed(2) + ' m' : ft + ' ft';
+    if (unit === 'cm') return (ft * 0.3048).toFixed(2) + ' m';
+    var total = Math.round(ft * 12), f = Math.floor(total / 12), i = total % 12;
+    return i ? f + ' ft ' + i + ' in' : f + ' ft';
+  }
+
+  /* Reads what people type for a room side: 10, 10.5, 10'6", 10 ft 6 in, 126 in, 3.2 m, 320 cm. Returns feet. */
+  function parseFeet(text) {
+    var t = String(text).toLowerCase().replace(/,/g, '.').trim();
+    var n = t.match(/[0-9]+(?:\.[0-9]+)?/g);
+    if (!n) return null;
+    var a = parseFloat(n[0]), b = n[1] ? parseFloat(n[1]) : 0;
+    if (/cm/.test(t)) return a / 30.48;
+    if (/\bm\b|[0-9]\s*m$|meter|metre/.test(t)) return a / 0.3048;
+    if (/^[0-9.]+\s*(in|inch|inches|")$/.test(t)) return a / 12;
+    return a + b / 12;
   }
 
   function esc(s) {
@@ -138,7 +152,7 @@
       '<rect x="5" y="5" width="' + r(Math.max(4, b.w * S - 8)) + '" height="' + r(Math.min(12, b.l * S * 0.12)) + '" rx="3" fill="#FFFFFF" opacity="' + (selected ? 0.9 : 0.0) + '"/></svg>';
   }
 
-  var api = { room: room, pair: pair, single: single, fit: fit, len: len, feet: feet, VERDICT: VERDICT };
+  var api = { room: room, pair: pair, single: single, fit: fit, len: len, feet: feet, parseFeet: parseFeet, VERDICT: VERDICT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.BedDraw = api;
 })(typeof window !== 'undefined' ? window : this);

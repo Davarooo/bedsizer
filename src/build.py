@@ -146,19 +146,26 @@ def tool(key, bed, room_w, room_l, ghost="none", heading="h2"):
     <div class="needs-js">
       <div class="steppers">
         <div class="stepper"><div class="label">Room width</div><div class="row">
-          <button type="button" data-step="w:-0.5" aria-label="Narrower room">−</button><output data-value="w">{room_w} ft</output>
+          <button type="button" data-step="w:-0.5" aria-label="Narrower room">−</button><input class="size-input" data-value="w" inputmode="decimal" aria-label="Room width" value="{room_w} ft">
           <button type="button" data-step="w:0.5" aria-label="Wider room">+</button></div></div>
         <div class="stepper"><div class="label">Room length</div><div class="row">
-          <button type="button" data-step="l:-0.5" aria-label="Shorter room">−</button><output data-value="l">{room_l} ft</output>
+          <button type="button" data-step="l:-0.5" aria-label="Shorter room">−</button><input class="size-input" data-value="l" inputmode="decimal" aria-label="Room length" value="{room_l} ft">
           <button type="button" data-step="l:0.5" aria-label="Longer room">+</button></div></div>
       </div>
-      <p class="hint">The headboard goes against the width wall.</p>
+      <p class="hint">Type your exact size (10\' 6", 126 in or 320 cm) or use − and +. The headboard goes against the width wall.</p>
       <div class="presets">Common rooms: {presets}</div>
     </div>
     <div class="toggles needs-js">
       <button type="button" class="toggle" data-toggle="nightstands" aria-pressed="true"><span class="track" aria-hidden="true"></span>Nightstands (20 in each)</button>
       <button type="button" class="toggle" data-toggle="person" aria-pressed="true"><span class="track" aria-hidden="true"></span>Show a 5′9″ person for scale</button>
+      <label class="ghost-pick">Bed frame <select data-frame>
+        <option value="0x0">Mattress only</option>
+        <option value="2x2">Slim frame, +2 in</option>
+        <option value="4x4">Platform bed, +4 in</option>
+        <option value="4x8">Head and footboard, +4 × 8 in</option>
+      </select></label>
       <label class="ghost-pick">Compare with <select data-ghost>{ghost_opts}</select></label>
+      <button type="button" class="share" data-share>Copy a link to this room</button>
     </div>
   </div>
   <figure class="tool-figure">

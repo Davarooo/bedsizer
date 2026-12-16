@@ -122,3 +122,11 @@ td.m{font-family:var(--mono);white-space:nowrap}
 .faq p{margin:0}
 
 .facts b{overflow-wrap:anywhere}
+
+.stepper .size-input{flex:1;width:100%;min-width:0;border:0;background:transparent;font:15px var(--mono);text-align:center;color:var(--ink,#2A2622);padding:0}
+.stepper .size-input:focus{outline:2px solid var(--accent,#2F6B62);outline-offset:4px;border-radius:4px}
+.share{margin-top:4px;align-self:flex-start;border:1px solid var(--line,#E2D8C8);background:var(--panel,#FBF8F2);border-radius:8px;padding:9px 14px;font:inherit;font-size:14px;font-weight:600;color:var(--accent,#2F6B62);cursor:pointer;overflow-wrap:anywhere}
+.share:hover{background:var(--soft,#EFE7DA)}
+
+.ghost-pick{white-space:nowrap}
+.ghost-pick select{max-width:100%}

@@ -33,3 +33,7 @@ DNS lives in Vercel: 4 A + 4 AAAA records to GitHub Pages and `www` CNAME `davar
 - [x] Contact email set (same as the calendar sites).
 - [ ] Submit `https://bedsizer.com/sitemap.xml` in Search Console and Bing Webmaster Tools.
 - [ ] After AdSense approval: set `ADSENSE_CLIENT`, the real slot ids, and `ADS_ENABLED = True`.
+
+## Tool links
+
+`?bed=king&w=10.5&l=12&vs=queen&frame=4x8` opens the first tool on any page with that setup (room in feet, frame in inches added to width x length). The "Copy a link" button makes these.

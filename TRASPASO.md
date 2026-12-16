@@ -1,6 +1,6 @@
 # Traspaso: bedsizer.com
 
-Última actualización: 15 dic 2026.
+Última actualización: 16 dic 2026.
 
 ## Estado
 - En línea en https://bedsizer.com desde el 15 dic 2026. 61 páginas.
@@ -16,9 +16,9 @@
 Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytest` y, si todo pasa, publica en Pages y avisa a IndexNow.
 
 ## Pendiente
-- Pedir indexación en Search Console (cuota diaria agotada el 15 dic): portada, queen, king, twin, full, full-vs-queen, twin-vs-twin-xl, queen-vs-king, full-vs-queen-vs-king, king-vs-california-king.
+- Indexación pedida el 16 dic: portada, queen, king, twin, full, full-vs-queen, twin-vs-twin-xl, queen-vs-king, full-vs-queen-vs-king. Falta king-vs-california-king (cuota agotada).
 - Borrar en Cloudflare lo que quedó del intento con Pages: token `github-actions-bedsizer`, zona inactiva bedsizer.com y proyecto bedsizer.pages.dev (necesita el sí de Juanda).
-- Herramienta: medidas exactas del cuarto, base y cabecera, enlace para compartir, plano PDF, ¿pasa por la puerta?
-- Contenido: bases y cabeceras, ropa de cama, tabla de medidas por marca, textos a mano para queen, king, twin y full.
+- Herramienta: hechos el 16 dic medidas exactas (acepta 10'6", 126 in, 320 cm), base o cabecera (+2, +4, +4×8 in) y enlace para compartir (?bed=&w=&l=&vs=&frame=). Faltan plano PDF y ¿pasa por la puerta?
+- Contenido: respuesta corta y preguntas frecuentes en queen, king, twin, full, twin XL y California king (16 dic). Faltan bases y cabeceras, ropa de cama y tabla de medidas por marca.
 - Dibujos de colchón sueltos (fila "lado a lado") más trabajados; etiquetas que se montan en cuartos pequeños; borde del tapete más oscuro.
 - AdSense: pedirlo cuando haya indexación y algo de tráfico. `ADS_ENABLED` está en False.
