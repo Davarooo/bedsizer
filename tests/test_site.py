@@ -208,3 +208,9 @@ def test_assets_are_versioned_so_browsers_reload_them():
     t = (DIST / "index.html").read_text()
     for f in ("style.css", "draw.js", "app.js"):
         assert f'/{f}?v=' in t, f
+
+
+def test_share_image_on_every_page():
+    assert (DIST / "og.png").exists()
+    for p in pages():
+        assert '<meta property="og:image" content="https://bedsizer.com/og.png">' in p.read_text(), p

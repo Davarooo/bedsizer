@@ -52,7 +52,7 @@
     var cfg = JSON.parse(root.getAttribute('data-tool'));
     var s = {
       bed: cfg.bed, ghost: cfg.ghost || 'none', w: cfg.roomW, l: cfg.roomL,
-      nightstands: cfg.nightstands !== false, person: cfg.person !== false, frame: '0x0'
+      nightstands: cfg.nightstands !== false, person: cfg.person !== false, frame: cfg.frame || '0x0'
     };
     var drawing = root.querySelector('.tool-drawing');
     var verdict = root.querySelector('.tool-verdict');

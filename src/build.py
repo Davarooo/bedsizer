@@ -113,14 +113,14 @@ def jsbed(b):
     return {"id": b["id"], "name": b["name"], "w": b["w"], "l": b["l"], "split": b["id"] == "split-king"}
 
 
-def tool(key, bed, room_w, room_l, ghost="none", heading="h2"):
+def tool(key, bed, room_w, room_l, ghost="none", heading="h2", frame="0x0"):
     """The interactive room planner, rendered statically and enhanced by app.js."""
     btns = list(STANDARD)
     if bed not in [b["id"] for b in btns]:
         btns.append(BY_ID[bed])
     if ghost != "none" and ghost not in [b["id"] for b in btns]:
         btns.append(BY_ID[ghost])
-    cfg = json.dumps({"bed": bed, "ghost": ghost, "roomW": room_w, "roomL": room_l})
+    cfg = json.dumps({"bed": bed, "ghost": ghost, "roomW": room_w, "roomL": room_l, "frame": frame})
     b = BY_ID[bed]
     side, foot, level = fit(b, room_w, room_l)
     line = ((f"{An(b['name'])} is bigger than this room." if side < 0 or foot < 0 else
@@ -270,7 +270,7 @@ def sizes_hub():
         parts.append(f'<h2 style="margin:40px 0 16px">{title}</h2>' + size_table(beds))
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>Bed sizes</h1>
-  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits.</p>
+  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>.</p>
   {"".join(parts)}
   <h2 style="margin:48px 0 18px">To scale</h2>
   {lineup([b for b in BEDS if b["group"] != "kids"], 0.9)}
@@ -342,8 +342,8 @@ def compare_hub():
                 body, crumbs=[("Comparisons", "/compare/")])
 
 
-def faq_html(slug):
-    ed = EDITORIAL.get(slug)
+def faq_html(slug, faq=None):
+    ed = {"faq": faq} if faq else EDITORIAL.get(slug)
     if not ed:
         return "", None
     items = "".join(f"<h3>{e(q)}</h3><p>{e(a)}</p>" for q, a in ed["faq"])
@@ -498,6 +498,40 @@ def room_page(w, l):
                 body, crumbs=[("Room sizes", "/rooms/"), (f"{w}×{l} room", f"/rooms/{w}x{l}-bedroom/")])
 
 
+FRAMES = [("Mattress only", 0, 0), ("Slim metal or platform frame", 2, 2), ("Upholstered platform bed", 4, 4),
+          ("Headboard and footboard", 4, 8)]
+
+
+def frames_page():
+    beds = [BY_ID[i] for i in ["twin", "twin-xl", "full", "queen", "king", "california-king"]]
+    head = "".join(f"<th>{e(n)}<small> +{w} × {l} in</small></th>" if w else f"<th>{e(n)}</th>" for n, w, l in FRAMES)
+    rows = "".join("<tr><td><a href=\"/bed-sizes/" + b["id"] + "/\">" + e(b["name"]) + "</a></td>" +
+                   "".join(f'<td class="m"><span data-dims="{b["w"] + w}x{b["l"] + l}">{fmt(b["w"] + w)} × {fmt(b["l"] + l)} in</span></td>'
+                           for _, w, l in FRAMES) + "</tr>" for b in beds)
+    q = BY_ID["queen"]
+    faq = [
+        ("How big is a queen bed frame?", "Most queen frames take about 62 to 64 inches of width and 82 to 88 inches of length: the 60 x 80 inch mattress plus the rails, and a headboard or footboard if it has them."),
+        ("Does a headboard make the bed longer?", "Yes. A headboard usually adds 2 to 4 inches against the wall, and a footboard adds about the same at the other end."),
+        ("Should I measure the mattress or the frame?", "The frame. It is what touches the walls and the nightstands. Look for the overall dimensions in the product listing, not the mattress size."),
+        ("Is a platform bed bigger than the mattress?", "A little: most add 1 to 2 inches on each side. Low platform beds with a wide edge can add more."),
+    ]
+    faq_block, faq_schema = faq_html("frames", faq)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>Bed frame sizes</h1>
+  <p class="lead">A bed takes more floor than its mattress. Here is the footprint of each size with the common kinds of frame.</p>
+  <div class="answer"><b>Short answer.</b> Add about 2 inches each way for a slim frame, 4 for an upholstered platform bed, and 4 in width and 8 in length for a bed with a headboard and footboard. A queen with a headboard and footboard takes about {fmt(q["w"] + 4)} × {fmt(q["l"] + 8)} inches.</div>
+  <div class="table-wrap" style="margin-top:28px"><table><thead><tr><th>Size</th>{head}</tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">Typical footprints. Frames vary by brand: check the overall dimensions in the product listing before you buy.</p>
+  <h2 style="margin-top:48px">Try a frame in your room</h2>
+  {tool("frame-tool", "queen", 11, 12, frame="4x8")}
+</section>
+{ad("frames-1")}
+<section class="wrap section" style="padding-top:0">{faq_block}</section>'''
+    return Page("/bed-frame-sizes/", "Bed Frame Sizes: How Much Space a Bed Really Takes | bedsizer",
+                "Bed frame dimensions for twin, full, queen, king and California king: how much a frame, headboard and footboard add to the mattress size.",
+                body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Bed frame sizes", "/bed-frame-sizes/")])
+
+
 def prose_page(path, title, h1, paragraphs, desc):
     body = f'<section class="wrap" style="padding-top:24px"><div class="prose"><h1>{e(h1)}</h1>{paragraphs}</div></section>'
     return Page(path, title, desc, body, crumbs=[(h1, path)])
@@ -565,7 +599,8 @@ def layout(p):
 <title>{e(p.title)}</title>
 <meta name="description" content="{e(p.desc)}">
 <link rel="canonical" href="{SITE}{p.path}">
-<meta property="og:type" content="website"><meta property="og:title" content="{e(p.title)}"><meta property="og:description" content="{e(p.desc)}"><meta property="og:url" content="{SITE}{p.path}">
+<meta property="og:type" content="website"><meta property="og:title" content="{e(p.title)}"><meta property="og:description" content="{e(p.desc)}"><meta property="og:url" content="{SITE}{p.path}"><meta property="og:site_name" content="bedsizer"><meta property="og:image" content="{SITE}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A queen and a king mattress drawn to scale in an 11 by 12 foot bedroom">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -582,7 +617,7 @@ def layout(p):
 <main>{p.body}</main>
 <footer class="site-foot"><div class="wrap">
 <span><b>bedsizer</b> · Mattress sizes drawn to scale. Measurements follow US industry standards.</span>
-<nav aria-label="Footer"><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
+<nav aria-label="Footer"><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
 </div></footer>
 <script type="application/json" id="bed-data">{drawing_js_beds()}</script>
 <script src="/draw.js?v={ASSET_V['draw.js']}" defer></script><script src="/app.js?v={ASSET_V['app.js']}" defer></script>
@@ -603,6 +638,7 @@ def all_pages():
     pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
     pages += [compare_page(*t) for t in TRIOS]
     pages += [room_page(w, l) for w, l in ROOMS]
+    pages += [frames_page()]
     pages += info_pages()
     return pages
 
