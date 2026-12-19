@@ -294,3 +294,21 @@ def test_dimensions_lookup_page_lists_every_size():
     for b in build.BEDS:
         assert f'href="/bed-sizes/{b["id"]}/"' in h, b["id"]
     assert "76 × 80 in is a <b>King</b>" in h
+
+
+def test_pillow_and_headboard_pages_have_scale_drawings_sources_and_links():
+    p = (DIST / "pillow-sizes" / "index.html").read_text()
+    h = (DIST / "headboard-sizes" / "index.html").read_text()
+    assert p.count("<svg") >= len(build.PILLOW_BEDS) and "20 × 36 in" in p and "sleepfoundation.org" in p
+    assert h.count("<svg") >= 5 and "62–64 in" in h and "casper.com" in h and "saatva.com" in h
+    sm = (DIST / "sitemap.xml").read_text()
+    assert "/pillow-sizes/" in sm and "/headboard-sizes/" in sm
+    q = (DIST / "bed-sizes" / "queen" / "index.html").read_text()
+    assert 'href="/pillow-sizes/"' in q and 'href="/headboard-sizes/"' in q
+
+
+def test_pillow_counts_fit_the_mattress():
+    P = {x[0]: x for x in build.PILLOWS}
+    for bid, pid, n in build.PILLOW_BEDS:
+        # pillows may overlap a little but never run more than 3 in past the mattress
+        assert n * P[pid][3] <= build.BY_ID[bid]["w"] + 3, (bid, pid)

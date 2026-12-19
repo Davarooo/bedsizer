@@ -80,6 +80,16 @@
     });
     if (opt.throwBlanket !== false && l > 40) o.push('<rect x="' + r(x) + '" y="' + r(y + l - Math.min(11, l * 0.13)) + '" width="' + r(w) + '" height="' + r(Math.min(8.5, l * 0.1)) + '" fill="#C2603A" opacity=".85"/>');
     if (b && b.split) o.push('<line x1="' + r(x + w / 2) + '" y1="' + r(y) + '" x2="' + r(x + w / 2) + '" y2="' + r(y + l) + '" stroke="#D9CCB6" stroke-width=".4"/>');
+    if (opt.pillows) {
+      /* Real pillows: n of them, w inches across the bed and d inches deep, overlapping when they don't fit side by side. */
+      var P = opt.pillows, n = P.n, tot = n * P.w, sp = tot <= w ? (w - tot) / (n + 1) : 0, step = tot <= w ? P.w + sp : (w - P.w) / Math.max(1, n - 1);
+      for (var i = 0; i < n; i++) {
+        var px = tot <= w ? x + sp + i * step : x + i * step;
+        o.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(px) + '" y="' + r(y + 2) + '" width="' + r(P.w) + '" height="' + r(P.d) + '" rx="' + r(Math.min(6, P.d * 0.35)) + '" fill="url(#' + id + '-pil)" stroke="#D6C8B1" stroke-width=".35"/></g>');
+        o.push('<path d="M' + r(px + 3) + ' ' + r(y + 2 + P.d / 2) + 'h' + r(P.w - 6) + '" stroke="#E6DCCB" stroke-width=".4" stroke-dasharray="1.2 1"/>');
+      }
+      return o.join('');
+    }
     o.push('<rect x="' + r(x + gap) + '" y="' + r(y + 3) + '" width="' + r(pw) + '" height="' + r(ph) + '" rx="' + r(Math.min(5, ph * 0.4)) + '" fill="url(#' + id + '-pil)" stroke="#DCD0BC" stroke-width=".3"/>');
     if (two) o.push('<rect x="' + r(x + 2 * gap + pw) + '" y="' + r(y + 3) + '" width="' + r(pw) + '" height="' + r(ph) + '" rx="' + r(Math.min(5, ph * 0.4)) + '" fill="url(#' + id + '-pil)" stroke="#DCD0BC" stroke-width=".3"/>');
     return o.join('');
@@ -199,7 +209,61 @@
       defs(id) + bedArt(id, 2, 4.5, b.w, b.l, b) + '</svg>';
   }
 
-  var api = { room: room, pair: pair, single: single, fit: fit, len: len, feet: feet, parseFeet: parseFeet, VERDICT: VERDICT };
+  /* A bed from above with real pillows on it, to scale: n pillows w × d inches. */
+  function pillowBed(b, p, n, scale) {
+    var S = scale || 1.6, id = 'pb-' + b.id + '-' + p.id, vw = b.w + 8, vh = Math.min(b.l, 46) + 16;
+    var o = '<svg xmlns="http://www.w3.org/2000/svg" width="' + r(vw * S) + '" height="' + r(vh * S) + '" viewBox="0 0 ' + r(vw) + ' ' + r(vh) + '" role="img" aria-label="' +
+      esc(n + ' ' + p.name + ' pillows (' + p.d + ' by ' + p.w + ' in) on a ' + b.name + ' mattress (' + b.w + ' in wide), to scale') + '">' +
+      defs(id) + '<clipPath id="' + id + '-c"><rect width="' + r(vw) + '" height="' + r(vh - 9) + '"/></clipPath><g clip-path="url(#' + id + '-c)">' +
+      bedArt(id, 4, 5.5, b.w, b.l, b, { pillows: { w: p.w, d: p.d, n: n }, throwBlanket: false }) + '</g>';
+    var left = b.w - n * p.w;
+    o += pill(4 + b.w / 2, vh - 4, left >= 0 ? b.w + '″ bed · ' + r(left) + '″ spare' : b.w + '″ bed · overlap ' + r(-left) + '″');
+    return o + '</svg>';
+  }
+
+  /* Front view of a bed against the wall with an upholstered headboard hb.w inches wide, its top hb.h inches above the mattress. */
+  function headboard(b, hb, scale) {
+    var S = scale || 1.5, id = 'hb-' + b.id, side = 16, top = 12, frame = 13, thick = 11;
+    var vw = Math.max(hb.w, b.w) + 2 * side, deck = frame + thick, H = deck + hb.h + top + 4, vh = H + 12;
+    var fx = (vw - b.w) / 2, hx = (vw - hb.w) / 2, floor = H, mt = floor - deck, ht = mt - hb.h;
+    var o = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + r(vw * S) + '" height="' + r(vh * S) + '" viewBox="0 0 ' + r(vw) + ' ' + r(vh) + '" role="img" aria-label="' +
+      esc(b.name + ' bed with a ' + hb.w + ' inch wide headboard, ' + hb.h + ' in above the mattress, front view to scale') + '">' + defs(id)];
+    o.push('<defs><linearGradient id="' + id + '-uph" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5F8A80"/><stop offset="1" stop-color="#3F6A61"/></linearGradient>' +
+      '<linearGradient id="' + id + '-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4EEE4"/><stop offset="1" stop-color="#EADFCF"/></linearGradient></defs>');
+    o.push('<rect width="' + r(vw) + '" height="' + r(floor) + '" fill="url(#' + id + '-wall)"/>');
+    o.push('<rect y="' + r(floor) + '" width="' + r(vw) + '" height="' + r(vh - floor) + '" fill="url(#' + id + '-oak)"/>');
+    o.push('<rect y="' + r(floor - 3) + '" width="' + r(vw) + '" height="3" fill="#FBF8F2" stroke="#E2D7C5" stroke-width=".3"/>');
+    /* headboard: panel, legs to the floor, tufting */
+    o.push('<rect x="' + r(hx + 3) + '" y="' + r(mt) + '" width="2.2" height="' + r(deck) + '" fill="url(#' + id + '-wood)"/><rect x="' + r(hx + hb.w - 5.2) + '" y="' + r(mt) + '" width="2.2" height="' + r(deck) + '" fill="url(#' + id + '-wood)"/>');
+    o.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(hx) + '" y="' + r(ht) + '" width="' + r(hb.w) + '" height="' + r(hb.h + 4) + '" rx="3" fill="url(#' + id + '-uph)"/></g>');
+    var cols = Math.max(2, Math.round(hb.w / 9)), rows = Math.max(1, Math.round(hb.h / 9));
+    for (var i = 1; i < cols; i++) for (var j = 1; j <= rows; j++) {
+      var bx = hx + hb.w * i / cols, by = ht + (hb.h - 2) * j / (rows + 1);
+      if (by < mt - 3) o.push('<circle cx="' + r(bx) + '" cy="' + r(by) + '" r=".7" fill="#2F544C"/>');
+    }
+    /* bed: frame, mattress, duvet, pillows seen from the foot */
+    o.push('<rect x="' + r(fx - 1) + '" y="' + r(floor - frame) + '" width="' + r(b.w + 2) + '" height="' + r(frame - 4) + '" rx="1" fill="url(#' + id + '-wood)"/>');
+    o.push('<rect x="' + r(fx + 1) + '" y="' + r(floor - 4) + '" width="2" height="4" fill="#5E4330"/><rect x="' + r(fx + b.w - 3) + '" y="' + r(floor - 4) + '" width="2" height="4" fill="#5E4330"/>');
+    var two = b.w >= 50, pw = two ? b.w / 2 - 5 : b.w - 8;
+    for (var k = 0; k < (two ? 2 : 1); k++) {
+      var px = fx + (two ? 3 + k * (pw + 4) : 4);
+      o.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(px) + '" y="' + r(mt - 7) + '" width="' + r(pw) + '" height="9" rx="4.5" fill="url(#' + id + '-pil)" stroke="#D6C8B1" stroke-width=".35"/></g>');
+    }
+    o.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(fx) + '" y="' + r(mt) + '" width="' + r(b.w) + '" height="' + r(thick) + '" rx="2" fill="url(#' + id + '-duv)" stroke="#E2D7C5" stroke-width=".3"/></g>');
+    o.push('<rect x="' + r(fx) + '" y="' + r(mt + thick - 4) + '" width="' + r(b.w) + '" height="3.2" fill="#C2603A" opacity=".85"/>');
+    /* measurements */
+    o.push('<path d="M' + r(hx) + ' ' + r(ht - 6) + 'h' + r(hb.w) + 'M' + r(hx) + ' ' + r(ht - 8) + 'v4M' + r(hx + hb.w) + ' ' + r(ht - 8) + 'v4" stroke="#1E4D46" stroke-width=".4"/>');
+    o.push(pill(vw / 2, ht - 6, hb.w + '″ headboard'));
+    o.push('<path d="M' + r(fx) + ' ' + r(floor + 5) + 'h' + r(b.w) + '" stroke="#1E4D46" stroke-width=".4" stroke-dasharray="1 1"/>');
+    o.push(pill(vw / 2, floor + 5, b.w + '″ mattress'));
+    var lx = hx + hb.w + 5;
+    o.push('<path d="M' + r(lx) + ' ' + r(ht) + 'v' + r(hb.h) + '" stroke="#1E4D46" stroke-width=".4"/>');
+    o.push(pill(lx + 3.5, ht + hb.h / 2, hb.h + '″ above', true));
+    o.push('</svg>');
+    return o.join('');
+  }
+
+  var api = { room: room, pair: pair, single: single, pillowBed: pillowBed, headboard: headboard, fit: fit, len: len, feet: feet, parseFeet: parseFeet, VERDICT: VERDICT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.BedDraw = api;
 })(typeof window !== 'undefined' ? window : this);

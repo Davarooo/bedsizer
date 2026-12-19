@@ -274,7 +274,7 @@ def sizes_hub():
         parts.append(f'<h2 style="margin:40px 0 16px">{title}</h2>' + size_table(beds))
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>Bed sizes</h1>
-  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>. Have only the numbers from a label? <a href="/mattress-size-by-dimensions/">Look up the size by its dimensions</a>.</p>
+  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a> and <a href="/pillow-sizes/">pillow sizes</a>; for the headboard, <a href="/headboard-sizes/">headboard sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>. Have only the numbers from a label? <a href="/mattress-size-by-dimensions/">Look up the size by its dimensions</a>.</p>
   {"".join(parts)}
   <h2 style="margin:48px 0 18px">To scale</h2>
   {lineup([b for b in BEDS if b["group"] != "kids"], 0.9)}
@@ -340,7 +340,7 @@ def frame_line(b):
     nl = {"california-king": "California king", "twin-xl": "twin XL"}.get(b["id"], b["name"].lower())
     return (f'<p>The frame takes more floor than the mattress: about {fmt(b["w"] + 2)} × {fmt(b["l"] + 2)} in on a slim frame and '
             f'{fmt(b["w"] + 4)} × {fmt(b["l"] + 8)} in with a headboard and footboard. See every option in <a href="/bed-frame-sizes/{b["id"]}/">{e(nl)} bed frame dimensions</a>, '
-            f'and the sheets that fit it in the <a href="/sheet-sizes/">sheet size chart</a>.</p>')
+            f'the sheets that fit it in the <a href="/sheet-sizes/">sheet size chart</a>, and its <a href="/pillow-sizes/">pillows</a> and <a href="/headboard-sizes/">headboard</a>.</p>')
 
 
 def dims_page():
@@ -785,7 +785,7 @@ def sheets_page():
   <p class="lead">Fitted sheet, flat sheet, comforter and duvet sizes for every standard mattress, plus the pocket depth your mattress needs.</p>
   <div class="answer"><b>Short answer.</b> A fitted sheet matches the mattress (a queen fitted sheet is about 60 × 80 in) and needs a pocket 1 to 3 inches deeper than the mattress. Flat sheets and comforters are bigger so they hang over the sides; a queen flat sheet runs about 90–100 × 100–110 in.</div>
   <div class="table-wrap"><table class="sheets"><thead><tr><th>Bed</th><th>Fitted sheet</th><th>Flat sheet</th><th>Comforter</th><th>Duvet sold as</th></tr></thead><tbody>{rows}</tbody></table></div>
-  <p class="fine">Width × length. Flat sheets and comforters vary by brand, so we show the usual range. Fitted sheets from Wayfair's chart; comforters from Sleep Foundation.</p>
+  <p class="fine">Width × length. Flat sheets and comforters vary by brand, so we show the usual range. Fitted sheets from Wayfair's chart; comforters from Sleep Foundation. Pillowcases follow the pillow: see <a href="/pillow-sizes/">pillow sizes</a>.</p>
 
   <h2 style="margin-top:48px">Which fitted sheet do I need?</h2>
   <div class="finder pocket" data-pocket>
@@ -805,6 +805,107 @@ def sheets_page():
     return Page("/sheet-sizes/", "Bed Sheet Sizes Chart: Fitted, Flat, Comforter and Duvet | bedsizer",
                 "Bed sheet sizes for twin, twin XL, full, queen, king and California king: fitted and flat sheets, comforters, duvets and the pocket depth you need.",
                 body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Bed sheet sizes", "/sheet-sizes/")])
+
+
+PILLOWS = [  # (id, name, depth, width in inches, what it is for); Sleep Foundation and Casper, checked December 2026
+    ("standard", "Standard", 20, 26, "One on a twin, two on a full, three across a king"),
+    ("super-standard", "Super standard", 20, 28, "A little wider than a standard; two fill most of a full or queen"),
+    ("queen", "Queen", 20, 30, "Two on a queen; the most common size sold with queen sets"),
+    ("king", "King", 20, 36, "Two on a king or California king"),
+    ("euro", "Euro", 26, 26, "Square, propped behind sleeping pillows or used for reading in bed"),
+    ("body", "Body", 20, 54, "One long pillow for side sleepers; best on a queen or bigger"),
+    ("travel", "Travel", 12, 16, "Small pillow for trips, kids and neck support"),
+]
+PILLOW_BEDS = [("twin", "standard", 1), ("full", "standard", 2), ("queen", "queen", 2), ("king", "king", 2), ("king", "standard", 3), ("california-king", "king", 2)]
+PILLOW_SOURCES = [("Sleep Foundation: pillow sizes", "https://www.sleepfoundation.org/pillows/pillow-sizes"),
+                  ("Casper: pillow sizes", "https://casper.com/blog/pillow-sizes")]
+
+
+def pillows_page():
+    P = {x[0]: x for x in PILLOWS}
+    rows = "".join(f'<tr><td><b>{e(n)}</b></td><td class="m">{d} × {w} in</td><td class="m hide-sm">{round(d * 2.54)} × {round(w * 2.54)} cm</td><td>{e(use)}</td></tr>'
+                   for _, n, d, w, use in PILLOWS)
+    cards = ""
+    for bid, pid, n in PILLOW_BEDS:
+        b, (_, pn, d, w, _u) = BY_ID[bid], P[pid]
+        spec = {"kind": "pillows", "bed": jsbed(b), "pillow": {"id": pid, "name": pn, "w": w, "d": d}, "n": n, "scale": 2.4}
+        cards += (f'<figure class="pillow-card">{svg("pil-" + bid + "-" + pid, spec)}<figcaption><b>{e(b["name"])}</b>: {n} × {e(pn.lower())} '
+                  f'<span class="m">({d} × {w} in)</span></figcaption></figure>')
+    faq = [
+        ("What size pillow is best for a queen bed?", "Two queen pillows (20 × 30 in) cover a 60 inch queen mattress almost edge to edge. Two standard pillows (20 × 26 in) also work and leave about 8 inches of mattress showing."),
+        ("How many pillows go on a king bed?", "Two king pillows (20 × 36 in) or three standard pillows (20 × 26 in). Either way they span about 72 to 78 inches, the full width of a 76 inch king."),
+        ("Do standard pillowcases fit queen pillows?", "Usually not well. A queen pillow is 4 inches longer than a standard one, so it needs a queen pillowcase (about 20 × 34 in) or a standard/queen case sold to fit both."),
+        ("What size is a euro pillow?", "A euro pillow is square, 26 × 26 inches. Most people use them behind their sleeping pillows for sitting up in bed."),
+        ("What size is a king pillow?", "A king pillow is 20 × 36 inches, 10 inches longer than a standard pillow. Two of them span a king or California king."),
+    ]
+    faq_h, schema = faq_html("pillows", faq)
+    src = "".join(f'<li><a href="{u}" rel="nofollow">{e(t)}</a></li>' for t, u in PILLOW_SOURCES)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>Pillow sizes</h1>
+  <p class="lead">Standard, queen, king, euro and body pillow dimensions, and how many of each fit across your mattress, drawn to scale.</p>
+  <div class="answer"><b>Short answer.</b> A standard pillow is 20 × 26 in, a queen 20 × 30 in and a king 20 × 36 in. Use one standard on a twin, two standards on a full, two queens on a queen and two kings (or three standards) on a king.</div>
+  <div class="table-wrap"><table><thead><tr><th>Pillow</th><th>Size</th><th class="hide-sm">In cm</th><th>Use it for</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">Width × length of the pillow itself. Fill and brand change it by an inch or so.</p>
+  <h2 style="margin:44px 0 8px">How many pillows fit your bed</h2>
+  <p>Each drawing shows the mattress from above with the pillows at their real size.</p>
+  <div class="pillow-grid">{cards}</div>
+</section>
+{ad("pillows-1")}
+<section class="wrap section" style="padding-top:0">
+  <div class="prose"><p>Pick the sheets next in the <a href="/sheet-sizes/">sheet size chart</a>, or the headboard in <a href="/headboard-sizes/">headboard sizes</a>.</p></div>
+  {faq_h}
+  <div class="prose"><h2>Sources</h2><ul>{src}</ul></div>
+</section>'''
+    return Page("/pillow-sizes/", "Pillow Sizes Chart: Standard, Queen, King and Euro (in and cm) | bedsizer",
+                "Pillow sizes: standard 20x26 in, queen 20x30, king 20x36, euro 26x26 and body 20x54, with how many fit a twin, full, queen and king, drawn to scale.",
+                body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Pillow sizes", "/pillow-sizes/")])
+
+
+HEADBOARDS = [  # bed, usual width (Casper), width range (Saatva), usual height above the mattress (Casper); checked December 2026
+    ("twin", 41, (40, 42), 14), ("twin-xl", 41, (40, 42), 14), ("full", 56, (56, 58), 28),
+    ("queen", 62, (62, 64), 28), ("king", 80, (78, 80), 58), ("california-king", 74, (74, 76), 58),
+]
+HEADBOARD_SOURCES = [("Casper: headboard sizes", "https://casper.com/blog/headboard-sizes/"),
+                     ("Saatva: headboard sizes", "https://blog.saatva.com/headboard-sizes/")]
+
+
+def headboards_page():
+    rows, cards = "", ""
+    for bid, w, (lo, hi), h in HEADBOARDS:
+        b = BY_ID[bid]
+        rows += (f'<tr><td><a href="/bed-sizes/{bid}/">{e(b["name"])}</a><small class="sub">{fmt(b["w"])} in mattress</small></td>'
+                 f'<td class="m">{w} in</td><td class="m">{lo}–{hi} in</td><td class="m">{h} in</td></tr>')
+        if bid != "twin-xl":
+            cards += (f'<figure class="hb-card">{svg("hb-" + bid, {"kind": "headboard", "bed": jsbed(b), "hb": {"w": w, "h": h}, "scale": 2.2})}'
+                      f'<figcaption><b>{e(b["name"])} headboard</b>: {w} in wide for a {fmt(b["w"])} in mattress</figcaption></figure>')
+    faq = [
+        ("How wide is a queen headboard?", "About 62 inches, so 1 inch past each side of a 60 inch queen mattress. Most queen headboards are 62 to 64 inches wide."),
+        ("How wide is a king headboard?", "About 78 to 80 inches for a 76 inch king. A California king headboard is narrower, 74 to 76 inches, because the mattress is 72 inches wide."),
+        ("Will a queen headboard fit a full bed?", "It will mount on most full frames, but at 62 to 64 inches it is 8 to 10 inches wider than a 54 inch full mattress, so it overhangs about 4 to 5 inches on each side. Many headboards are sold as full/queen for that reason."),
+        ("Can a king headboard go on a California king?", "Only loosely. A king headboard (78 to 80 inches) is 6 to 8 inches wider than a 72 inch California king mattress, and the bolt holes on the frame may not line up."),
+        ("How tall should a headboard be?", "There is no standard. Casper lists about 14 inches above the mattress for a twin, 28 for a full or queen and 58 for a king; low headboards are 10 to 12 inches and tall ones 65 to 70 inches."),
+    ]
+    faq_h, schema = faq_html("headboards", faq)
+    src = "".join(f'<li><a href="{u}" rel="nofollow">{e(t)}</a></li>' for t, u in HEADBOARD_SOURCES)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>Headboard sizes</h1>
+  <p class="lead">How wide a headboard is for each bed, how much past the mattress it runs, and how tall headboards usually stand.</p>
+  <div class="answer"><b>Short answer.</b> A headboard is 0 to 4 inches wider than its mattress: about 41 in for a twin, 56 in for a full, 62 in for a queen, 78–80 in for a king and 74–76 in for a California king.</div>
+  <div class="table-wrap"><table class="hb"><thead><tr><th>Bed</th><th>Usual width</th><th>Range sold</th><th>Height above mattress</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">Usual width and height from Casper; width range from Saatva. Height has no standard and changes a lot between models.</p>
+  <h2 style="margin:44px 0 8px">Each headboard, drawn to scale</h2>
+  <p>Front view: the bed on a 13 in frame with an 11 in mattress, against the wall.</p>
+  <div class="hb-grid">{cards}</div>
+</section>
+{ad("headboards-1")}
+<section class="wrap section" style="padding-top:0">
+  <div class="prose"><p>Measure the whole bed, headboard included, in <a href="/bed-frame-sizes/">bed frame sizes</a>, and dress it with the right <a href="/pillow-sizes/">pillows</a>.</p></div>
+  {faq_h}
+  <div class="prose"><h2>Sources</h2><ul>{src}</ul></div>
+</section>'''
+    return Page("/headboard-sizes/", "Headboard Sizes: Width and Height for Twin, Full, Queen and King | bedsizer",
+                "Headboard sizes by bed: twin 41 in, full 56 in, queen 62 in, king 78-80 in, California king 74-76 in, plus usual heights, drawn to scale.",
+                body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Headboard sizes", "/headboard-sizes/")])
 
 
 BRAND_SIZES = ["twin", "twin-xl", "full", "queen", "king", "california-king"]
@@ -1042,7 +1143,7 @@ def layout(p):
 <main>{p.body}</main>
 <footer class="site-foot"><div class="wrap">
 <span><b>bedsizer</b> · Mattress sizes drawn to scale. Measurements follow US industry standards.</span>
-<nav aria-label="Footer"><a href="/mattress-size-by-dimensions/">Size by dimensions</a><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
+<nav aria-label="Footer"><a href="/mattress-size-by-dimensions/">Size by dimensions</a><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/pillow-sizes/">Pillow sizes</a><a href="/headboard-sizes/">Headboard sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
 </div></footer>
 <script type="application/json" id="bed-data">{drawing_js_beds()}</script>
 <script src="/draw.js?v={ASSET_V['draw.js']}" defer></script><script src="/app.js?v={ASSET_V['app.js']}" defer></script>
@@ -1063,7 +1164,7 @@ def all_pages():
     pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
     pages += [compare_page(*t) for t in TRIOS]
     pages += [room_page(w, l) for w, l in ROOMS]
-    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page(), planner_page(), dims_page()]
+    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page(), planner_page(), dims_page(), pillows_page(), headboards_page()]
     pages += info_pages()
     return pages
 

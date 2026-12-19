@@ -42,4 +42,8 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - Páginas de tamaño: enlace a su página de base (bed-frame-sizes) y a la de sábanas.
 - Dibujo: la fila "lado a lado" ahora dibuja cada colchón con cabecero, almohadas y edredón doblado (draw.js single()), etiquetas alineadas, escala 2.0 en la portada. En cuartos estrechos la medida lateral gira y baja por el pasillo en vez de montarse sobre la pared. Botones de colchón en móviles <420 px sin cortes de línea.
 - 37 pruebas (5 nuevas).
-- Pendiente: plano PDF y PNG descargables (opcional); pedir indexación de /room-planner/, compare/king-vs-california-king/, /bed-frame-sizes/, /sheet-sizes/ y /mattress-sizes-by-brand/; limpieza de Cloudflare con el sí de Juanda.
+- Segunda tanda (mismo día, rama graficos-y-busquedas fusionada en listo-adsense):
+  - Dibujos con el estilo realista del planificador en todo el sitio: `defs()`, `bedArt()` y `pill()` en draw.js (suelo de roble, alfombra, mesitas con lámpara, cama vestida, etiquetas de medida). Tarjetas de comparación con la segunda medida en discontinua y la diferencia escrita.
+  - Páginas nuevas: /mattress-size-by-dimensions/ (buscador inverso en in/cm), /pillow-sizes/ (Sleep Foundation + Casper, `PILLOWS`, `PILLOW_BEDS`) y /headboard-sizes/ (ancho de Casper, rango de Saatva, `HEADBOARDS`), con dibujos a escala (`pillowBed()` y `headboard()` en draw.js, tipos `pillows` y `headboard` en render.js). Enlazadas desde páginas de tamaño, sábanas, el índice de tamaños y el pie.
+  - 40 pruebas.
+- Pendiente: plano PDF y PNG descargables (opcional); pedir indexación de /room-planner/, compare/king-vs-california-king/, /bed-frame-sizes/, /sheet-sizes/ /mattress-sizes-by-brand/, /mattress-size-by-dimensions/, /pillow-sizes/ y /headboard-sizes/ (repartir por la cuota de ~11/día); limpieza de Cloudflare con el sí de Juanda.

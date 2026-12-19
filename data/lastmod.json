@@ -1,290 +1,298 @@
 {
  "/": {
   "d": "2026-12-19",
-  "h": "5b72ee0f7b67"
+  "h": "5d8483094ecb"
  },
  "/about/": {
   "d": "2026-12-19",
-  "h": "0634d7e949ab"
+  "h": "d266e63dc0d5"
  },
  "/bed-frame-sizes/": {
   "d": "2026-12-19",
-  "h": "8eac00fc98c7"
+  "h": "2d78b99a0fc8"
  },
  "/bed-frame-sizes/california-king/": {
   "d": "2026-12-19",
-  "h": "272533bdcaac"
+  "h": "0ca3eb6558f1"
  },
  "/bed-frame-sizes/full/": {
   "d": "2026-12-19",
-  "h": "0544cccb6e86"
+  "h": "30feaf0efbd9"
  },
  "/bed-frame-sizes/king/": {
   "d": "2026-12-19",
-  "h": "740090ad8856"
+  "h": "9559d7f8592f"
  },
  "/bed-frame-sizes/queen/": {
   "d": "2026-12-19",
-  "h": "afc64d55e7e5"
+  "h": "dfaf7428c06e"
  },
  "/bed-frame-sizes/twin-xl/": {
   "d": "2026-12-19",
-  "h": "8d967d0dbb9f"
+  "h": "78bbb5358644"
  },
  "/bed-frame-sizes/twin/": {
   "d": "2026-12-19",
-  "h": "4f1ffc262b93"
+  "h": "0f72f5522d41"
  },
  "/bed-sizes/": {
   "d": "2026-12-19",
-  "h": "3d3f1772b225"
+  "h": "54c91d04a9de"
  },
  "/bed-sizes/alaskan-king/": {
   "d": "2026-12-19",
-  "h": "a533d44f4624"
+  "h": "76002d8b6d5d"
  },
  "/bed-sizes/california-king/": {
   "d": "2026-12-19",
-  "h": "3e53e2998ca4"
+  "h": "1db75c1034df"
  },
  "/bed-sizes/crib/": {
   "d": "2026-12-19",
-  "h": "cc6689bdad01"
+  "h": "b0d98bc0e071"
  },
  "/bed-sizes/full-xl/": {
   "d": "2026-12-19",
-  "h": "1d6d8d7ed431"
+  "h": "4c5d1b6f43ec"
  },
  "/bed-sizes/full/": {
   "d": "2026-12-19",
-  "h": "9c17a194d4ea"
+  "h": "63ee439db8ba"
  },
  "/bed-sizes/king/": {
   "d": "2026-12-19",
-  "h": "aad1610a143f"
+  "h": "2e4d9495c1b2"
  },
  "/bed-sizes/olympic-queen/": {
   "d": "2026-12-19",
-  "h": "5af989bc61a9"
+  "h": "88707904e558"
  },
  "/bed-sizes/queen/": {
   "d": "2026-12-19",
-  "h": "cabd7dabc8cb"
+  "h": "daafa8ada400"
  },
  "/bed-sizes/rv-short-queen/": {
   "d": "2026-12-19",
-  "h": "0f99df9904bb"
+  "h": "ec4641db310a"
  },
  "/bed-sizes/split-king/": {
   "d": "2026-12-19",
-  "h": "3844b8e40187"
+  "h": "e63bdcb934f9"
  },
  "/bed-sizes/texas-king/": {
   "d": "2026-12-19",
-  "h": "888e6508bedc"
+  "h": "16d74ccd1da2"
  },
  "/bed-sizes/twin-xl/": {
   "d": "2026-12-19",
-  "h": "be49cf5e7a69"
+  "h": "4312f74f8165"
  },
  "/bed-sizes/twin/": {
   "d": "2026-12-19",
-  "h": "08432bf59222"
+  "h": "9ae114393ca3"
  },
  "/bed-sizes/wyoming-king/": {
   "d": "2026-12-19",
-  "h": "441ce771f34c"
+  "h": "43cb4902828a"
  },
  "/compare/": {
   "d": "2026-12-19",
-  "h": "86c024d72ef3"
+  "h": "1d1e32f1ebd2"
  },
  "/compare/alaskan-king-vs-california-king/": {
   "d": "2026-12-19",
-  "h": "24b6a6359529"
+  "h": "f09967997f7c"
  },
  "/compare/california-king-vs-wyoming-king/": {
   "d": "2026-12-19",
-  "h": "5b5212290fbf"
+  "h": "e457690684cd"
  },
  "/compare/full-vs-full-xl/": {
   "d": "2026-12-19",
-  "h": "41c451ff971a"
+  "h": "497105400ad4"
  },
  "/compare/full-vs-king/": {
   "d": "2026-12-19",
-  "h": "90354c5803b6"
+  "h": "30ae3d11928e"
  },
  "/compare/full-vs-queen-vs-king/": {
   "d": "2026-12-19",
-  "h": "3453fded79e9"
+  "h": "944570dd9b7e"
  },
  "/compare/full-vs-queen/": {
   "d": "2026-12-19",
-  "h": "dddb4318d4d6"
+  "h": "3394ad1c7804"
  },
  "/compare/king-vs-alaskan-king/": {
   "d": "2026-12-19",
-  "h": "a3f6b478ecf7"
+  "h": "9c370e07357a"
  },
  "/compare/king-vs-california-king/": {
   "d": "2026-12-19",
-  "h": "3fcfd1ca2ff5"
+  "h": "4854f38f3000"
  },
  "/compare/king-vs-split-king/": {
   "d": "2026-12-19",
-  "h": "dc6fa32e230d"
+  "h": "0cbd01b17dc4"
  },
  "/compare/king-vs-wyoming-king/": {
   "d": "2026-12-19",
-  "h": "cadcc1e91da7"
+  "h": "4f5854b75d90"
  },
  "/compare/queen-vs-california-king/": {
   "d": "2026-12-19",
-  "h": "2b344c4561df"
+  "h": "bc71a8bcc027"
  },
  "/compare/queen-vs-king/": {
   "d": "2026-12-19",
-  "h": "d1ddbb595bb1"
+  "h": "ce6017c0b5d2"
  },
  "/compare/queen-vs-olympic-queen/": {
   "d": "2026-12-19",
-  "h": "04d85d62b223"
+  "h": "fd9715895db4"
  },
  "/compare/texas-king-vs-alaskan-king/": {
   "d": "2026-12-19",
-  "h": "10ccacf97d80"
+  "h": "96caa6e421b6"
  },
  "/compare/twin-vs-full-vs-queen/": {
   "d": "2026-12-19",
-  "h": "0ee4a3404919"
+  "h": "10cae0121f98"
  },
  "/compare/twin-vs-full/": {
   "d": "2026-12-19",
-  "h": "2c3139886fc7"
+  "h": "d3a1860553d9"
  },
  "/compare/twin-vs-queen/": {
   "d": "2026-12-19",
-  "h": "c7aff8d96926"
+  "h": "2579958f0fb2"
  },
  "/compare/twin-vs-twin-xl-vs-full/": {
   "d": "2026-12-19",
-  "h": "742d2ab98c06"
+  "h": "d4769cba77f5"
  },
  "/compare/twin-vs-twin-xl/": {
   "d": "2026-12-19",
-  "h": "ac7d28c45f5a"
+  "h": "d4179f5d0496"
  },
  "/compare/twin-xl-vs-full-xl/": {
   "d": "2026-12-19",
-  "h": "93193c65fc2e"
+  "h": "41ed40a52c7e"
  },
  "/compare/twin-xl-vs-full/": {
   "d": "2026-12-19",
-  "h": "27394070c7af"
+  "h": "5f066a54f610"
  },
  "/compare/wyoming-king-vs-texas-king/": {
   "d": "2026-12-19",
-  "h": "7adc8e947ca8"
+  "h": "78cd4270a3ad"
  },
  "/contact/": {
   "d": "2026-12-19",
-  "h": "f0c0129e2338"
+  "h": "6699bae81363"
+ },
+ "/headboard-sizes/": {
+  "d": "2026-12-19",
+  "h": "bea7b19a4bd7"
  },
  "/how-we-measure/": {
   "d": "2026-12-19",
-  "h": "0bf00e81e663"
+  "h": "d74f954937ca"
  },
  "/mattress-size-by-dimensions/": {
   "d": "2026-12-19",
-  "h": "02e7d8e009ff"
+  "h": "c22db6619535"
  },
  "/mattress-sizes-by-brand/": {
   "d": "2026-12-19",
-  "h": "bf3c23d0212c"
+  "h": "9bba2d20017a"
+ },
+ "/pillow-sizes/": {
+  "d": "2026-12-19",
+  "h": "bd7457f271f0"
  },
  "/privacy/": {
   "d": "2026-12-19",
-  "h": "604985a871c1"
+  "h": "27821e26d0d9"
  },
  "/room-planner/": {
   "d": "2026-12-19",
-  "h": "319cee0ba898"
+  "h": "6d56ef9d5e04"
  },
  "/rooms/": {
   "d": "2026-12-19",
-  "h": "f40c7adbcfef"
+  "h": "761a685659c2"
  },
  "/rooms/10x10-bedroom/": {
   "d": "2026-12-19",
-  "h": "12e62b4e5f35"
+  "h": "7ac79d2a8a16"
  },
  "/rooms/10x11-bedroom/": {
   "d": "2026-12-19",
-  "h": "a0aba9342d76"
+  "h": "635812533381"
  },
  "/rooms/10x12-bedroom/": {
   "d": "2026-12-19",
-  "h": "a7fdc05e3a4e"
+  "h": "e92653ccb7c1"
  },
  "/rooms/11x11-bedroom/": {
   "d": "2026-12-19",
-  "h": "a8b235ff182c"
+  "h": "7e756bf7c608"
  },
  "/rooms/11x12-bedroom/": {
   "d": "2026-12-19",
-  "h": "c99d9b6fca1b"
+  "h": "f3aae7776549"
  },
  "/rooms/12x12-bedroom/": {
   "d": "2026-12-19",
-  "h": "a4d740d29f77"
+  "h": "d85f10554d26"
  },
  "/rooms/12x13-bedroom/": {
   "d": "2026-12-19",
-  "h": "e3028a9f798f"
+  "h": "21eea4059e3c"
  },
  "/rooms/12x14-bedroom/": {
   "d": "2026-12-19",
-  "h": "6725696cfd9b"
+  "h": "bfd530eedc0e"
  },
  "/rooms/13x13-bedroom/": {
   "d": "2026-12-19",
-  "h": "91f410bc53fb"
+  "h": "a0c958b75f5b"
  },
  "/rooms/13x15-bedroom/": {
   "d": "2026-12-19",
-  "h": "ea111cb71296"
+  "h": "fc1ba297f597"
  },
  "/rooms/14x14-bedroom/": {
   "d": "2026-12-19",
-  "h": "39b38749c947"
+  "h": "2533af19868d"
  },
  "/rooms/14x16-bedroom/": {
   "d": "2026-12-19",
-  "h": "4dbc19503d89"
+  "h": "674ce4c3aac2"
  },
  "/rooms/16x16-bedroom/": {
   "d": "2026-12-19",
-  "h": "9c56af49f7c5"
+  "h": "977078e6499f"
  },
  "/rooms/8x10-bedroom/": {
   "d": "2026-12-19",
-  "h": "1e88fc02544b"
+  "h": "36081f411ed1"
  },
  "/rooms/9x10-bedroom/": {
   "d": "2026-12-19",
-  "h": "f4200378284a"
+  "h": "8fe231e4088f"
  },
  "/rooms/9x12-bedroom/": {
   "d": "2026-12-19",
-  "h": "f28c3bf497aa"
+  "h": "0ca0e9542b54"
  },
  "/sheet-sizes/": {
   "d": "2026-12-19",
-  "h": "e0c075c2f29c"
+  "h": "6522cca4b09b"
  },
  "/terms/": {
   "d": "2026-12-19",
-  "h": "4798033342e5"
+  "h": "43f2bbe6e01f"
  }
 }
