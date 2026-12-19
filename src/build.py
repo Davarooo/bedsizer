@@ -6,6 +6,7 @@ Every drawing is produced by static/draw.js (run through Node) so the HTML that
 search engines and no-JS visitors see is the same picture the live tool draws.
 """
 import html
+import base64
 import json
 import shutil
 import subprocess
@@ -20,9 +21,11 @@ DIST = ROOT / "dist"
 SITE = "https://bedsizer.com"
 NAME = "bedsizer"
 ADS_ENABLED = False          # turn on after AdSense approval; slots keep their size either way
-ADSENSE_CLIENT = ""          # ca-pub-XXXXXXXXXXXXXXXX
+ADSENSE_CLIENT = "ca-pub-1997024368338369"  # same publisher as the calendar sites; the head tag lets AdSense verify the site
+ADS_TXT = "google.com, pub-1997024368338369, DIRECT, f08c47fec0942fa0\n"
 CONTACT_EMAIL = "calendars261@gmail.com"
 YEAR = 2026
+REVIEWED = "December 19, 2026"  # date How we measure was last checked against the sources
 CF_BEACON = "9e7a45b17c0d4aa59f3e25e243a7d741"  # Cloudflare Web Analytics (public token)
 
 DATA = json.loads((ROOT / "data" / "beds.json").read_text(encoding="utf-8"))
@@ -189,7 +192,7 @@ def ad(slot):
             '<script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>')
 
 
-def lineup(beds, scale=1.15):
+def lineup(beds, scale=1.6):
     items = []
     for b in beds:
         items.append(f'<a href="/bed-sizes/{b["id"]}/">'
@@ -242,7 +245,7 @@ def home():
 <section class="section-alt"><div class="wrap section">
   <h2>Every size, side by side</h2>
   <p class="sub">Same scale, headboards lined up. Open any size for its full measurements.</p>
-  {lineup(STANDARD)}
+  {lineup(STANDARD, 2.0)}
 </div></section>
 <section class="wrap section">
   <h2>The comparisons people search for</h2>
@@ -285,7 +288,8 @@ def size_page(b):
     room = min_room(b)
     rw, rl = room if room else (16, 16)
     pairs = [p for p in DATA["comparisons"] if b["id"] in p]
-    note = f'<p class="fine">{e(b["note"])}</p>' if b.get("note") else ""
+    note = (f'<p class="fine">{e(b["note"])}</p>'.replace("sizes by brand table", '<a href="/mattress-sizes-by-brand/">sizes by brand table</a>')
+            if b.get("note") else "")
     ed = EDITORIAL.get("bed:" + b["id"])
     answer = ""
     if ed:
@@ -318,6 +322,7 @@ def size_page(b):
   <div class="prose">
     <h2>Who it's for</h2>
     <p>{e(b["best"])}.</p>
+    {frame_line(b)}
     <p class="fine">Measurement source: {src_html}.</p>
   </div>
   {('<h2 style="margin:40px 0 18px">Compare it</h2><div class="grid">' + "".join(pair_card(x, y) for x, y in pairs) + "</div>") if pairs else ""}
@@ -327,6 +332,15 @@ def size_page(b):
     desc = (f"{An(b['name'])} mattress measures {fmt(b['w'])} x {fmt(b['l'])} inches ({round(b['w'] * 2.54)} x {round(b['l'] * 2.54)} cm). "
             f"See it to scale in your bedroom and check the room size you need.")
     return Page(f"/bed-sizes/{b['id']}/", title, desc, body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), (b["name"], f"/bed-sizes/{b['id']}/")])
+
+
+def frame_line(b):
+    if b["id"] not in FRAME_SIZES:
+        return ""
+    nl = {"california-king": "California king", "twin-xl": "twin XL"}.get(b["id"], b["name"].lower())
+    return (f'<p>The frame takes more floor than the mattress: about {fmt(b["w"] + 2)} × {fmt(b["l"] + 2)} in on a slim frame and '
+            f'{fmt(b["w"] + 4)} × {fmt(b["l"] + 8)} in with a headboard and footboard. See every option in <a href="/bed-frame-sizes/{b["id"]}/">{e(nl)} bed frame dimensions</a>, '
+            f'and the sheets that fit it in the <a href="/sheet-sizes/">sheet size chart</a>.</p>')
 
 
 def compare_hub():
@@ -472,6 +486,95 @@ def best_bed(w, l):
     return max(ok, key=lambda b: (b["w"] * b["l"], b["w"])) if ok else None
 
 
+LAYOUT_SETS = [("nightstands", "dresser", "desk"), ("nightstands", "dresser"), ("nightstands",)]
+LAYOUT_NAMES = {("nightstands", "dresser", "desk"): "two nightstands, a 60 in dresser and a 48 in desk",
+                ("nightstands", "dresser"): "two nightstands and a 60 in dresser",
+                ("nightstands",): "two nightstands"}
+
+
+def room_layouts():
+    """Every standard bed with each furniture set, placed by the same planner code the browser uses.
+    The door is tried on each wall (corner and middle) and the best result kept, since a door can be moved in the planner."""
+    beds = [b["id"] for b in sorted((x for x in BEDS if x["group"] == "standard"), key=lambda x: -(x["w"] * x["l"]))]
+    jobs = [{"key": f"{w}x{l}", "W": w * 12, "L": l * 12, "beds": beds, "sets": [list(x) for x in LAYOUT_SETS]} for w, l in ROOMS]
+    js = """const P=require(process.argv[1]);const jobs=JSON.parse(require('fs').readFileSync(0,'utf8'));const out={};
+const R={good:0,tight:1,no:2};
+for(const j of jobs){out[j.key]=[];for(const set of j.sets)for(const bed of j.beds){let best=null;
+for(const wall of ['left','right','bottom'])for(const at of [1,0.5]){const s={W:j.W,L:j.L,bed:bed,frame:'2x2',door:{wall:wall,at:at,w:32},items:[]};
+set.forEach(k=>P.add(s,k));const v=P.verdict(s,'in');if(!best||R[v.level]<R[best.v.level])best={set:set,s:s,v:v};}
+out[j.key].push(best);}}
+process.stdout.write(JSON.stringify(out));"""
+    res = subprocess.run(["node", "-e", js, str(ROOT / "static" / "planner.js")], input=json.dumps(jobs),
+                         capture_output=True, text=True, check=True)
+    return json.loads(res.stdout)
+
+
+_LAYOUTS = None
+
+
+def bed_lower(b):
+    return {"california-king": "California king", "twin-xl": "twin XL"}.get(b["id"], b["name"].lower())
+
+
+def _tries(w, l):
+    global _LAYOUTS
+    if _LAYOUTS is None:
+        _LAYOUTS = room_layouts()
+    return _LAYOUTS[f"{w}x{l}"]
+
+
+def pick_layout(w, l, sets=(("nightstands", "dresser"), ("nightstands",))):
+    """Biggest bed that still leaves every walkway comfortable with the first furniture set that works; else the first tight one."""
+    tries = _tries(w, l)
+    for level in ("good", "tight"):
+        for want in sets:
+            for t in tries:  # beds biggest first
+                if tuple(t["set"]) == want and t["v"]["level"] == level:
+                    return t
+    return None
+
+
+def layout_section(w, l, a):
+    pick = pick_layout(w, l)
+    if not pick:
+        return ""
+    bed = BY_ID[pick["s"]["bed"]]
+    names = LAYOUT_NAMES[tuple(pick["set"])]
+    link = "/room-planner/?plan=" + base64.b64encode(json.dumps(pick["s"], separators=(",", ":"), ensure_ascii=False).encode()).decode()
+    gaps = "".join(f'<li data-level="{g["level"]}"><span>{e(g["label"][0].upper() + g["label"][1:])}{(" (" + g["bedSide"] + ")") if g.get("bedSide") and g["bedSide"] != "foot" else ""}</span>'
+                   f'<b>{inches(g["gap"])}</b></li>' for g in pick["v"]["gaps"])
+    good = pick["v"]["level"] == "good"
+    text = (f"The biggest bed that leaves room for {names} in {a} {w}×{l} room is {an(bed_lower(bed))} on a slim frame. "
+            + ("Placed by the same planner you can use yourself, every walkway stays at 24 in or more." if good
+               else f"Placed by the same planner you can use yourself, it fits with {pick['v']['head'].split(', ', 1)[-1]}: {pick['v']['line']}"))
+    big = best_bed(w, l)
+    if big and big["id"] != bed["id"]:
+        text += (f" {An(bed_lower(big))} also fits this room on its own, but with {'the dresser' if len(pick['set']) > 1 else 'two nightstands'} "
+                 f"some walkway drops under 24 in wherever the door is.")
+    desk = pick_layout(w, l, sets=(LAYOUT_SETS[0],))
+    if desk and desk["v"]["level"] == "good":
+        db = BY_ID[desk["s"]["bed"]]
+        text += (" A 48 in desk fits as well." if db["id"] == bed["id"] else
+                 f" Want a 48 in desk too? In the automatic layout, {an(bed_lower(db))} is the biggest bed that keeps every walkway comfortable; arranging the pieces by hand may fit more.")
+    else:
+        text += " In the automatic layout, a desk as well blocks a walkway."
+    return f'''<section class="wrap section" style="padding-top:0">
+  <h2 style="margin-bottom:12px">Furnishing {a} {w}×{l} bedroom</h2>
+  <div class="prose"><p>{e(text)}</p></div>
+  <ul class="pv-list layout-gaps">{gaps}</ul>
+  <p><a href="{e(link)}">Open this layout in the room planner</a> to move the pieces, change the door or add a wardrobe.</p>
+</section>'''
+
+
+def room_neighbors(w, l):
+    i = [tuple(r) for r in ROOMS].index((w, l))
+    near = [r for r in (ROOMS[i - 1] if i > 0 else None, ROOMS[i + 1] if i + 1 < len(ROOMS) else None) if r]
+    if not near:
+        return ""
+    links = " or ".join(f'<a href="/rooms/{x}x{y}-bedroom/">{x} × {y} ft</a>' for x, y in near)
+    return f'<p class="fine">Room a little different? See {links}, or type any size in the <a href="/rooms/">room calculator</a>.</p>'
+
+
 def room_page(w, l):
     a = "an" if str(w).startswith(("8", "11", "18")) else "a"
     best = best_bed(w, l)
@@ -494,7 +597,9 @@ def room_page(w, l):
   <h2 style="margin-bottom:16px">Every mattress in {a} {w}×{l} room</h2>
   <div class="table-wrap"><table><thead><tr><th>Size</th><th class="hide-sm">Mattress</th><th>Each side</th><th>At the foot</th><th>Verdict</th></tr></thead><tbody>{rows}</tbody></table></div>
   <p class="fine">Headboard on the {w} ft wall. Comfortable means 24 in beside the bed and 30 in at the foot.</p>
-</section>'''
+  {room_neighbors(w, l)}
+</section>
+{layout_section(w, l, a)}'''
     return Page(f"/rooms/{w}x{l}-bedroom/", f"What Size Bed Fits {a} {w}x{l} Room? | bedsizer",
                 f"{lead} See every mattress size drawn inside {a} {w} by {l} foot bedroom.",
                 body, crumbs=[("Room sizes", "/rooms/"), (f"{w}×{l} room", f"/rooms/{w}x{l}-bedroom/")])
@@ -718,7 +823,7 @@ PLANNER_FAQ = [
 
 def planner_static(W=144, L=144, bed="queen"):
     js = ("const P=require(process.argv[1]);const s=P.defaults(%d,%d,%s);"
-          "process.stdout.write(JSON.stringify({svg:P.draw(s,'in','pl'),v:P.verdict(s,'in')}))") % (W, L, json.dumps(bed))
+          "process.stdout.write(JSON.stringify({svg:P.draw(s,'in','pl'),v:P.verdict(s,'in'),s:s}))") % (W, L, json.dumps(bed))
     res = subprocess.run(["node", "-e", js, str(ROOT / "static" / "planner.js")], capture_output=True, text=True, check=True)
     return json.loads(res.stdout)
 
@@ -796,17 +901,37 @@ def info_pages():
                if CONTACT_EMAIL else "<p>A contact address will be listed here shortly.</p>")
     return [
         prose_page("/how-we-measure/", "How We Measure | bedsizer", "How we measure",
-                   "<p>Every size on bedsizer is the mattress itself, width × length, in inches. Frames, headboards and footboards add more, usually 2 to 6 inches each way.</p>"
-                   "<p>We use the standard US sizes that mattress makers share. Individual brands can differ by about an inch, so check the listing before you buy.</p>"
-                   "<h2>How the room check works</h2><p>The drawing puts the headboard against the room's width wall, centered. "
-                   "We call it comfortable when there are at least 24 inches (61 cm) on each side of the bed and 30 inches (76 cm) at the foot: enough to walk past and make the bed. With less than 12 inches (30 cm) at the sides or 18 inches (46 cm) at the foot nobody can walk past, so we count it as not fitting. "
+                   f"<p>Last reviewed: {REVIEWED}.</p>"
+                   "<p>Every size on bedsizer is the mattress itself, width × length, in inches. Frames, headboards and footboards add more, usually 2 to 6 inches each way, so the tools let you add a frame allowance on top.</p>"
+                   "<h2>Where the numbers come from</h2>"
+                   "<p>There is no federal standard for adult mattress sizes in the US, only crib mattresses (16 CFR part 1241). The adult sizes are a trade convention, so we take each one from the published size charts listed below and keep it only when the major makers agree. "
+                   f"When they disagree, as with the full (52 to 54 inches wide depending on the brand), we use the most common figure and say so on the page. The <a href=\"/mattress-sizes-by-brand/\">sizes by brand</a> table shows what {len(BRANDS['brands'])} brands list, checked on {BRANDS['checked']}.</p>"
+                   "<p>Individual mattresses can still be off by about an inch, and several brands say so in their own guides. Check the listing before you buy.</p>"
+                   "<h2>How the room check works</h2><p>The drawing puts the headboard against the room's width wall, centered, and allows 4 inches for a headboard. "
+                   "We call it comfortable when there are at least 24 inches (61 cm) on each side of the bed and 30 inches (76 cm) at the foot: enough to walk past and make the bed. "
+                   "With less than 12 inches (30 cm) at the sides or 18 inches (46 cm) at the foot nobody can walk past, so we count it as not fitting. "
                    "Nightstands are drawn 20 inches wide and only when there's room for them.</p>"
-                   f"<h2>Sources</h2><ul>{src_items}</ul>",
-                   "Where bedsizer's mattress dimensions come from and how the room fit check works."),
+                   "<p>The 24 and 30 inch clearances are the walkway widths most bedroom layout guides use. They are a rule of thumb, not a building code, so a 20 inch side next to a wall you never use can be fine.</p>"
+                   "<h2>Drawings</h2><p>Every drawing uses one scale per picture, so a king is drawn exactly 16 inches wider than a queen. The same drawing code runs when the page is built and in your browser, and an automated check fails the build if a drawing is off scale.</p>"
+                   "<h2>Checks before anything goes live</h2><p>Each change runs through automated tests before it is published: known dimensions, the fit rule, that every size has a source, that the comparison sentences match the numbers, and that every internal link works.</p>"
+                   f"<h2>Sources</h2><ul>{src_items}</ul>"
+                   "<p>Found a wrong number? <a href=\"/contact/\">Tell us</a> and we'll fix it and note the date here.</p>",
+                   "Where bedsizer's mattress dimensions come from, how the room fit check works and how every number is tested before it goes live."),
         prose_page("/about/", "About | bedsizer", "About bedsizer",
-                   "<p>bedsizer is a free tool for one question: will this bed fit my room? Pick a mattress, enter your room size and see the result drawn to scale.</p>"
-                   "<p>The site is independent. We don't sell mattresses, and the measurements aren't paid placements.</p>",
-                   "bedsizer is a free, independent tool that shows mattress sizes to scale inside your room."),
+                   "<p>bedsizer answers one question: will this bed fit my room? Pick a mattress, enter your room and see it drawn to scale, with the space left to walk around it measured in inches or centimeters.</p>"
+                   "<h2>Why it exists</h2><p>Mattress size charts give you two numbers, but the question people actually ask, on Reddit threads and moving checklists, is how much floor is left once the bed, the nightstands and the dresser are in. "
+                   "A 60 × 80 inch queen means little until you see it in an 11 × 12 foot room next to a door. That's what the tools here draw.</p>"
+                   "<h2>What you'll find</h2><ul>"
+                   f"<li><a href=\"/bed-sizes/\">{len(BEDS)} mattress sizes</a>, from crib to Alaskan king, each with its measurements and the smallest room it fits.</li>"
+                   f"<li><a href=\"/compare/\">{len(DATA['comparisons']) + len(TRIOS)} comparisons</a> drawn at the same scale.</li>"
+                   f"<li><a href=\"/rooms/\">{len(ROOMS)} common room sizes</a> and a calculator for any room.</li>"
+                   "<li>A <a href=\"/room-planner/\">bedroom layout planner</a> for the bed plus the rest of the furniture.</li>"
+                   "<li><a href=\"/bed-frame-sizes/\">Bed frame</a>, <a href=\"/sheet-sizes/\">sheet</a> and <a href=\"/mattress-sizes-by-brand/\">brand-by-brand</a> size tables.</li></ul>"
+                   "<h2>How we work</h2><p>Every measurement comes from a published source, listed on <a href=\"/how-we-measure/\">How we measure</a>, and the brand table shows the date each brand was checked. "
+                   "Automated tests check every number and drawing before a change goes live. We re-check the brand table every six months.</p>"
+                   "<h2>Independent</h2><p>bedsizer doesn't sell mattresses and has no affiliate links. No brand pays to be listed or to have its numbers shown. Display ads cover the running costs.</p>"
+                   f"<p>Questions or a measurement that looks wrong: <a href=\"mailto:{e(CONTACT_EMAIL)}\">{e(CONTACT_EMAIL)}</a>.</p>",
+                   "bedsizer is a free, independent tool that draws mattress sizes to scale inside your room. Where the numbers come from and how the site works."),
         prose_page("/privacy/", "Privacy Policy | bedsizer", "Privacy policy",
                    f"<p>Last updated: December {YEAR}.</p><p>bedsizer doesn't ask for an account or any personal details. Your unit choice (inches or centimeters) is saved in your own browser.</p>"
                    "<p>We count visits with Cloudflare Web Analytics, which doesn't use cookies or track you across sites.</p>"
@@ -838,8 +963,11 @@ def layout(p):
         schema.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (n, u) in enumerate(items)]})
     ld = "".join(f'<script type="application/ld+json">{json.dumps(s, separators=(",", ":"))}</script>' for s in schema)
-    ads_head = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>'
-                if ADS_ENABLED and ADSENSE_CLIENT else "")
+    # Loaded on every page even before approval: AdSense needs it to verify the site and to show Google's consent message.
+    # Ad slots (ad()) stay empty until ADS_ENABLED is True.
+    ads_head = (f'<meta name="google-adsense-account" content="{ADSENSE_CLIENT}">'
+                f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>'
+                if ADSENSE_CLIENT else "")
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -892,6 +1020,26 @@ def all_pages():
     return pages
 
 
+LASTMOD = ROOT / "data" / "lastmod.json"
+
+
+def page_dates(docs):
+    """Date each page last changed, for <lastmod>. data/lastmod.json keeps a fingerprint and a date per page;
+    a page gets today's date only when its HTML changes. Commit the file after building so dates stay put."""
+    import hashlib
+    from datetime import date
+    old = json.loads(LASTMOD.read_text(encoding="utf-8")) if LASTMOD.exists() else {}
+    today = date.today().isoformat()
+    new = {}
+    for path, doc in docs.items():
+        h = hashlib.sha1(doc.encode()).hexdigest()[:12]
+        prev = old.get(path)
+        new[path] = prev if prev and prev["h"] == h else {"h": h, "d": today}
+    if new != old:
+        LASTMOD.write_text(json.dumps(new, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return {p: v["d"] for p, v in new.items()}
+
+
 def build():
     if DIST.exists():
         shutil.rmtree(DIST)
@@ -913,7 +1061,9 @@ def build():
     nf = Page("/404/", "Page not found | bedsizer", "This page doesn't exist.",
               '<section class="wrap" style="padding:60px 32px"><h1>Page not found</h1><p class="lead">Try the <a href="/">bed size tool</a> or the <a href="/bed-sizes/">size chart</a>.</p></section>')
     (DIST / "404.html").write_text(layout(nf).replace(f'<link rel="canonical" href="{SITE}/404/">', '<meta name="robots" content="noindex">'), encoding="utf-8")
-    urls = "".join(f"<url><loc>{SITE}{p.path}</loc></url>" for p in pages)
+    dates = page_dates({p.path: (DIST / p.path.strip("/") / "index.html" if p.path != "/" else DIST / "index.html").read_text(encoding="utf-8") for p in pages})
+    urls = "".join(f"<url><loc>{SITE}{p.path}</loc><lastmod>{dates[p.path]}</lastmod></url>" for p in pages)
+    (DIST / "ads.txt").write_text(ADS_TXT, encoding="utf-8")
     (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', encoding="utf-8")
     (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     print(f"built {len(pages)} pages into {DIST}")

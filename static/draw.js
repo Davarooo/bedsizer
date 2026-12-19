@@ -121,13 +121,16 @@
     }
 
     var gy = 4 + B.l * 0.78;
-    var lab = function (x1, y1, x2, y2, tx, ty, t) {
+    var lab = function (x1, y1, x2, y2, tx, ty, t, vertical) {
       return '<line x1="' + r(x1) + '" y1="' + r(y1) + '" x2="' + r(x2) + '" y2="' + r(y2) + '" stroke="' + C.accent + '" stroke-width="0.6"/>' +
-        '<text x="' + r(tx) + '" y="' + r(ty) + '" text-anchor="middle" font-family="DM Mono, monospace" font-size="4.6" fill="' + C.accentDark + '" stroke="#FFFFFF" stroke-width="1.6" paint-order="stroke">' + t + '</text>';
+        '<text x="' + r(tx) + '" y="' + r(ty) + '" text-anchor="' + (vertical ? 'start' : 'middle') + '"' + (vertical ? ' transform="rotate(90 ' + r(tx) + ' ' + r(ty) + ')"' : '') +
+        ' font-family="DM Mono, monospace" font-size="4.6" fill="' + C.accentDark + '" stroke="#FFFFFF" stroke-width="1.6" paint-order="stroke">' + t + '</text>';
     };
     if (side > 6 && gy < L) {
-      out.push(lab(0, gy, bx, gy, bx / 2, gy - 2.5, len(side, unit)));
-      out.push(lab(bx + B.w, gy, W, gy, bx + B.w + side / 2, gy - 2.5, len(side, unit)));
+      var st = len(side, unit), roomy = side >= st.length * 2.8 + 5;
+      /* A narrow gap can't hold its label across: it turns and runs down the gap, just under the line it measures. */
+      out.push(roomy ? lab(0, gy, bx, gy, bx / 2, gy - 2.5, st) : lab(0, gy, bx, gy, bx / 2 - 1.6, gy + 2.5, st, true));
+      out.push(roomy ? lab(bx + B.w, gy, W, gy, bx + B.w + side / 2, gy - 2.5, st) : lab(bx + B.w, gy, W, gy, bx + B.w + side / 2 - 1.6, gy + 2.5, st, true));
     }
     if (foot > 10) out.push(lab(W / 2 - 14, 4 + B.l, W / 2 - 14, L, W / 2 - 14, 4 + B.l + foot / 2 + 1.6, len(foot, unit)));
     out.push('<text x="' + r(W / 2) + '" y="-8" text-anchor="middle" font-family="DM Mono, monospace" font-size="5" fill="' + C.muted + '">' + feet(o.roomW, unit) + '</text>');
@@ -146,13 +149,25 @@
       '<rect x="' + r((w - b.w * S) / 2) + '" y="2" width="' + r(b.w * S) + '" height="' + r(b.l * S) + '" rx="2" fill="none" stroke="' + C.ghost + '" stroke-width="1.2" stroke-dasharray="3 2"/></svg>';
   }
 
-  /* One mattress, scaled so every size shares the same inches-per-pixel. */
+  /* One mattress, scaled so every size shares the same inches-per-pixel: headboard, pillows and a folded duvet
+     drawn the same way as in the room drawing, so the lineup reads as beds and not as blank boxes. */
   function single(b, scale, selected) {
-    var S = scale || 1.2;
-    var w = b.w * S + 2, h = b.l * S + 2;
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + r(w) + '" height="' + r(h) + '" viewBox="0 0 ' + r(w) + ' ' + r(h) + '" aria-hidden="true">' +
-      '<rect x="1" y="1" width="' + r(b.w * S) + '" height="' + r(b.l * S) + '" rx="3" fill="' + (selected ? C.accent : '#FFFFFF') + '" stroke="' + (selected ? C.accentDark : C.edge) + '" stroke-width="1.4"/>' +
-      '<rect x="5" y="5" width="' + r(Math.max(4, b.w * S - 8)) + '" height="' + r(Math.min(12, b.l * S * 0.12)) + '" rx="3" fill="#FFFFFF" opacity="' + (selected ? 0.9 : 0.0) + '"/></svg>';
+    var S = scale || 1.2, hb = 6;
+    var bw = b.w * S, bl = b.l * S, w = bw + 6, h = bl + hb + 4, x = 3, y = hb;
+    var two = b.w >= 50, gap = 5, pw = two ? (bw - 3 * gap) / 2 : Math.max(10, bw - 2 * gap), ph = Math.min(18, bl * 0.16);
+    var foldY = y + ph + 12, out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + r(w) + '" height="' + r(h) + '" viewBox="0 0 ' + r(w) + ' ' + r(h) + '" aria-hidden="true">');
+    out.push('<rect x="' + r(x + 2) + '" y="' + r(y + 3) + '" width="' + r(bw) + '" height="' + r(bl) + '" rx="3" fill="#2A2622" opacity="0.08"/>');
+    out.push('<rect x="' + r(x - 2) + '" y="0" width="' + r(bw + 4) + '" height="' + (hb + 1) + '" rx="1.5" fill="' + (selected ? C.accentDark : C.head) + '"/>');
+    out.push('<rect x="' + r(x) + '" y="' + y + '" width="' + r(bw) + '" height="' + r(bl) + '" rx="3" fill="' + C.sheet + '" stroke="' + C.edge + '" stroke-width="1"/>');
+    out.push('<rect x="' + r(x) + '" y="' + r(foldY) + '" width="' + r(bw) + '" height="' + r(y + bl - foldY) + '" rx="3" fill="' + (selected ? '#D7E5E0' : C.duvet) + '"/>');
+    out.push('<rect x="' + r(x) + '" y="' + r(foldY) + '" width="' + r(bw) + '" height="' + r(Math.min(9, bl * 0.07)) + '" fill="' + C.fold + '" opacity="0.95"/>');
+    out.push('<line x1="' + r(x) + '" y1="' + r(foldY + Math.min(9, bl * 0.07)) + '" x2="' + r(x + bw) + '" y2="' + r(foldY + Math.min(9, bl * 0.07)) + '" stroke="' + C.edge + '" stroke-width="0.6"/>');
+    if (b.split) out.push('<line x1="' + r(x + bw / 2) + '" y1="' + y + '" x2="' + r(x + bw / 2) + '" y2="' + r(y + bl) + '" stroke="' + C.edge + '" stroke-width="0.8"/>');
+    out.push('<rect x="' + r(x + gap) + '" y="' + r(y + 5) + '" width="' + r(pw) + '" height="' + r(ph) + '" rx="5" fill="#FFFFFF" stroke="' + C.edge + '" stroke-width="0.8"/>');
+    if (two) out.push('<rect x="' + r(x + 2 * gap + pw) + '" y="' + r(y + 5) + '" width="' + r(pw) + '" height="' + r(ph) + '" rx="5" fill="#FFFFFF" stroke="' + C.edge + '" stroke-width="0.8"/>');
+    out.push('</svg>');
+    return out.join('');
   }
 
   var api = { room: room, pair: pair, single: single, fit: fit, len: len, feet: feet, parseFeet: parseFeet, VERDICT: VERDICT };
