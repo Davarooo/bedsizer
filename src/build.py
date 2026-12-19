@@ -235,6 +235,57 @@ def size_table(beds):
 
 # ---------------------------------------------------------------- pages
 
+def guides():
+    """Every guide page, for the Guides hub, the home page block and the top menu. Drawings reuse draw.js kinds."""
+    Q, K, T, C = jsbed(BY_ID["queen"]), jsbed(BY_ID["king"]), jsbed(BY_ID["twin"]), jsbed(BY_ID["crib"])
+    g = lambda b: dict(b, id="g-" + b["id"])  # own SVG ids, so the cards can share a page with the size lineup
+    bunk = {"key": "g", "upper": {"name": "Twin", "w": 38}, "lower": {"name": "Full", "w": 54}, "ceil": 96, "lowDeck": 10, "upDeck": 52, "mt": 6, "lmt": 8, "guard": 6}
+    return [
+        ("/room-planner/", "Room planner", "Place the bed, nightstands and dresser in your room and download the plan.",
+         {"kind": "room", "id": "g-plan", "roomW": 11, "roomL": 12, "bed": Q, "ghost": None, "nightstands": True, "unit": "in"}),
+        ("/mattress-size-by-dimensions/", "What size is my bed?", "Type the numbers from a label or a tape measure and get the size.",
+         {"kind": "single", "bed": g(Q), "scale": 1.1, "selected": True}),
+        ("/bed-frame-sizes/", "Bed frame sizes", "How much floor a frame really takes, beyond the mattress.",
+         {"kind": "pair", "a": g(Q), "b": g(K), "size": 70}),
+        ("/sheet-sizes/", "Sheets, comforters and duvets", "Fitted, flat, comforter and duvet sizes for every bed.",
+         {"kind": "pillows", "bed": Q, "pillow": {"id": "queen", "name": "Queen", "w": 30, "d": 20}, "n": 2, "scale": 1.3}),
+        ("/pillow-sizes/", "Pillow sizes", "Standard, queen, king and euro, and how many fit across each bed.",
+         {"kind": "pillows", "bed": K, "pillow": {"id": "king", "name": "King", "w": 36, "d": 20}, "n": 2, "scale": 1.1}),
+        ("/headboard-sizes/", "Headboard sizes", "Width and height for twin, full, queen and king.",
+         {"kind": "headboard", "bed": Q, "hb": {"w": 62, "h": 28}, "scale": 1.2}),
+        ("/bunk-bed-sizes/", "Bunk beds", "Twin over twin, twin over full and the ceiling height you need.",
+         {"kind": "bunk", "spec": bunk, "scale": 1.15}),
+        ("/murphy-bed-dimensions/", "Murphy beds", "Wall space, depth closed and floor taken when open.",
+         {"kind": "murphy", "spec": {"key": "g", "name": "Vertical queen", "h": 88, "d": 16, "p": 86}, "scale": 1.15}),
+        ("/bed-height/", "Bed height", "Standard frame and mattress heights, and what suits you.",
+         {"kind": "bedside", "spec": {"key": "g", "f": 14, "t": 11}, "scale": 1.5}),
+        ("/rv-mattress-sizes/", "RV mattresses", "Short queen, RV king, bunk and three-quarter sizes.",
+         {"kind": "single", "bed": g(jsbed(BY_ID["rv-short-queen"])), "scale": 1.1, "selected": False}),
+        ("/bed-sizes/crib/", "Crib mattresses", "The federal crib size and the two-finger gap test.",
+         {"kind": "single", "bed": g(C), "scale": 1.6, "selected": False}),
+        ("/mattress-sizes-by-brand/", "Sizes by brand", "Casper, Purple, Saatva and others, inch by inch.",
+         {"kind": "pair", "a": g(T), "b": g(jsbed(BY_ID["twin-xl"])), "size": 70}),
+    ]
+
+
+def guide_cards(limit=None):
+    items = guides()[:limit] if limit else guides()
+    return '<div class="guide-grid">' + "".join(
+        f'<a class="guide" href="{path}"><span class="guide-art">{svg("guide-" + path.strip("/").replace("/", "-"), spec)}</span>'
+        f'<span class="t">{e(t)}</span><span class="d">{e(d)}</span></a>' for path, t, d, spec in items) + "</div>"
+
+
+def guides_page():
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>Bed guides</h1>
+  <p class="lead">Everything around the mattress, measured and drawn to scale: frames, bedding, headboards, special beds and a planner for your room.</p>
+  {guide_cards()}
+</section>'''
+    return Page("/guides/", "Bed Guides: Frames, Bedding, Bunk, Murphy and RV Sizes | bedsizer",
+                "Every bedsizer guide in one place: bed frames, sheets and pillows, headboards, bunk, murphy and RV beds, bed height and a room planner.",
+                body, crumbs=[("Guides", "/guides/")])
+
+
 def home():
     body = f'''
 <section class="wrap" style="padding-top:24px">
@@ -242,6 +293,12 @@ def home():
   <p class="lead">Drop any mattress into a room your size and see the floor you'd really have left. Every inch is drawn to scale.</p>
   {tool("home-tool", "queen", 11, 12, "king")}
   <p class="finder-cta"><a href="/rooms/">Not sure which size? Type your room and see every bed that fits →</a></p>
+</section>
+<section class="wrap section" style="padding-top:8px">
+  <h2>Guides for everything around the bed</h2>
+  <p class="sub">Frames, bedding, headboards and special beds, each drawn to scale.</p>
+  {guide_cards(8)}
+  <p style="margin-top:18px"><a href="/guides/">All guides →</a></p>
 </section>
 {ad("home-1")}
 <section class="section-alt"><div class="wrap section">
@@ -1321,14 +1378,14 @@ def layout(p):
 <body>
 <header class="site-head"><div class="wrap">
 <a class="logo" href="/"><svg width="30" height="22" viewBox="0 0 30 22" aria-hidden="true"><rect x="1" y="8" width="28" height="10" rx="2" fill="#2A2622"/><rect x="3" y="4" width="10" height="5" rx="2" fill="#2F6B62"/><rect x="1" y="18" width="3" height="4" fill="#2A2622"/><rect x="26" y="18" width="3" height="4" fill="#2A2622"/></svg>bedsizer</a>
-<nav class="nav" aria-label="Main"><a href="/bed-sizes/">Bed sizes</a><a href="/compare/">Comparisons</a><a href="/rooms/">Room sizes</a><a href="/room-planner/">Room planner</a><a href="/how-we-measure/">How we measure</a></nav>
+<nav class="nav" aria-label="Main"><a href="/bed-sizes/">Bed sizes</a><a href="/compare/">Comparisons</a><a href="/rooms/">Room sizes</a><a href="/guides/">Guides</a><a href="/room-planner/">Room planner</a></nav>
 <div class="units" role="group" aria-label="Units"><button type="button" data-unit="in" aria-pressed="true">ft / in</button><button type="button" data-unit="cm" aria-pressed="false">m / cm</button></div>
 </div></header>
 {crumbs_html}
 <main>{p.body}</main>
 <footer class="site-foot"><div class="wrap">
 <span><b>bedsizer</b> · Mattress sizes drawn to scale. Measurements follow US industry standards.</span>
-<nav aria-label="Footer"><a href="/mattress-size-by-dimensions/">Size by dimensions</a><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/pillow-sizes/">Pillow sizes</a><a href="/headboard-sizes/">Headboard sizes</a><a href="/bunk-bed-sizes/">Bunk beds</a><a href="/rv-mattress-sizes/">RV mattresses</a><a href="/murphy-bed-dimensions/">Murphy beds</a><a href="/bed-height/">Bed height</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
+<nav aria-label="Footer"><a href="/guides/">All guides</a><a href="/mattress-size-by-dimensions/">Size by dimensions</a><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/pillow-sizes/">Pillow sizes</a><a href="/headboard-sizes/">Headboard sizes</a><a href="/bunk-bed-sizes/">Bunk beds</a><a href="/rv-mattress-sizes/">RV mattresses</a><a href="/murphy-bed-dimensions/">Murphy beds</a><a href="/bed-height/">Bed height</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
 </div></footer>
 <script type="application/json" id="bed-data">{drawing_js_beds()}</script>
 <script src="/draw.js?v={ASSET_V['draw.js']}" defer></script><script src="/app.js?v={ASSET_V['app.js']}" defer></script>
@@ -1344,7 +1401,7 @@ def render_svgs():
 
 
 def all_pages():
-    pages = [home(), sizes_hub(), compare_hub(), rooms_hub()]
+    pages = [home(), sizes_hub(), compare_hub(), rooms_hub(), guides_page()]
     pages += [size_page(b) for b in BEDS]
     pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
     pages += [compare_page(*t) for t in TRIOS]
