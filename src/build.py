@@ -21,7 +21,8 @@ DIST = ROOT / "dist"
 SITE = "https://bedsizer.com"
 NAME = "bedsizer"
 ADS_ENABLED = False          # turn on after AdSense approval; slots keep their size either way
-ADSENSE_CLIENT = "ca-pub-1997024368338369"  # same publisher as the calendar sites; the head tag lets AdSense verify the site
+ADSENSE_CLIENT = "ca-pub-1997024368338369"
+PINTEREST_META = '<meta name="p:domain_verify" content="0340618c513fd910e8429e32921cc6ff"/>'  # same Pinterest business account as the calendar sites  # same publisher as the calendar sites; the head tag lets AdSense verify the site
 ADS_TXT = "google.com, pub-1997024368338369, DIRECT, f08c47fec0942fa0\n"
 CONTACT_EMAIL = "calendars261@gmail.com"
 YEAR = 2026
@@ -1315,7 +1316,7 @@ def layout(p):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css?v={ASSET_V['style.css']}">
-{ld}{ads_head}
+{ld}{ads_head}{PINTEREST_META}
 </head>
 <body>
 <header class="site-head"><div class="wrap">

@@ -337,3 +337,7 @@ def test_plan_download_buttons_on_tool_and_planner():
         h = (DIST / path).read_text()
         assert 'data-dl="png"' in h and 'data-dl="print"' in h, path
     assert "data-dl" in (DIST / "app.js").read_text()
+
+
+def test_pinterest_domain_verification_on_home():
+    assert 'name="p:domain_verify"' in (DIST / "index.html").read_text()
