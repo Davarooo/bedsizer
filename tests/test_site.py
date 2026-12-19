@@ -341,3 +341,12 @@ def test_plan_download_buttons_on_tool_and_planner():
 
 def test_pinterest_domain_verification_on_home():
     assert 'name="p:domain_verify"' in (DIST / "index.html").read_text()
+
+
+def test_guides_hub_and_menu():
+    home = (DIST / "index.html").read_text()
+    hub = (DIST / "guides" / "index.html").read_text()
+    assert 'href="/guides/">Guides</a>' in home and 'class="guide-grid"' in home
+    for path in ["/bunk-bed-sizes/", "/rv-mattress-sizes/", "/murphy-bed-dimensions/", "/bed-height/", "/pillow-sizes/", "/headboard-sizes/", "/room-planner/"]:
+        assert f'href="{path}"' in hub
+    assert "https://bedsizer.com/guides/" in (DIST / "sitemap.xml").read_text()
