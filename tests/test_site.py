@@ -330,3 +330,10 @@ def test_special_bed_pages_have_drawings_answer_and_source(path, needle, src):
 def test_crib_page_explains_the_federal_rule():
     h = (DIST / "bed-sizes" / "crib" / "index.html").read_text()
     assert "1⅜ in" in h and "govinfo.gov" in h
+
+
+def test_plan_download_buttons_on_tool_and_planner():
+    for path in ("index.html", "room-planner/index.html", "rooms/10x12-bedroom/index.html"):
+        h = (DIST / path).read_text()
+        assert 'data-dl="png"' in h and 'data-dl="print"' in h, path
+    assert "data-dl" in (DIST / "app.js").read_text()

@@ -228,3 +228,13 @@ td.m{font-family:var(--mono);white-space:nowrap}
 .pillow-card figcaption,.hb-card figcaption{font-size:14px;text-align:center}
 .lineup .lu{display:flex;flex-direction:column;gap:8px;color:var(--ink);flex:none}
 .lineup .lu svg{display:block;margin-bottom:auto}.lineup .lu>strong{margin-top:10px}
+.dl-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.ghost-btn{font:500 14px/1 "Hanken Grotesk",sans-serif;color:var(--sage,#2F6B62);background:transparent;border:1px solid #CFC3AE;border-radius:999px;padding:10px 14px;cursor:pointer}
+.ghost-btn:hover{border-color:var(--sage,#2F6B62);background:#EFE8DC}
+.print-root{display:none}
+@media print{
+  body.print-plan>:not(.print-root){display:none!important}
+  body.print-plan .print-root{display:block;max-width:7.5in;margin:0 auto}
+  body.print-plan .print-root svg{width:100%;height:auto}
+  .print-cap{font:14px "Hanken Grotesk",sans-serif;margin-top:12px}
+}
