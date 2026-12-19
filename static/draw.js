@@ -263,7 +263,90 @@
     return o.join('');
   }
 
-  var api = { room: room, pair: pair, single: single, pillowBed: pillowBed, headboard: headboard, fit: fit, len: len, feet: feet, parseFeet: parseFeet, VERDICT: VERDICT };
+  /* Scene helpers for the elevation drawings: a wall, an oak floor and a bed seen from the foot end. */
+  function scene(id, vw, floor, vh) {
+    return '<defs><linearGradient id="' + id + '-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4EEE4"/><stop offset="1" stop-color="#EADFCF"/></linearGradient></defs>' +
+      '<rect width="' + r(vw) + '" height="' + r(floor) + '" fill="url(#' + id + '-wall)"/>' +
+      '<rect y="' + r(floor) + '" width="' + r(vw) + '" height="' + r(vh - floor) + '" fill="url(#' + id + '-oak)"/>';
+  }
+  function endBed(id, x, top, w, t) {
+    /* mattress top at y=top, t inches thick, with a pillow and duvet edge */
+    return '<g filter="url(#' + id + '-sh)"><rect x="' + r(x + 3) + '" y="' + r(top - 6) + '" width="' + r(Math.max(10, w - 6)) + '" height="7.5" rx="3.7" fill="url(#' + id + '-pil)" stroke="#D6C8B1" stroke-width=".35"/></g>' +
+      '<g filter="url(#' + id + '-sh)"><rect x="' + r(x) + '" y="' + r(top) + '" width="' + r(w) + '" height="' + r(t) + '" rx="1.8" fill="url(#' + id + '-duv)" stroke="#E2D7C5" stroke-width=".3"/></g>' +
+      '<rect x="' + r(x) + '" y="' + r(top + t - 3) + '" width="' + r(w) + '" height="2.4" fill="#C2603A" opacity=".85"/>';
+  }
+  function vline(x, y1, y2, label, side) {
+    var o = '<path d="M' + r(x) + ' ' + r(y1) + 'V' + r(y2) + 'M' + r(x - 1.5) + ' ' + r(y1) + 'h3M' + r(x - 1.5) + ' ' + r(y2) + 'h3" stroke="#1E4D46" stroke-width=".4"/>';
+    return o + pill(x + (side || 0), (y1 + y2) / 2, label, true);
+  }
+
+  /* Bunk bed from the foot end: o = {lower:{w,name}, upper:{w,name}, ceil, lowDeck, upDeck, mt, guard} in inches. */
+  function bunk(o, scale) {
+    var S = scale || 2, id = 'bk-' + o.key, side = 22, fw = Math.max(o.lower.w, o.upper.w) + 4;
+    var vw = fw + 2 * side + 14, top = 6, floor = top + o.ceil, vh = floor + 12, fx = side, out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + r(vw * S) + '" height="' + r(vh * S) + '" viewBox="0 0 ' + r(vw) + ' ' + r(vh) + '" role="img" aria-label="' +
+      esc(o.upper.name + ' over ' + o.lower.name + ' bunk bed under a ' + o.ceil + ' inch ceiling, end view to scale') + '">' + defs(id) + scene(id, vw, floor, vh));
+    out.push('<rect x="0" y="0" width="' + r(vw) + '" height="' + top + '" fill="#D9CDBA"/>');
+    var low = floor - o.lowDeck, up = floor - o.upDeck, post = up - o.mt - o.guard - 3;
+    [fx, fx + fw - 2.4].forEach(function (x) { out.push('<rect x="' + r(x) + '" y="' + r(post) + '" width="2.4" height="' + r(floor - post) + '" rx=".6" fill="url(#' + id + '-wood)"/>'); });
+    out.push('<rect x="' + r(fx) + '" y="' + r(low) + '" width="' + r(fw) + '" height="3" fill="url(#' + id + '-wood)"/>');
+    out.push('<rect x="' + r(fx) + '" y="' + r(up) + '" width="' + r(fw) + '" height="3" fill="url(#' + id + '-wood)"/>');
+    out.push(endBed(id, fx + (fw - o.lower.w) / 2, low - o.lmt, o.lower.w, o.lmt));
+    out.push(endBed(id, fx + (fw - o.upper.w) / 2, up - o.mt, o.upper.w, o.mt));
+    out.push('<rect x="' + r(fx) + '" y="' + r(post) + '" width="' + r(fw) + '" height="2.2" fill="url(#' + id + '-wood)"/>');
+    var lx = fx + fw + 2;
+    for (var y = up + 4; y < floor - 2; y += 10) out.push('<rect x="' + r(lx) + '" y="' + r(y) + '" width="7" height="1.4" fill="url(#' + id + '-wood)"/>');
+    out.push('<rect x="' + r(lx) + '" y="' + r(up - 2) + '" width="1.4" height="' + r(floor - up + 2) + '" fill="url(#' + id + '-wood)"/><rect x="' + r(lx + 6) + '" y="' + r(up - 2) + '" width="1.4" height="' + r(floor - up + 2) + '" fill="url(#' + id + '-wood)"/>');
+    out.push(vline(8, top, up - o.mt, (o.ceil - o.upDeck - o.mt) + '″ to ceiling', 0));
+    out.push(pill(fx + fw / 2, post - 4, 'rail ' + o.guard + '″ above mattress'));
+    out.push(vline(fx + fw / 2 + 14, up + 3, low - o.lmt, (o.upDeck - 3 - o.lowDeck - o.lmt) + '″ sitting room', 0));
+    out.push(pill(vw / 2, floor + 6, o.lower.w + '″ ' + o.lower.name.toLowerCase() + ' below · ' + o.upper.w + '″ ' + o.upper.name.toLowerCase() + ' on top'));
+    return out.join('') + '</svg>';
+  }
+
+  /* Murphy bed from the side: cabinet d deep against the wall, the open bed projecting p inches. */
+  function murphy(o, scale) {
+    var S = scale || 1.6, id = 'mb-' + o.key, wall = 6, vw = wall + o.p + 34, floor = o.h + 14, vh = floor + 12, out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + r(vw * S) + '" height="' + r(vh * S) + '" viewBox="0 0 ' + r(vw) + ' ' + r(vh) + '" role="img" aria-label="' +
+      esc(o.name + ' murphy bed, side view: ' + o.d + ' inch deep cabinet, ' + o.p + ' inches from the wall when open') + '">' + defs(id) + scene(id, vw, floor, vh));
+    out.push('<rect x="0" y="0" width="' + wall + '" height="' + r(floor) + '" fill="#2A2622"/>');
+    var cx = wall, ct = floor - o.h;
+    out.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(cx) + '" y="' + r(ct) + '" width="' + r(o.d) + '" height="' + r(o.h) + '" rx="1" fill="url(#' + id + '-wood)"/></g>');
+    out.push('<rect x="' + r(cx + 2) + '" y="' + r(ct + 3) + '" width="' + r(o.d - 4) + '" height="' + r(o.h - 6) + '" rx="1" fill="none" stroke="#5E4330" stroke-width=".5"/>');
+    var bt = floor - 21, bl = o.p - o.d;
+    out.push('<rect x="' + r(cx + o.d) + '" y="' + r(bt + 10) + '" width="' + r(bl) + '" height="4" fill="url(#' + id + '-wood)" opacity=".9"/>');
+    out.push('<rect x="' + r(cx + o.p - 5) + '" y="' + r(bt + 14) + '" width="2.4" height="' + r(floor - bt - 14) + '" fill="#5E4330"/>');
+    out.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(cx + o.d) + '" y="' + r(bt) + '" width="' + r(bl) + '" height="10" rx="2" fill="url(#' + id + '-duv)" stroke="#E2D7C5" stroke-width=".3"/></g>');
+    out.push('<rect x="' + r(cx + o.d + 2) + '" y="' + r(bt - 5) + '" width="20" height="6.5" rx="3" fill="url(#' + id + '-pil)" stroke="#D6C8B1" stroke-width=".35"/>');
+    out.push('<rect x="' + r(cx + o.p - 22) + '" y="' + r(bt) + '" width="10" height="10" fill="#C2603A" opacity=".85"/>');
+    out.push('<path d="M' + r(cx) + ' ' + r(floor + 5) + 'h' + r(o.p) + '" stroke="#1E4D46" stroke-width=".4" stroke-dasharray="1 1"/>');
+    out.push(pill(cx + o.p / 2, floor + 5, o.p + '″ from the wall, open'));
+    out.push(pill(cx + o.d / 2, ct - 5, o.d + '″ deep'));
+    out.push(vline(cx + o.p + 14, ct, floor, o.h + '″ cabinet', 0));
+    return out.join('') + '</svg>';
+  }
+
+  /* Side view of a bed: frame f inches, mattress t inches, total written beside it. */
+  function bedSide(o, scale) {
+    var S = scale || 2.2, id = 'bs-' + o.key, L = 80, vw = L + 40, floor = 44, vh = floor + 10, x = 8, out = [];
+    out.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + r(vw * S) + '" height="' + r(vh * S) + '" viewBox="0 0 ' + r(vw) + ' ' + r(vh) + '" role="img" aria-label="' +
+      esc('Bed ' + (o.f + o.t) + ' inches high: ' + o.f + ' inch frame plus ' + o.t + ' inch mattress, side view to scale') + '">' + defs(id) + scene(id, vw, floor, vh));
+    var ft = floor - o.f, mt = ft - o.t;
+    out.push('<rect x="' + r(x) + '" y="' + r(ft) + '" width="' + L + '" height="' + r(Math.min(5, o.f - 2)) + '" rx="1" fill="url(#' + id + '-wood)"/>');
+    [x + 1, x + L - 3.5].forEach(function (lx) { out.push('<rect x="' + r(lx) + '" y="' + r(ft) + '" width="2.5" height="' + r(o.f) + '" fill="#5E4330"/>'); });
+    out.push('<rect x="' + r(x - 2.5) + '" y="' + r(mt - 18) + '" width="2.5" height="' + r(floor - mt + 18) + '" rx=".8" fill="url(#' + id + '-wood)"/>');
+    out.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(x) + '" y="' + r(mt) + '" width="' + L + '" height="' + r(o.t) + '" rx="2" fill="#FBF8F2" stroke="#E2D7C5" stroke-width=".3"/></g>');
+    out.push('<rect x="' + r(x + 22) + '" y="' + r(mt - 1.6) + '" width="' + r(L - 22) + '" height="' + r(Math.min(o.t * 0.6, 7)) + '" rx="1.6" fill="url(#' + id + '-duv)" stroke="#E2D7C5" stroke-width=".25"/>');
+    out.push('<rect x="' + r(x + 2) + '" y="' + r(mt - 5.5) + '" width="18" height="6" rx="3" fill="url(#' + id + '-pil)" stroke="#D6C8B1" stroke-width=".35"/>');
+    out.push('<rect x="' + r(x + L - 12) + '" y="' + r(mt - 1.6) + '" width="9" height="' + r(Math.min(o.t * 0.6, 7)) + '" fill="#C2603A" opacity=".85"/>');
+    var ax = x + L + 6;
+    out.push(vline(ax, ft, floor, o.f + '″', 0));
+    out.push(vline(ax + 10, mt, ft, o.t + '″', 0));
+    out.push(vline(ax + 21, mt, floor, (o.f + o.t) + '″ total', 0));
+    return out.join('') + '</svg>';
+  }
+
+  var api = { room: room, pair: pair, single: single, pillowBed: pillowBed, headboard: headboard, bunk: bunk, murphy: murphy, bedSide: bedSide, fit: fit, len: len, feet: feet, parseFeet: parseFeet, VERDICT: VERDICT };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.BedDraw = api;
 })(typeof window !== 'undefined' ? window : this);

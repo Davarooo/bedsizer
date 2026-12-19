@@ -226,3 +226,5 @@ td.m{font-family:var(--mono);white-space:nowrap}
 .pillow-card,.hb-card{margin:0;background:#FBF8F2;border:1px solid #E7DECF;border-radius:14px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:10px}
 .pillow-card svg,.hb-card svg{max-width:100%;height:auto}
 .pillow-card figcaption,.hb-card figcaption{font-size:14px;text-align:center}
+.lineup .lu{display:flex;flex-direction:column;gap:8px;color:var(--ink);flex:none}
+.lineup .lu svg{display:block;margin-bottom:auto}.lineup .lu>strong{margin-top:10px}

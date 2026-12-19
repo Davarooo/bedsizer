@@ -312,3 +312,21 @@ def test_pillow_counts_fit_the_mattress():
     for bid, pid, n in build.PILLOW_BEDS:
         # pillows may overlap a little but never run more than 3 in past the mattress
         assert n * P[pid][3] <= build.BY_ID[bid]["w"] + 3, (bid, pid)
+
+
+@pytest.mark.parametrize("path,needle,src", [
+    ("bunk-bed-sizes", "at least 5 in above the mattress", "cpsc.gov"),
+    ("rv-mattress-sizes", "60 × 75 in", "sleepfoundation.org"),
+    ("murphy-bed-dimensions", "85–87 in", "amerisleep.com"),
+    ("bed-height", "about 25 in", "casper.com"),
+])
+def test_special_bed_pages_have_drawings_answer_and_source(path, needle, src):
+    h = (DIST / path / "index.html").read_text()
+    assert "<svg" in h and needle in h and src in h
+    assert f"/{path}/" in (DIST / "sitemap.xml").read_text()
+    assert f'href="/{path}/"' in (DIST / "bed-sizes" / "index.html").read_text()
+
+
+def test_crib_page_explains_the_federal_rule():
+    h = (DIST / "bed-sizes" / "crib" / "index.html").read_text()
+    assert "1⅜ in" in h and "govinfo.gov" in h

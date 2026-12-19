@@ -274,7 +274,7 @@ def sizes_hub():
         parts.append(f'<h2 style="margin:40px 0 16px">{title}</h2>' + size_table(beds))
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>Bed sizes</h1>
-  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a> and <a href="/pillow-sizes/">pillow sizes</a>; for the headboard, <a href="/headboard-sizes/">headboard sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>. Have only the numbers from a label? <a href="/mattress-size-by-dimensions/">Look up the size by its dimensions</a>.</p>
+  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a> and <a href="/pillow-sizes/">pillow sizes</a>; for the headboard, <a href="/headboard-sizes/">headboard sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>. Have only the numbers from a label? <a href="/mattress-size-by-dimensions/">Look up the size by its dimensions</a>. Special beds: <a href="/bunk-bed-sizes/">bunk beds</a>, <a href="/rv-mattress-sizes/">RV mattresses</a>, <a href="/murphy-bed-dimensions/">murphy beds</a> and <a href="/bed-height/">bed height</a>.</p>
   {"".join(parts)}
   <h2 style="margin:48px 0 18px">To scale</h2>
   {lineup([b for b in BEDS if b["group"] != "kids"], 0.9)}
@@ -282,6 +282,14 @@ def sizes_hub():
     return Page("/bed-sizes/", "Bed Sizes and Dimensions Chart (All US Mattress Sizes) | bedsizer",
                 "Every US mattress size in one chart: twin, full, queen, king, California king, oversized kings and crib, in inches and centimeters.",
                 body, crumbs=[("Bed sizes", "/bed-sizes/")])
+
+
+CRIB_EXTRA = ("<h2>Crib mattress rules</h2><p>Crib mattresses are the only US mattress size set by federal rule. A full-size crib has an inside space of about 28 × 52⅜ in, "
+              "and its mattress must measure at least 27¼ × 51⅝ in, so the side gap stays at 1⅜ in or less. If you can fit more than two fingers between the mattress "
+              "and the crib side, the mattress is too small.</p><p>Mini and portable cribs have no single standard size: buy the mattress the crib maker lists, "
+              "or one at least as big as the one it came with. Play yard mattresses are limited to 1½ in thick.</p>"
+              '<p class="fine">Source: <a href="https://www.govinfo.gov/content/pkg/FR-2022-02-15/html/2022-02414.htm" rel="nofollow">CPSC safety standard for crib mattresses, Federal Register, Feb 15, 2022</a>.</p>')
+RV_LINE = '<p>Campers use other sizes too: see every <a href="/rv-mattress-sizes/">RV mattress size</a>.</p>'
 
 
 def size_page(b):
@@ -322,7 +330,7 @@ def size_page(b):
   <div class="prose">
     <h2>Who it's for</h2>
     <p>{e(b["best"])}.</p>
-    {frame_line(b)}
+    {frame_line(b)}{CRIB_EXTRA if b["id"] == "crib" else ""}{RV_LINE if b["id"] == "rv-short-queen" else ""}
     <p class="fine">Measurement source: {src_html}.</p>
   </div>
   {('<h2 style="margin:40px 0 18px">Compare it</h2><div class="grid">' + "".join(pair_card(x, y) for x, y in pairs) + "</div>") if pairs else ""}
@@ -908,6 +916,180 @@ def headboards_page():
                 body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Headboard sizes", "/headboard-sizes/")])
 
 
+def src_list(items):
+    return "".join(f'<li><a href="{u}" rel="nofollow">{e(t)}</a></li>' for t, u in items)
+
+
+def plain_lineup(beds, scale=1.6):
+    """Like lineup(), for sizes that have no page of their own (RV, bunk), so nothing links."""
+    return '<div class="lineup">' + "".join(
+        f'<div class="lu">{svg("single-" + b["id"] + "-" + str(scale), {"kind": "single", "bed": b, "scale": scale, "selected": False})}'
+        f'<strong>{e(b["name"])}</strong><span class="mono">{fmt(b["w"])} × {fmt(b["l"])} in</span></div>' for b in beds) + "</div>"
+
+
+RV_SIZES = [  # Sleep Foundation, RV mattress sizes, checked December 2026: (id, name, sizes sold, drawn size)
+    ("rv-bunk", "RV bunk", ["28 × 75", "30 × 75", "30 × 80", "34 × 75", "35 × 79"], (34, 75)),
+    ("rv-three-quarter", "Three-quarter", ["48 × 75", "48 × 80"], (48, 75)),
+    ("rv-full", "RV full", ["53 × 75", "54 × 75", "55 × 75"], (54, 75)),
+    ("rv-short-queen", "RV short queen", ["60 × 74", "60 × 75"], (60, 75)),
+    ("rv-queen", "RV queen", ["60 × 80"], (60, 80)),
+    ("rv-short-king", "RV short king", ["72 × 75"], (72, 75)),
+    ("rv-king", "RV king", ["72 × 80"], (72, 80)),
+    ("rv-cal-king", "RV California king", ["72 × 84"], (72, 84)),
+]
+RV_SOURCES = [("Sleep Foundation: RV mattress sizes", "https://www.sleepfoundation.org/mattress-sizes/rv-mattresses")]
+
+
+def rv_page():
+    rows = "".join(f'<tr><td><b>{e(n)}</b></td><td class="m">{", ".join(x + " in" for x in sz)}</td><td class="m">{"same as home" if (w, l) in ((60, 80), (72, 84)) and n != "RV king" else ""}</td></tr>'
+                   for _, n, sz, (w, l) in RV_SIZES)
+    beds = [{"id": i, "name": n, "w": w, "l": l, "split": False} for i, n, _, (w, l) in RV_SIZES]
+    faq = [
+        ("What size is an RV short queen mattress?", "60 × 74 or 60 × 75 inches: as wide as a home queen but 5 to 6 inches shorter, so home queen fitted sheets are loose at the foot."),
+        ("Is an RV king the same as a regular king?", "No. An RV king is 72 × 80 inches, 4 inches narrower than a standard 76 × 80 inch king. Some RVs use a 72 × 75 inch short king instead."),
+        ("What is a three-quarter mattress?", "A size between a twin and a full, usually 48 × 75 inches. It shows up in older campers and some guest beds."),
+        ("How do I know which RV mattress I need?", "Measure the platform, not the old mattress: width and length at the widest points, and check for rounded or cut corners. RV sizes vary by maker, so a one-inch difference matters."),
+    ]
+    faq_h, schema = faq_html("rv", faq)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>RV mattress sizes</h1>
+  <p class="lead">Campers and motorhomes use shorter and narrower beds than houses. Here is every common RV size, drawn to the same scale.</p>
+  <div class="answer"><b>Short answer.</b> The most common RV bed is the short queen, 60 × 75 in (some are 60 × 74). An RV king is 72 × 80 in, 4 in narrower than a home king, and an RV bunk runs from 28 to 35 in wide.</div>
+  <div class="table-wrap"><table><thead><tr><th>RV size</th><th>Sizes sold (width × length)</th><th>Note</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">RV sizes vary by maker. Measure the bed platform before you buy.</p>
+  <h2 style="margin:40px 0 8px">RV sizes side by side</h2>
+  {plain_lineup(beds, 1.6)}
+  <p>Compare them with house sizes on the <a href="/bed-sizes/">bed size chart</a>, or see the <a href="/bed-sizes/rv-short-queen/">RV short queen</a> in a room.</p>
+</section>
+{ad("rv-1")}
+<section class="wrap section" style="padding-top:0">{faq_h}<div class="prose"><h2>Sources</h2><ul>{src_list(RV_SOURCES)}</ul></div></section>'''
+    return Page("/rv-mattress-sizes/", "RV Mattress Sizes: Short Queen, RV King, Bunk and Three-Quarter | bedsizer",
+                "RV mattress sizes drawn to scale: short queen 60x75 in, RV king 72x80, short king 72x75, RV bunk 28-35 in wide, three-quarter 48x75.",
+                body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("RV mattress sizes", "/rv-mattress-sizes/")])
+
+
+MURPHY = {  # Amerisleep murphy bed guide, checked December 2026: size -> (height, width, depth, projection) ranges in inches
+    "vertical": [("Twin", (82, 87), (43, 46), (12, 21), (80, 82)), ("Twin XL", (87, 89), (43, 46), (12, 21), (85, 87)),
+                 ("Full", (82, 87), (57, 61), (12, 21), (80, 82)), ("Queen", (87, 89), (64, 68), (12, 21), (85, 87)),
+                 ("King", (89, 92), (80, 86), (12, 21), (85, 87))],
+    "horizontal": [("Twin", (45, 48), (80, 85), (16, 20), (44, 46)), ("Twin XL", (45, 48), (85, 90), (16, 20), (44, 46)),
+                   ("Full", (62, 64), (80, 85), (16, 20), (58, 60)), ("Queen", (68, 70), (85, 90), (16, 20), (65, 68))],
+}
+MURPHY_SOURCES = [("Amerisleep: murphy bed sizes and dimensions", "https://amerisleep.com/blog/murphy-bed-sizes-and-dimensions-guide/"),
+                  ("Casper: murphy bed dimensions", "https://casper.com/blog/murphy-bed-dimensions")]
+
+
+def murphy_page():
+    def r2(a):
+        return f"{a[0]}–{a[1]}"
+    def table(kind):
+        return ("<div class=\"table-wrap\"><table><thead><tr><th>Size</th><th>Cabinet height</th><th>Wall width</th><th>Cabinet depth</th><th>Open, from the wall</th><th>Room depth for a 24 in walkway</th></tr></thead><tbody>"
+                + "".join(f'<tr><td><b>{n}</b></td><td class="m">{r2(h)} in</td><td class="m">{r2(w)} in</td><td class="m">{r2(d)} in</td><td class="m">{r2(p)} in</td><td class="m">{ft_in(p[1] + 24)}</td></tr>'
+                          for n, h, w, d, p in MURPHY[kind]) + "</tbody></table></div>")
+    v = svg("murphy-v-queen", {"kind": "murphy", "spec": {"key": "vq", "name": "Vertical queen", "h": 88, "d": 16, "p": 86}, "scale": 2.0})
+    hz = svg("murphy-h-full", {"kind": "murphy", "spec": {"key": "hf", "name": "Horizontal full", "h": 63, "d": 18, "p": 59}, "scale": 2.0})
+    faq = [
+        ("How much space do you need for a queen murphy bed?", "A vertical queen opens about 85 to 87 inches from the wall and needs a wall about 64 to 68 inches wide. Add 24 inches to walk past the foot, so plan on a room at least 9 ft 3 in deep."),
+        ("What is the difference between a vertical and a horizontal murphy bed?", "A vertical bed folds up by its head, so it is tall and narrow and opens far into the room. A horizontal bed folds up by its side, so it is wide and low. A horizontal queen opens about 65 to 68 inches from the wall, roughly 20 inches less than a vertical queen."),
+        ("Will a murphy bed fit under an 8 ft ceiling?", "Usually yes. Vertical cabinets are about 82 to 92 inches tall, and an 8 ft ceiling is 96 inches. Horizontal models are 45 to 70 inches tall and suit low ceilings, windows or sloped walls."),
+        ("Can I use a regular mattress in a murphy bed?", "Most murphy beds take a standard-size mattress, but each model sets a maximum thickness so the bed still folds shut. Check that limit before you buy."),
+    ]
+    faq_h, schema = faq_html("murphy", faq)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>Murphy bed dimensions</h1>
+  <p class="lead">How big a murphy bed is closed, how far it reaches into the room when open, and how deep the room has to be.</p>
+  <div class="answer"><b>Short answer.</b> A vertical queen murphy bed is about 87–89 in tall and 64–68 in wide closed, and opens 85–87 in from the wall. A horizontal queen is 68–70 in tall, 85–90 in wide and opens 65–68 in.</div>
+  <h2 style="margin:36px 0 12px">Vertical murphy beds</h2>
+  {table("vertical")}
+  <h2 style="margin:36px 0 12px">Horizontal murphy beds</h2>
+  {table("horizontal")}
+  <p class="fine">Ranges from Amerisleep's guide. "Open, from the wall" already includes the cabinet depth. The last column is our addition: the open length plus 24 in to walk past the bed.</p>
+  <h2 style="margin:40px 0 8px">Open and closed, drawn to scale</h2>
+  <div class="hb-grid"><figure class="hb-card">{v}<figcaption><b>Vertical queen</b>, side view</figcaption></figure><figure class="hb-card">{hz}<figcaption><b>Horizontal full</b>, side view</figcaption></figure></div>
+  <p>Try the open bed in your floor plan with the <a href="/room-planner/">room planner</a>.</p>
+</section>
+{ad("murphy-1")}
+<section class="wrap section" style="padding-top:0">{faq_h}<div class="prose"><h2>Sources</h2><ul>{src_list(MURPHY_SOURCES)}</ul></div></section>'''
+    return Page("/murphy-bed-dimensions/", "Murphy Bed Dimensions: Queen, Full and Twin, Open and Closed | bedsizer",
+                "Murphy bed dimensions: vertical queen 87-89 in tall, 64-68 in wide, opens 85-87 in from the wall; horizontal and twin, full and king sizes too, drawn to scale.",
+                body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Murphy bed dimensions", "/murphy-bed-dimensions/")])
+
+
+BUNKS = [("twin-twin", "Twin", 38, "Twin", 38), ("twin-full", "Twin", 38, "Full", 54), ("full-full", "Full", 54, "Full", 54)]
+BUNK_SOURCES = [("CPSC: bunk beds business guidance (16 CFR 1513)", "https://www.cpsc.gov/Business--Manufacturing/Business-Education/Business-Guidance/Bunk-Beds"),
+                ("Amerisleep: bunk bed mattress sizes", "https://amerisleep.com/blog/bunk-bed-mattress-sizes/")]
+
+
+def bunk_page():
+    cards = ""
+    for key, un, uw, ln, lw in BUNKS:
+        spec = {"key": key, "upper": {"name": un, "w": uw}, "lower": {"name": ln, "w": lw}, "ceil": 96, "lowDeck": 10, "upDeck": 52, "mt": 6, "lmt": 8, "guard": 6}
+        cards += f'<figure class="hb-card">{svg("bunk-" + key, {"kind": "bunk", "spec": spec, "scale": 2.0})}<figcaption><b>{un} over {ln.lower()}</b></figcaption></figure>'
+    faq = [
+        ("What size mattress goes on a bunk bed?", "Most bunk beds take a standard twin (38 × 75 in). Twin-over-full bunks take a twin on top and a full (54 × 75 in) below; dorm-style bunks take twin XL (38 × 80 in). Use the size and the maximum thickness on the bed's label."),
+        ("How thick can a top bunk mattress be?", "Only as thick as the maker allows. US rules require the guardrail to rise at least 5 inches above the top of the mattress, so a thicker mattress than the label says makes the rail too low."),
+        ("How much ceiling height do you need for a bunk bed?", "Subtract the height of the top mattress surface from the ceiling. In our example frame (top deck 52 in, 6 in mattress) an 8 ft ceiling leaves 38 inches, enough to sit up. A 7 ft ceiling would leave 26 inches."),
+        ("At what age can a child sleep on the top bunk?", "Safety guides advise keeping children under 6 off the upper bunk, and allowing only one person up there at a time."),
+    ]
+    faq_h, schema = faq_html("bunk", faq)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>Bunk bed sizes</h1>
+  <p class="lead">Which mattresses go on twin-over-twin, twin-over-full and full-over-full bunks, and how much room is left above each bed.</p>
+  <div class="answer"><b>Short answer.</b> A standard bunk bed takes two twin mattresses (38 × 75 in). Twin-over-full takes a twin on top and a full (54 × 75 in) below. US rules require the top guardrails to rise at least 5 in above the mattress, so stay within the bed's listed mattress thickness.</div>
+  <div class="table-wrap"><table><thead><tr><th>Bunk type</th><th>Top mattress</th><th>Bottom mattress</th></tr></thead><tbody>
+    <tr><td><b>Twin over twin</b></td><td class="m">38 × 75 in</td><td class="m">38 × 75 in</td></tr>
+    <tr><td><b>Twin XL over twin XL</b></td><td class="m">38 × 80 in</td><td class="m">38 × 80 in</td></tr>
+    <tr><td><b>Twin over full</b></td><td class="m">38 × 75 in</td><td class="m">54 × 75 in</td></tr>
+    <tr><td><b>Full over full</b></td><td class="m">54 × 75 in</td><td class="m">54 × 75 in</td></tr>
+    <tr><td><b>Twin over queen</b></td><td class="m">38 × 75 in</td><td class="m">60 × 80 in</td></tr>
+  </tbody></table></div>
+  <h2 style="margin:40px 0 8px">How much room is left, drawn to scale</h2>
+  <p>End view under an 8 ft (96 in) ceiling. Example frame: bottom deck 10 in, top deck 52 in, an 8 in mattress below and a 6 in mattress on top. Check your bed's own heights.</p>
+  <div class="hb-grid">{cards}</div>
+  <div class="prose"><h2>Safety rules that affect size</h2><ul>
+    <li>The top bunk needs a guardrail on each side, and the tops of the rails must be at least 5 in above the mattress (CPSC, 16 CFR 1513).</li>
+    <li>Bunks must be labeled with the right mattress size and thickness: use that label, not the frame's nominal size.</li>
+    <li>A gap between mattress and frame is an entrapment risk. The mattress should fit snugly.</li></ul>
+  <p>For the floor space it takes, a bunk uses the footprint of its bottom bed plus the frame: see <a href="/bed-frame-sizes/twin/">twin bed frame dimensions</a> and <a href="/bed-frame-sizes/full/">full</a>.</p></div>
+</section>
+{ad("bunk-1")}
+<section class="wrap section" style="padding-top:0">{faq_h}<div class="prose"><h2>Sources</h2><ul>{src_list(BUNK_SOURCES)}</ul></div></section>'''
+    return Page("/bunk-bed-sizes/", "Bunk Bed Sizes: Twin Over Twin, Twin Over Full, Full Over Full | bedsizer",
+                "Bunk bed mattress sizes for twin over twin, twin over full and full over full, the 5 inch guardrail rule and how much ceiling room is left, drawn to scale.",
+                body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Bunk bed sizes", "/bunk-bed-sizes/")])
+
+
+HEIGHT_SOURCES = [("Casper: bed height", "https://casper.com/blog/bed-height/")]
+
+
+def height_page():
+    ex = [("low", "Low platform", 7, 10), ("standard", "Standard", 14, 11), ("tall", "Tall frame", 18, 14)]
+    cards = "".join(f'<figure class="hb-card">{svg("bedside-" + k, {"kind": "bedside", "spec": {"key": k, "f": f, "t": t}, "scale": 2.4})}<figcaption><b>{n}</b>: {f} in frame + {t} in mattress = {f + t} in</figcaption></figure>'
+                    for k, n, f, t in ex)
+    faq = [
+        ("What is the standard bed height?", "About 25 inches from the floor to the top of the mattress, according to Casper: for example a 14 inch frame with an 11 inch mattress."),
+        ("How do I know if my bed is the right height?", "Sit on the edge with your feet flat on the floor. Your knees should be at about a right angle. If they rise above your hips the bed is low; if your feet don't reach the floor, it is too high."),
+        ("How thick is a standard mattress?", "Most mattresses are 8 to 14 inches thick. Thicker mattresses need deep-pocket sheets: see the sheet size chart."),
+        ("How do I raise or lower a bed?", "Change the frame or the mattress. Casper's example: a 14 to 15 inch frame needs an 11 inch mattress to reach about 25 inches. A lower platform frame or a thinner mattress brings the bed down; bed risers or a thicker mattress bring it up."),
+    ]
+    faq_h, schema = faq_html("height", faq)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>Bed height and mattress thickness</h1>
+  <p class="lead">How high a bed usually is, how the frame and the mattress add up, and how to tell if yours suits you.</p>
+  <div class="answer"><b>Short answer.</b> A standard bed is about 25 in from the floor to the top of the mattress. Mattresses are usually 8 to 14 in thick, so the frame makes up the rest: about 14 in for a standard bed.</div>
+  <h2 style="margin:36px 0 8px">Three common heights, drawn to scale</h2>
+  <div class="hb-grid">{cards}</div>
+  <p class="fine">Example combinations. The 25 in standard and the 8–14 in mattress range are from Casper; the other heights are typical frame and mattress pairs.</p>
+  <div class="prose"><h2>The knee test</h2><p>Sit on the edge of the mattress with your feet flat on the floor. Knees at about 90° means the height suits you. Taller people usually prefer a higher bed; a bed around 30 in or more can be hard to get into if you are shorter than average.</p>
+  <p>A thicker mattress also needs deeper fitted sheets: check the pocket depth in the <a href="/sheet-sizes/">sheet size chart</a>.</p></div>
+</section>
+{ad("height-1")}
+<section class="wrap section" style="padding-top:0">{faq_h}<div class="prose"><h2>Sources</h2><ul>{src_list(HEIGHT_SOURCES)}</ul></div></section>'''
+    return Page("/bed-height/", "Bed Height and Mattress Thickness: What Is Standard? | bedsizer",
+                "Standard bed height is about 25 in from floor to mattress top. See how frame and mattress thickness (8-14 in) add up, drawn to scale, plus the knee test.",
+                body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Bed height", "/bed-height/")])
+
+
 BRAND_SIZES = ["twin", "twin-xl", "full", "queen", "king", "california-king"]
 
 
@@ -1143,7 +1325,7 @@ def layout(p):
 <main>{p.body}</main>
 <footer class="site-foot"><div class="wrap">
 <span><b>bedsizer</b> · Mattress sizes drawn to scale. Measurements follow US industry standards.</span>
-<nav aria-label="Footer"><a href="/mattress-size-by-dimensions/">Size by dimensions</a><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/pillow-sizes/">Pillow sizes</a><a href="/headboard-sizes/">Headboard sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
+<nav aria-label="Footer"><a href="/mattress-size-by-dimensions/">Size by dimensions</a><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/pillow-sizes/">Pillow sizes</a><a href="/headboard-sizes/">Headboard sizes</a><a href="/bunk-bed-sizes/">Bunk beds</a><a href="/rv-mattress-sizes/">RV mattresses</a><a href="/murphy-bed-dimensions/">Murphy beds</a><a href="/bed-height/">Bed height</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
 </div></footer>
 <script type="application/json" id="bed-data">{drawing_js_beds()}</script>
 <script src="/draw.js?v={ASSET_V['draw.js']}" defer></script><script src="/app.js?v={ASSET_V['app.js']}" defer></script>
@@ -1164,7 +1346,7 @@ def all_pages():
     pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
     pages += [compare_page(*t) for t in TRIOS]
     pages += [room_page(w, l) for w, l in ROOMS]
-    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page(), planner_page(), dims_page(), pillows_page(), headboards_page()]
+    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page(), planner_page(), dims_page(), pillows_page(), headboards_page(), rv_page(), murphy_page(), bunk_page(), height_page()]
     pages += info_pages()
     return pages
 
