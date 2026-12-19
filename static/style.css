@@ -93,7 +93,7 @@ h3{font-size:22px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:2px;background:var(--line);border-radius:12px;overflow:hidden}
 .card{display:flex;flex-direction:column;gap:12px;padding:24px;background:var(--bg);text-decoration:none;color:var(--ink)}
 .card:hover{background:var(--panel)}
-.card svg{width:120px;height:auto}
+.card svg{width:150px;height:auto;overflow:visible}
 .card .t{font:22px var(--serif)}
 .card .d{color:var(--ink2)}
 .card .go{color:var(--accent);font-weight:600;font-size:15px}

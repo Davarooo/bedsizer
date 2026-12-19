@@ -139,14 +139,32 @@
     return out.join('');
   }
 
-  /* Two mattresses at the same scale, headboards aligned. */
+  /* Two mattresses at the same scale, headboards aligned: the first dressed (pillows, duvet), the second as a dashed
+     outline, with the difference in width and length written beside the drawing. */
   function pair(a, b, size) {
-    var S = (size || 80) / 112;
-    var w = 112 * S, h = 112 * S;
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + r(w) + ' ' + r(h) + '" role="img" aria-label="' +
-      esc(a.name + ' (' + a.w + ' by ' + a.l + ' in) and ' + b.name + ' (' + b.w + ' by ' + b.l + ' in) at the same scale') + '">' +
-      '<rect x="' + r((w - a.w * S) / 2) + '" y="2" width="' + r(a.w * S) + '" height="' + r(a.l * S) + '" rx="2" fill="#FFFFFF" stroke="' + C.edge + '" stroke-width="1"/>' +
-      '<rect x="' + r((w - b.w * S) / 2) + '" y="2" width="' + r(b.w * S) + '" height="' + r(b.l * S) + '" rx="2" fill="none" stroke="' + C.ghost + '" stroke-width="1.2" stroke-dasharray="3 2"/></svg>';
+    var box = 112, pad = 16, S = (box - pad) / Math.max(a.w, a.l, b.w, b.l, 84);
+    var w = box + 26, h = box + 10, cx = box / 2, top = 6;
+    var ax = cx - a.w * S / 2, bx = cx - b.w * S / 2, aw = a.w * S, al = a.l * S, bw = b.w * S, bl = b.l * S;
+    var two = a.w >= 50, g = 3, pw = two ? (aw - 3 * g) / 2 : aw - 2 * g, ph = Math.min(10, al * 0.14), fy = top + ph + 7;
+    var o = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + r(w) + ' ' + r(h) + '" role="img" aria-label="' +
+      esc(a.name + ' (' + a.w + ' by ' + a.l + ' in) and ' + b.name + ' (' + b.w + ' by ' + b.l + ' in) at the same scale') + '">'];
+    o.push('<rect x="' + r(Math.min(ax, bx) - 2) + '" y="' + (top - 4) + '" width="' + r(Math.max(aw, bw) + 4) + '" height="3.5" rx="1" fill="' + C.head + '"/>');
+    o.push('<rect x="' + r(ax + 1.5) + '" y="' + (top + 2) + '" width="' + r(aw) + '" height="' + r(al) + '" rx="2.5" fill="#2A2622" opacity="0.07"/>');
+    o.push('<rect x="' + r(ax) + '" y="' + top + '" width="' + r(aw) + '" height="' + r(al) + '" rx="2.5" fill="' + C.sheet + '" stroke="' + C.edge + '" stroke-width="0.8"/>');
+    o.push('<rect x="' + r(ax) + '" y="' + r(fy) + '" width="' + r(aw) + '" height="' + r(top + al - fy) + '" rx="2.5" fill="' + C.duvet + '"/>');
+    o.push('<rect x="' + r(ax) + '" y="' + r(fy) + '" width="' + r(aw) + '" height="4" fill="' + C.fold + '"/>');
+    o.push('<rect x="' + r(ax + g) + '" y="' + (top + 3) + '" width="' + r(pw) + '" height="' + r(ph) + '" rx="3" fill="#FFFFFF" stroke="' + C.edge + '" stroke-width="0.6"/>');
+    if (two) o.push('<rect x="' + r(ax + 2 * g + pw) + '" y="' + (top + 3) + '" width="' + r(pw) + '" height="' + r(ph) + '" rx="3" fill="#FFFFFF" stroke="' + C.edge + '" stroke-width="0.6"/>');
+    o.push('<rect x="' + r(bx) + '" y="' + top + '" width="' + r(bw) + '" height="' + r(bl) + '" rx="2.5" fill="none" stroke="' + C.ghost + '" stroke-width="1.3" stroke-dasharray="3.5 2.2"/>');
+    var dw = b.w - a.w, dl = b.l - a.l, sgn = function (n) { return (n > 0 ? '+' : '−') + Math.abs(Math.round(n * 10) / 10) + '″'; };
+    var by = top + Math.max(al, bl) + 12;
+    if (dw) o.push('<text x="' + r(cx) + '" y="' + r(by) + '" text-anchor="middle" font-family="DM Mono, monospace" font-size="10.5" font-weight="500" fill="' + C.ghost + '">' + sgn(dw) + ' wide</text>');
+    if (dl) {
+      var lx = cx + Math.max(aw, bw) / 2 + 6, ly = top + Math.max(al, bl) / 2;
+      o.push('<text x="' + r(lx) + '" y="' + r(ly) + '" font-family="DM Mono, monospace" font-size="10.5" font-weight="500" fill="' + C.ghost + '" transform="rotate(90 ' + r(lx) + ' ' + r(ly) + ')" text-anchor="middle">' + sgn(dl) + ' long</text>');
+    }
+    o.push('</svg>');
+    return o.join('');
   }
 
   /* One mattress, scaled so every size shares the same inches-per-pixel: headboard, pillows and a folded duvet
