@@ -6,6 +6,7 @@ Every drawing is produced by static/draw.js (run through Node) so the HTML that
 search engines and no-JS visitors see is the same picture the live tool draws.
 """
 import html
+import base64
 import json
 import shutil
 import subprocess
@@ -20,9 +21,11 @@ DIST = ROOT / "dist"
 SITE = "https://bedsizer.com"
 NAME = "bedsizer"
 ADS_ENABLED = False          # turn on after AdSense approval; slots keep their size either way
-ADSENSE_CLIENT = ""          # ca-pub-XXXXXXXXXXXXXXXX
+ADSENSE_CLIENT = "ca-pub-1997024368338369"  # same publisher as the calendar sites; the head tag lets AdSense verify the site
+ADS_TXT = "google.com, pub-1997024368338369, DIRECT, f08c47fec0942fa0\n"
 CONTACT_EMAIL = "calendars261@gmail.com"
 YEAR = 2026
+REVIEWED = "December 19, 2026"  # date How we measure was last checked against the sources
 CF_BEACON = "9e7a45b17c0d4aa59f3e25e243a7d741"  # Cloudflare Web Analytics (public token)
 
 DATA = json.loads((ROOT / "data" / "beds.json").read_text(encoding="utf-8"))
@@ -189,7 +192,7 @@ def ad(slot):
             '<script>(adsbygoogle=window.adsbygoogle||[]).push({});</script></div>')
 
 
-def lineup(beds, scale=1.15):
+def lineup(beds, scale=1.6):
     items = []
     for b in beds:
         items.append(f'<a href="/bed-sizes/{b["id"]}/">'
@@ -242,7 +245,7 @@ def home():
 <section class="section-alt"><div class="wrap section">
   <h2>Every size, side by side</h2>
   <p class="sub">Same scale, headboards lined up. Open any size for its full measurements.</p>
-  {lineup(STANDARD)}
+  {lineup(STANDARD, 2.0)}
 </div></section>
 <section class="wrap section">
   <h2>The comparisons people search for</h2>
@@ -271,7 +274,7 @@ def sizes_hub():
         parts.append(f'<h2 style="margin:40px 0 16px">{title}</h2>' + size_table(beds))
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>Bed sizes</h1>
-  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>.</p>
+  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a> and <a href="/pillow-sizes/">pillow sizes</a>; for the headboard, <a href="/headboard-sizes/">headboard sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>. Have only the numbers from a label? <a href="/mattress-size-by-dimensions/">Look up the size by its dimensions</a>.</p>
   {"".join(parts)}
   <h2 style="margin:48px 0 18px">To scale</h2>
   {lineup([b for b in BEDS if b["group"] != "kids"], 0.9)}
@@ -285,7 +288,8 @@ def size_page(b):
     room = min_room(b)
     rw, rl = room if room else (16, 16)
     pairs = [p for p in DATA["comparisons"] if b["id"] in p]
-    note = f'<p class="fine">{e(b["note"])}</p>' if b.get("note") else ""
+    note = (f'<p class="fine">{e(b["note"])}</p>'.replace("sizes by brand table", '<a href="/mattress-sizes-by-brand/">sizes by brand table</a>')
+            if b.get("note") else "")
     ed = EDITORIAL.get("bed:" + b["id"])
     answer = ""
     if ed:
@@ -318,6 +322,7 @@ def size_page(b):
   <div class="prose">
     <h2>Who it's for</h2>
     <p>{e(b["best"])}.</p>
+    {frame_line(b)}
     <p class="fine">Measurement source: {src_html}.</p>
   </div>
   {('<h2 style="margin:40px 0 18px">Compare it</h2><div class="grid">' + "".join(pair_card(x, y) for x, y in pairs) + "</div>") if pairs else ""}
@@ -327,6 +332,63 @@ def size_page(b):
     desc = (f"{An(b['name'])} mattress measures {fmt(b['w'])} x {fmt(b['l'])} inches ({round(b['w'] * 2.54)} x {round(b['l'] * 2.54)} cm). "
             f"See it to scale in your bedroom and check the room size you need.")
     return Page(f"/bed-sizes/{b['id']}/", title, desc, body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), (b["name"], f"/bed-sizes/{b['id']}/")])
+
+
+def frame_line(b):
+    if b["id"] not in FRAME_SIZES:
+        return ""
+    nl = {"california-king": "California king", "twin-xl": "twin XL"}.get(b["id"], b["name"].lower())
+    return (f'<p>The frame takes more floor than the mattress: about {fmt(b["w"] + 2)} × {fmt(b["l"] + 2)} in on a slim frame and '
+            f'{fmt(b["w"] + 4)} × {fmt(b["l"] + 8)} in with a headboard and footboard. See every option in <a href="/bed-frame-sizes/{b["id"]}/">{e(nl)} bed frame dimensions</a>, '
+            f'the sheets that fit it in the <a href="/sheet-sizes/">sheet size chart</a>, and its <a href="/pillow-sizes/">pillows</a> and <a href="/headboard-sizes/">headboard</a>.</p>')
+
+
+def dims_page():
+    """Reverse lookup: people search the numbers on a label ("76x80 mattress size", "what size bed is 38 x 75")."""
+    beds = [b for b in BEDS]
+    rows = "".join(
+        f'<tr><td class="m">{fmt(b["w"])} × {fmt(b["l"])} in</td><td class="m hide-sm">{round(b["w"] * 2.54)} × {round(b["l"] * 2.54)} cm</td>'
+        f'<td><a href="/bed-sizes/{b["id"]}/">{e(b["name"])}</a>{(" (" + e(b["aka"]) + ")") if b.get("aka") else ""}</td></tr>'
+        for b in sorted(beds, key=lambda x: (x["w"] * x["l"])))
+    data = json.dumps([{"id": b["id"], "n": b["name"], "w": b["w"], "l": b["l"]} for b in beds], separators=(",", ":"))
+    faq = [
+        ("What size bed is 76 x 80?", "A 76 × 80 inch mattress is a standard king (also called an Eastern king). A split king is the same size, made of two twin XL halves."),
+        ("What size is a 60 x 80 mattress?", "60 × 80 inches is a queen, the most popular size in the US."),
+        ("What size bed is 38 x 75?", "38 × 75 inches is a twin. A 38 × 80 inch mattress is a twin XL, the same width but 5 inches longer."),
+        ("What size is 54 x 75?", "54 × 75 inches is a full, also called a double. Some brands list it at 53 × 75."),
+        ("What size is 72 x 84?", "72 × 84 inches is a California king: 4 inches narrower and 4 inches longer than a standard king."),
+        ("Is the first number the width or the length?", "Mattress sizes are written width × length, so 60 × 80 means 60 inches wide and 80 inches long. If a listing shows the bigger number first, flip it."),
+    ]
+    faq_h, schema = faq_html("dims", faq)
+    body = f'''<section class="wrap" style="padding-top:24px">
+  <h1>What size bed is it? Look up any mattress by its dimensions</h1>
+  <p class="lead">Type the numbers from a label, a listing or your tape measure, in inches or centimeters, and see which standard size it is.</p>
+  <div class="answer"><b>Short answer.</b> 38 × 75 in is a twin, 38 × 80 a twin XL, 54 × 75 a full, 60 × 80 a queen, 76 × 80 a king and 72 × 84 a California king.</div>
+  <div class="finder dims-finder">
+    <div class="finder-in"><label><span class="label">Width</span><input class="finder-input" data-dw inputmode="decimal" value="76" aria-label="Width"></label>
+      <span class="finder-x" aria-hidden="true">×</span>
+      <label><span class="label">Length</span><input class="finder-input" data-dl inputmode="decimal" value="80" aria-label="Length"></label>
+      <label class="ghost-pick finder-frame"><span>Units</span><span class="select"><select data-du><option value="in">inches</option><option value="cm">cm</option></select></span></label></div>
+    <p class="finder-best" data-dout>76 × 80 in is a <b>King</b>. <a href="/bed-sizes/king/">See it in a room →</a></p>
+    <p class="fine">Matches within about an inch (2–3 cm), since real mattresses vary that much. The order doesn't matter: 80 × 76 works too.</p>
+  </div>
+  <h2 style="margin:40px 0 16px">Every size by its dimensions</h2>
+  <div class="table-wrap"><table><thead><tr><th>Width × length</th><th class="hide-sm">In cm</th><th>Size</th></tr></thead><tbody>{rows}</tbody></table></div>
+  {faq_h}
+</section>
+<script>(function(){{var B={data};var f=document.querySelector('.dims-finder');if(!f)return;
+var W=f.querySelector('[data-dw]'),L=f.querySelector('[data-dl]'),U=f.querySelector('[data-du]'),O=f.querySelector('[data-dout]');
+function num(v){{v=parseFloat(String(v).replace(',','.'));return isNaN(v)?null:v;}}
+function go(){{var a=num(W.value),b=num(L.value);if(a===null||b===null){{O.textContent='Type both numbers.';return;}}
+var k=U.value==='cm'?1/2.54:1,w=Math.min(a,b)*k,l=Math.max(a,b)*k,best=null,d=1e9;
+B.forEach(function(x){{var e=Math.abs(x.w-w)+Math.abs(x.l-l);if(e<d){{d=e;best=x;}}}});
+var t=Math.round(a*10)/10+' × '+Math.round(b*10)/10+' '+U.value;
+if(best&&d<=2.2){{O.innerHTML=t+' is a <b>'+best.n+'</b>'+(d>0.6?' (standard: '+best.w+' × '+best.l+' in)':'')+'. <a href="/bed-sizes/'+best.id+'/">See it in a room →</a>';}}
+else if(best){{O.innerHTML=t+' is not a standard US size. The closest is a <a href="/bed-sizes/'+best.id+'/">'+best.n+'</a>, '+best.w+' × '+best.l+' in.';}}}}
+[W,L,U].forEach(function(el){{el.addEventListener('input',go);el.addEventListener('change',go);}});}})();</script>'''
+    return Page("/mattress-size-by-dimensions/", "What Size Bed Is It? Mattress Size by Dimensions (in and cm) | bedsizer",
+                "Look up a mattress by its numbers: 76 x 80 is a king, 60 x 80 a queen, 54 x 75 a full, 38 x 75 a twin. Type inches or centimeters.",
+                body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Size by dimensions", "/mattress-size-by-dimensions/")])
 
 
 def compare_hub():
@@ -472,6 +534,95 @@ def best_bed(w, l):
     return max(ok, key=lambda b: (b["w"] * b["l"], b["w"])) if ok else None
 
 
+LAYOUT_SETS = [("nightstands", "dresser", "desk"), ("nightstands", "dresser"), ("nightstands",)]
+LAYOUT_NAMES = {("nightstands", "dresser", "desk"): "two nightstands, a 60 in dresser and a 48 in desk",
+                ("nightstands", "dresser"): "two nightstands and a 60 in dresser",
+                ("nightstands",): "two nightstands"}
+
+
+def room_layouts():
+    """Every standard bed with each furniture set, placed by the same planner code the browser uses.
+    The door is tried on each wall (corner and middle) and the best result kept, since a door can be moved in the planner."""
+    beds = [b["id"] for b in sorted((x for x in BEDS if x["group"] == "standard"), key=lambda x: -(x["w"] * x["l"]))]
+    jobs = [{"key": f"{w}x{l}", "W": w * 12, "L": l * 12, "beds": beds, "sets": [list(x) for x in LAYOUT_SETS]} for w, l in ROOMS]
+    js = """const P=require(process.argv[1]);const jobs=JSON.parse(require('fs').readFileSync(0,'utf8'));const out={};
+const R={good:0,tight:1,no:2};
+for(const j of jobs){out[j.key]=[];for(const set of j.sets)for(const bed of j.beds){let best=null;
+for(const wall of ['left','right','bottom'])for(const at of [1,0.5]){const s={W:j.W,L:j.L,bed:bed,frame:'2x2',door:{wall:wall,at:at,w:32},items:[]};
+set.forEach(k=>P.add(s,k));const v=P.verdict(s,'in');if(!best||R[v.level]<R[best.v.level])best={set:set,s:s,v:v};}
+out[j.key].push(best);}}
+process.stdout.write(JSON.stringify(out));"""
+    res = subprocess.run(["node", "-e", js, str(ROOT / "static" / "planner.js")], input=json.dumps(jobs),
+                         capture_output=True, text=True, check=True)
+    return json.loads(res.stdout)
+
+
+_LAYOUTS = None
+
+
+def bed_lower(b):
+    return {"california-king": "California king", "twin-xl": "twin XL"}.get(b["id"], b["name"].lower())
+
+
+def _tries(w, l):
+    global _LAYOUTS
+    if _LAYOUTS is None:
+        _LAYOUTS = room_layouts()
+    return _LAYOUTS[f"{w}x{l}"]
+
+
+def pick_layout(w, l, sets=(("nightstands", "dresser"), ("nightstands",))):
+    """Biggest bed that still leaves every walkway comfortable with the first furniture set that works; else the first tight one."""
+    tries = _tries(w, l)
+    for level in ("good", "tight"):
+        for want in sets:
+            for t in tries:  # beds biggest first
+                if tuple(t["set"]) == want and t["v"]["level"] == level:
+                    return t
+    return None
+
+
+def layout_section(w, l, a):
+    pick = pick_layout(w, l)
+    if not pick:
+        return ""
+    bed = BY_ID[pick["s"]["bed"]]
+    names = LAYOUT_NAMES[tuple(pick["set"])]
+    link = "/room-planner/?plan=" + base64.b64encode(json.dumps(pick["s"], separators=(",", ":"), ensure_ascii=False).encode()).decode()
+    gaps = "".join(f'<li data-level="{g["level"]}"><span>{e(g["label"][0].upper() + g["label"][1:])}{(" (" + g["bedSide"] + ")") if g.get("bedSide") and g["bedSide"] != "foot" else ""}</span>'
+                   f'<b>{inches(g["gap"])}</b></li>' for g in pick["v"]["gaps"])
+    good = pick["v"]["level"] == "good"
+    text = (f"The biggest bed that leaves room for {names} in {a} {w}×{l} room is {an(bed_lower(bed))} on a slim frame. "
+            + ("Placed by the same planner you can use yourself, every walkway stays at 24 in or more." if good
+               else f"Placed by the same planner you can use yourself, it fits with {pick['v']['head'].split(', ', 1)[-1]}: {pick['v']['line']}"))
+    big = best_bed(w, l)
+    if big and big["id"] != bed["id"]:
+        text += (f" {An(bed_lower(big))} also fits this room on its own, but with {'the dresser' if len(pick['set']) > 1 else 'two nightstands'} "
+                 f"some walkway drops under 24 in wherever the door is.")
+    desk = pick_layout(w, l, sets=(LAYOUT_SETS[0],))
+    if desk and desk["v"]["level"] == "good":
+        db = BY_ID[desk["s"]["bed"]]
+        text += (" A 48 in desk fits as well." if db["id"] == bed["id"] else
+                 f" Want a 48 in desk too? In the automatic layout, {an(bed_lower(db))} is the biggest bed that keeps every walkway comfortable; arranging the pieces by hand may fit more.")
+    else:
+        text += " In the automatic layout, a desk as well blocks a walkway."
+    return f'''<section class="wrap section" style="padding-top:0">
+  <h2 style="margin-bottom:12px">Furnishing {a} {w}×{l} bedroom</h2>
+  <div class="prose"><p>{e(text)}</p></div>
+  <ul class="pv-list layout-gaps">{gaps}</ul>
+  <p><a href="{e(link)}">Open this layout in the room planner</a> to move the pieces, change the door or add a wardrobe.</p>
+</section>'''
+
+
+def room_neighbors(w, l):
+    i = [tuple(r) for r in ROOMS].index((w, l))
+    near = [r for r in (ROOMS[i - 1] if i > 0 else None, ROOMS[i + 1] if i + 1 < len(ROOMS) else None) if r]
+    if not near:
+        return ""
+    links = " or ".join(f'<a href="/rooms/{x}x{y}-bedroom/">{x} × {y} ft</a>' for x, y in near)
+    return f'<p class="fine">Room a little different? See {links}, or type any size in the <a href="/rooms/">room calculator</a>.</p>'
+
+
 def room_page(w, l):
     a = "an" if str(w).startswith(("8", "11", "18")) else "a"
     best = best_bed(w, l)
@@ -494,7 +645,9 @@ def room_page(w, l):
   <h2 style="margin-bottom:16px">Every mattress in {a} {w}×{l} room</h2>
   <div class="table-wrap"><table><thead><tr><th>Size</th><th class="hide-sm">Mattress</th><th>Each side</th><th>At the foot</th><th>Verdict</th></tr></thead><tbody>{rows}</tbody></table></div>
   <p class="fine">Headboard on the {w} ft wall. Comfortable means 24 in beside the bed and 30 in at the foot.</p>
-</section>'''
+  {room_neighbors(w, l)}
+</section>
+{layout_section(w, l, a)}'''
     return Page(f"/rooms/{w}x{l}-bedroom/", f"What Size Bed Fits {a} {w}x{l} Room? | bedsizer",
                 f"{lead} See every mattress size drawn inside {a} {w} by {l} foot bedroom.",
                 body, crumbs=[("Room sizes", "/rooms/"), (f"{w}×{l} room", f"/rooms/{w}x{l}-bedroom/")])
@@ -632,7 +785,7 @@ def sheets_page():
   <p class="lead">Fitted sheet, flat sheet, comforter and duvet sizes for every standard mattress, plus the pocket depth your mattress needs.</p>
   <div class="answer"><b>Short answer.</b> A fitted sheet matches the mattress (a queen fitted sheet is about 60 × 80 in) and needs a pocket 1 to 3 inches deeper than the mattress. Flat sheets and comforters are bigger so they hang over the sides; a queen flat sheet runs about 90–100 × 100–110 in.</div>
   <div class="table-wrap"><table class="sheets"><thead><tr><th>Bed</th><th>Fitted sheet</th><th>Flat sheet</th><th>Comforter</th><th>Duvet sold as</th></tr></thead><tbody>{rows}</tbody></table></div>
-  <p class="fine">Width × length. Flat sheets and comforters vary by brand, so we show the usual range. Fitted sheets from Wayfair's chart; comforters from Sleep Foundation.</p>
+  <p class="fine">Width × length. Flat sheets and comforters vary by brand, so we show the usual range. Fitted sheets from Wayfair's chart; comforters from Sleep Foundation. Pillowcases follow the pillow: see <a href="/pillow-sizes/">pillow sizes</a>.</p>
 
   <h2 style="margin-top:48px">Which fitted sheet do I need?</h2>
   <div class="finder pocket" data-pocket>
@@ -652,6 +805,107 @@ def sheets_page():
     return Page("/sheet-sizes/", "Bed Sheet Sizes Chart: Fitted, Flat, Comforter and Duvet | bedsizer",
                 "Bed sheet sizes for twin, twin XL, full, queen, king and California king: fitted and flat sheets, comforters, duvets and the pocket depth you need.",
                 body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Bed sheet sizes", "/sheet-sizes/")])
+
+
+PILLOWS = [  # (id, name, depth, width in inches, what it is for); Sleep Foundation and Casper, checked December 2026
+    ("standard", "Standard", 20, 26, "One on a twin, two on a full, three across a king"),
+    ("super-standard", "Super standard", 20, 28, "A little wider than a standard; two fill most of a full or queen"),
+    ("queen", "Queen", 20, 30, "Two on a queen; the most common size sold with queen sets"),
+    ("king", "King", 20, 36, "Two on a king or California king"),
+    ("euro", "Euro", 26, 26, "Square, propped behind sleeping pillows or used for reading in bed"),
+    ("body", "Body", 20, 54, "One long pillow for side sleepers; best on a queen or bigger"),
+    ("travel", "Travel", 12, 16, "Small pillow for trips, kids and neck support"),
+]
+PILLOW_BEDS = [("twin", "standard", 1), ("full", "standard", 2), ("queen", "queen", 2), ("king", "king", 2), ("king", "standard", 3), ("california-king", "king", 2)]
+PILLOW_SOURCES = [("Sleep Foundation: pillow sizes", "https://www.sleepfoundation.org/pillows/pillow-sizes"),
+                  ("Casper: pillow sizes", "https://casper.com/blog/pillow-sizes")]
+
+
+def pillows_page():
+    P = {x[0]: x for x in PILLOWS}
+    rows = "".join(f'<tr><td><b>{e(n)}</b></td><td class="m">{d} × {w} in</td><td class="m hide-sm">{round(d * 2.54)} × {round(w * 2.54)} cm</td><td>{e(use)}</td></tr>'
+                   for _, n, d, w, use in PILLOWS)
+    cards = ""
+    for bid, pid, n in PILLOW_BEDS:
+        b, (_, pn, d, w, _u) = BY_ID[bid], P[pid]
+        spec = {"kind": "pillows", "bed": jsbed(b), "pillow": {"id": pid, "name": pn, "w": w, "d": d}, "n": n, "scale": 2.4}
+        cards += (f'<figure class="pillow-card">{svg("pil-" + bid + "-" + pid, spec)}<figcaption><b>{e(b["name"])}</b>: {n} × {e(pn.lower())} '
+                  f'<span class="m">({d} × {w} in)</span></figcaption></figure>')
+    faq = [
+        ("What size pillow is best for a queen bed?", "Two queen pillows (20 × 30 in) cover a 60 inch queen mattress almost edge to edge. Two standard pillows (20 × 26 in) also work and leave about 8 inches of mattress showing."),
+        ("How many pillows go on a king bed?", "Two king pillows (20 × 36 in) or three standard pillows (20 × 26 in). Either way they span about 72 to 78 inches, the full width of a 76 inch king."),
+        ("Do standard pillowcases fit queen pillows?", "Usually not well. A queen pillow is 4 inches longer than a standard one, so it needs a queen pillowcase (about 20 × 34 in) or a standard/queen case sold to fit both."),
+        ("What size is a euro pillow?", "A euro pillow is square, 26 × 26 inches. Most people use them behind their sleeping pillows for sitting up in bed."),
+        ("What size is a king pillow?", "A king pillow is 20 × 36 inches, 10 inches longer than a standard pillow. Two of them span a king or California king."),
+    ]
+    faq_h, schema = faq_html("pillows", faq)
+    src = "".join(f'<li><a href="{u}" rel="nofollow">{e(t)}</a></li>' for t, u in PILLOW_SOURCES)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>Pillow sizes</h1>
+  <p class="lead">Standard, queen, king, euro and body pillow dimensions, and how many of each fit across your mattress, drawn to scale.</p>
+  <div class="answer"><b>Short answer.</b> A standard pillow is 20 × 26 in, a queen 20 × 30 in and a king 20 × 36 in. Use one standard on a twin, two standards on a full, two queens on a queen and two kings (or three standards) on a king.</div>
+  <div class="table-wrap"><table><thead><tr><th>Pillow</th><th>Size</th><th class="hide-sm">In cm</th><th>Use it for</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">Width × length of the pillow itself. Fill and brand change it by an inch or so.</p>
+  <h2 style="margin:44px 0 8px">How many pillows fit your bed</h2>
+  <p>Each drawing shows the mattress from above with the pillows at their real size.</p>
+  <div class="pillow-grid">{cards}</div>
+</section>
+{ad("pillows-1")}
+<section class="wrap section" style="padding-top:0">
+  <div class="prose"><p>Pick the sheets next in the <a href="/sheet-sizes/">sheet size chart</a>, or the headboard in <a href="/headboard-sizes/">headboard sizes</a>.</p></div>
+  {faq_h}
+  <div class="prose"><h2>Sources</h2><ul>{src}</ul></div>
+</section>'''
+    return Page("/pillow-sizes/", "Pillow Sizes Chart: Standard, Queen, King and Euro (in and cm) | bedsizer",
+                "Pillow sizes: standard 20x26 in, queen 20x30, king 20x36, euro 26x26 and body 20x54, with how many fit a twin, full, queen and king, drawn to scale.",
+                body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Pillow sizes", "/pillow-sizes/")])
+
+
+HEADBOARDS = [  # bed, usual width (Casper), width range (Saatva), usual height above the mattress (Casper); checked December 2026
+    ("twin", 41, (40, 42), 14), ("twin-xl", 41, (40, 42), 14), ("full", 56, (56, 58), 28),
+    ("queen", 62, (62, 64), 28), ("king", 80, (78, 80), 58), ("california-king", 74, (74, 76), 58),
+]
+HEADBOARD_SOURCES = [("Casper: headboard sizes", "https://casper.com/blog/headboard-sizes/"),
+                     ("Saatva: headboard sizes", "https://blog.saatva.com/headboard-sizes/")]
+
+
+def headboards_page():
+    rows, cards = "", ""
+    for bid, w, (lo, hi), h in HEADBOARDS:
+        b = BY_ID[bid]
+        rows += (f'<tr><td><a href="/bed-sizes/{bid}/">{e(b["name"])}</a><small class="sub">{fmt(b["w"])} in mattress</small></td>'
+                 f'<td class="m">{w} in</td><td class="m">{lo}–{hi} in</td><td class="m">{h} in</td></tr>')
+        if bid != "twin-xl":
+            cards += (f'<figure class="hb-card">{svg("hb-" + bid, {"kind": "headboard", "bed": jsbed(b), "hb": {"w": w, "h": h}, "scale": 2.2})}'
+                      f'<figcaption><b>{e(b["name"])} headboard</b>: {w} in wide for a {fmt(b["w"])} in mattress</figcaption></figure>')
+    faq = [
+        ("How wide is a queen headboard?", "About 62 inches, so 1 inch past each side of a 60 inch queen mattress. Most queen headboards are 62 to 64 inches wide."),
+        ("How wide is a king headboard?", "About 78 to 80 inches for a 76 inch king. A California king headboard is narrower, 74 to 76 inches, because the mattress is 72 inches wide."),
+        ("Will a queen headboard fit a full bed?", "It will mount on most full frames, but at 62 to 64 inches it is 8 to 10 inches wider than a 54 inch full mattress, so it overhangs about 4 to 5 inches on each side. Many headboards are sold as full/queen for that reason."),
+        ("Can a king headboard go on a California king?", "Only loosely. A king headboard (78 to 80 inches) is 6 to 8 inches wider than a 72 inch California king mattress, and the bolt holes on the frame may not line up."),
+        ("How tall should a headboard be?", "There is no standard. Casper lists about 14 inches above the mattress for a twin, 28 for a full or queen and 58 for a king; low headboards are 10 to 12 inches and tall ones 65 to 70 inches."),
+    ]
+    faq_h, schema = faq_html("headboards", faq)
+    src = "".join(f'<li><a href="{u}" rel="nofollow">{e(t)}</a></li>' for t, u in HEADBOARD_SOURCES)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>Headboard sizes</h1>
+  <p class="lead">How wide a headboard is for each bed, how much past the mattress it runs, and how tall headboards usually stand.</p>
+  <div class="answer"><b>Short answer.</b> A headboard is 0 to 4 inches wider than its mattress: about 41 in for a twin, 56 in for a full, 62 in for a queen, 78–80 in for a king and 74–76 in for a California king.</div>
+  <div class="table-wrap"><table class="hb"><thead><tr><th>Bed</th><th>Usual width</th><th>Range sold</th><th>Height above mattress</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">Usual width and height from Casper; width range from Saatva. Height has no standard and changes a lot between models.</p>
+  <h2 style="margin:44px 0 8px">Each headboard, drawn to scale</h2>
+  <p>Front view: the bed on a 13 in frame with an 11 in mattress, against the wall.</p>
+  <div class="hb-grid">{cards}</div>
+</section>
+{ad("headboards-1")}
+<section class="wrap section" style="padding-top:0">
+  <div class="prose"><p>Measure the whole bed, headboard included, in <a href="/bed-frame-sizes/">bed frame sizes</a>, and dress it with the right <a href="/pillow-sizes/">pillows</a>.</p></div>
+  {faq_h}
+  <div class="prose"><h2>Sources</h2><ul>{src}</ul></div>
+</section>'''
+    return Page("/headboard-sizes/", "Headboard Sizes: Width and Height for Twin, Full, Queen and King | bedsizer",
+                "Headboard sizes by bed: twin 41 in, full 56 in, queen 62 in, king 78-80 in, California king 74-76 in, plus usual heights, drawn to scale.",
+                body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Headboard sizes", "/headboard-sizes/")])
 
 
 BRAND_SIZES = ["twin", "twin-xl", "full", "queen", "king", "california-king"]
@@ -718,7 +972,7 @@ PLANNER_FAQ = [
 
 def planner_static(W=144, L=144, bed="queen"):
     js = ("const P=require(process.argv[1]);const s=P.defaults(%d,%d,%s);"
-          "process.stdout.write(JSON.stringify({svg:P.draw(s,'in','pl'),v:P.verdict(s,'in')}))") % (W, L, json.dumps(bed))
+          "process.stdout.write(JSON.stringify({svg:P.draw(s,'in','pl'),v:P.verdict(s,'in'),s:s}))") % (W, L, json.dumps(bed))
     res = subprocess.run(["node", "-e", js, str(ROOT / "static" / "planner.js")], capture_output=True, text=True, check=True)
     return json.loads(res.stdout)
 
@@ -796,17 +1050,37 @@ def info_pages():
                if CONTACT_EMAIL else "<p>A contact address will be listed here shortly.</p>")
     return [
         prose_page("/how-we-measure/", "How We Measure | bedsizer", "How we measure",
-                   "<p>Every size on bedsizer is the mattress itself, width × length, in inches. Frames, headboards and footboards add more, usually 2 to 6 inches each way.</p>"
-                   "<p>We use the standard US sizes that mattress makers share. Individual brands can differ by about an inch, so check the listing before you buy.</p>"
-                   "<h2>How the room check works</h2><p>The drawing puts the headboard against the room's width wall, centered. "
-                   "We call it comfortable when there are at least 24 inches (61 cm) on each side of the bed and 30 inches (76 cm) at the foot: enough to walk past and make the bed. With less than 12 inches (30 cm) at the sides or 18 inches (46 cm) at the foot nobody can walk past, so we count it as not fitting. "
+                   f"<p>Last reviewed: {REVIEWED}.</p>"
+                   "<p>Every size on bedsizer is the mattress itself, width × length, in inches. Frames, headboards and footboards add more, usually 2 to 6 inches each way, so the tools let you add a frame allowance on top.</p>"
+                   "<h2>Where the numbers come from</h2>"
+                   "<p>There is no federal standard for adult mattress sizes in the US, only crib mattresses (16 CFR part 1241). The adult sizes are a trade convention, so we take each one from the published size charts listed below and keep it only when the major makers agree. "
+                   f"When they disagree, as with the full (52 to 54 inches wide depending on the brand), we use the most common figure and say so on the page. The <a href=\"/mattress-sizes-by-brand/\">sizes by brand</a> table shows what {len(BRANDS['brands'])} brands list, checked on {BRANDS['checked']}.</p>"
+                   "<p>Individual mattresses can still be off by about an inch, and several brands say so in their own guides. Check the listing before you buy.</p>"
+                   "<h2>How the room check works</h2><p>The drawing puts the headboard against the room's width wall, centered, and allows 4 inches for a headboard. "
+                   "We call it comfortable when there are at least 24 inches (61 cm) on each side of the bed and 30 inches (76 cm) at the foot: enough to walk past and make the bed. "
+                   "With less than 12 inches (30 cm) at the sides or 18 inches (46 cm) at the foot nobody can walk past, so we count it as not fitting. "
                    "Nightstands are drawn 20 inches wide and only when there's room for them.</p>"
-                   f"<h2>Sources</h2><ul>{src_items}</ul>",
-                   "Where bedsizer's mattress dimensions come from and how the room fit check works."),
+                   "<p>The 24 and 30 inch clearances are the walkway widths most bedroom layout guides use. They are a rule of thumb, not a building code, so a 20 inch side next to a wall you never use can be fine.</p>"
+                   "<h2>Drawings</h2><p>Every drawing uses one scale per picture, so a king is drawn exactly 16 inches wider than a queen. The same drawing code runs when the page is built and in your browser, and an automated check fails the build if a drawing is off scale.</p>"
+                   "<h2>Checks before anything goes live</h2><p>Each change runs through automated tests before it is published: known dimensions, the fit rule, that every size has a source, that the comparison sentences match the numbers, and that every internal link works.</p>"
+                   f"<h2>Sources</h2><ul>{src_items}</ul>"
+                   "<p>Found a wrong number? <a href=\"/contact/\">Tell us</a> and we'll fix it and note the date here.</p>",
+                   "Where bedsizer's mattress dimensions come from, how the room fit check works and how every number is tested before it goes live."),
         prose_page("/about/", "About | bedsizer", "About bedsizer",
-                   "<p>bedsizer is a free tool for one question: will this bed fit my room? Pick a mattress, enter your room size and see the result drawn to scale.</p>"
-                   "<p>The site is independent. We don't sell mattresses, and the measurements aren't paid placements.</p>",
-                   "bedsizer is a free, independent tool that shows mattress sizes to scale inside your room."),
+                   "<p>bedsizer answers one question: will this bed fit my room? Pick a mattress, enter your room and see it drawn to scale, with the space left to walk around it measured in inches or centimeters.</p>"
+                   "<h2>Why it exists</h2><p>Mattress size charts give you two numbers, but the question people actually ask, on Reddit threads and moving checklists, is how much floor is left once the bed, the nightstands and the dresser are in. "
+                   "A 60 × 80 inch queen means little until you see it in an 11 × 12 foot room next to a door. That's what the tools here draw.</p>"
+                   "<h2>What you'll find</h2><ul>"
+                   f"<li><a href=\"/bed-sizes/\">{len(BEDS)} mattress sizes</a>, from crib to Alaskan king, each with its measurements and the smallest room it fits.</li>"
+                   f"<li><a href=\"/compare/\">{len(DATA['comparisons']) + len(TRIOS)} comparisons</a> drawn at the same scale.</li>"
+                   f"<li><a href=\"/rooms/\">{len(ROOMS)} common room sizes</a> and a calculator for any room.</li>"
+                   "<li>A <a href=\"/room-planner/\">bedroom layout planner</a> for the bed plus the rest of the furniture.</li>"
+                   "<li><a href=\"/bed-frame-sizes/\">Bed frame</a>, <a href=\"/sheet-sizes/\">sheet</a> and <a href=\"/mattress-sizes-by-brand/\">brand-by-brand</a> size tables.</li></ul>"
+                   "<h2>How we work</h2><p>Every measurement comes from a published source, listed on <a href=\"/how-we-measure/\">How we measure</a>, and the brand table shows the date each brand was checked. "
+                   "Automated tests check every number and drawing before a change goes live. We re-check the brand table every six months.</p>"
+                   "<h2>Independent</h2><p>bedsizer doesn't sell mattresses and has no affiliate links. No brand pays to be listed or to have its numbers shown. Display ads cover the running costs.</p>"
+                   f"<p>Questions or a measurement that looks wrong: <a href=\"mailto:{e(CONTACT_EMAIL)}\">{e(CONTACT_EMAIL)}</a>.</p>",
+                   "bedsizer is a free, independent tool that draws mattress sizes to scale inside your room. Where the numbers come from and how the site works."),
         prose_page("/privacy/", "Privacy Policy | bedsizer", "Privacy policy",
                    f"<p>Last updated: December {YEAR}.</p><p>bedsizer doesn't ask for an account or any personal details. Your unit choice (inches or centimeters) is saved in your own browser.</p>"
                    "<p>We count visits with Cloudflare Web Analytics, which doesn't use cookies or track you across sites.</p>"
@@ -838,8 +1112,11 @@ def layout(p):
         schema.append({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
             {"@type": "ListItem", "position": i + 1, "name": n, "item": SITE + u} for i, (n, u) in enumerate(items)]})
     ld = "".join(f'<script type="application/ld+json">{json.dumps(s, separators=(",", ":"))}</script>' for s in schema)
-    ads_head = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>'
-                if ADS_ENABLED and ADSENSE_CLIENT else "")
+    # Loaded on every page even before approval: AdSense needs it to verify the site and to show Google's consent message.
+    # Ad slots (ad()) stay empty until ADS_ENABLED is True.
+    ads_head = (f'<meta name="google-adsense-account" content="{ADSENSE_CLIENT}">'
+                f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={ADSENSE_CLIENT}" crossorigin="anonymous"></script>'
+                if ADSENSE_CLIENT else "")
     return f'''<!doctype html>
 <html lang="en">
 <head>
@@ -866,7 +1143,7 @@ def layout(p):
 <main>{p.body}</main>
 <footer class="site-foot"><div class="wrap">
 <span><b>bedsizer</b> · Mattress sizes drawn to scale. Measurements follow US industry standards.</span>
-<nav aria-label="Footer"><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
+<nav aria-label="Footer"><a href="/mattress-size-by-dimensions/">Size by dimensions</a><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/pillow-sizes/">Pillow sizes</a><a href="/headboard-sizes/">Headboard sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
 </div></footer>
 <script type="application/json" id="bed-data">{drawing_js_beds()}</script>
 <script src="/draw.js?v={ASSET_V['draw.js']}" defer></script><script src="/app.js?v={ASSET_V['app.js']}" defer></script>
@@ -887,9 +1164,29 @@ def all_pages():
     pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
     pages += [compare_page(*t) for t in TRIOS]
     pages += [room_page(w, l) for w, l in ROOMS]
-    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page(), planner_page()]
+    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page(), planner_page(), dims_page(), pillows_page(), headboards_page()]
     pages += info_pages()
     return pages
+
+
+LASTMOD = ROOT / "data" / "lastmod.json"
+
+
+def page_dates(docs):
+    """Date each page last changed, for <lastmod>. data/lastmod.json keeps a fingerprint and a date per page;
+    a page gets today's date only when its HTML changes. Commit the file after building so dates stay put."""
+    import hashlib
+    from datetime import date
+    old = json.loads(LASTMOD.read_text(encoding="utf-8")) if LASTMOD.exists() else {}
+    today = date.today().isoformat()
+    new = {}
+    for path, doc in docs.items():
+        h = hashlib.sha1(doc.encode()).hexdigest()[:12]
+        prev = old.get(path)
+        new[path] = prev if prev and prev["h"] == h else {"h": h, "d": today}
+    if new != old:
+        LASTMOD.write_text(json.dumps(new, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return {p: v["d"] for p, v in new.items()}
 
 
 def build():
@@ -913,7 +1210,9 @@ def build():
     nf = Page("/404/", "Page not found | bedsizer", "This page doesn't exist.",
               '<section class="wrap" style="padding:60px 32px"><h1>Page not found</h1><p class="lead">Try the <a href="/">bed size tool</a> or the <a href="/bed-sizes/">size chart</a>.</p></section>')
     (DIST / "404.html").write_text(layout(nf).replace(f'<link rel="canonical" href="{SITE}/404/">', '<meta name="robots" content="noindex">'), encoding="utf-8")
-    urls = "".join(f"<url><loc>{SITE}{p.path}</loc></url>" for p in pages)
+    dates = page_dates({p.path: (DIST / p.path.strip("/") / "index.html" if p.path != "/" else DIST / "index.html").read_text(encoding="utf-8") for p in pages})
+    urls = "".join(f"<url><loc>{SITE}{p.path}</loc><lastmod>{dates[p.path]}</lastmod></url>" for p in pages)
+    (DIST / "ads.txt").write_text(ADS_TXT, encoding="utf-8")
     (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', encoding="utf-8")
     (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     print(f"built {len(pages)} pages into {DIST}")

@@ -21,7 +21,8 @@ Needs Python 3.10+ and Node 18+ (Node only runs `static/draw.js` to pre-render t
 | `static/style.css` | Design (palette B2). |
 | `src/build.py` | Page generator. Settings at the top: `ADS_ENABLED`, `ADSENSE_CLIENT`, `CONTACT_EMAIL`. |
 | `tests/test_site.py` | Checks that block publishing. |
-| `.github/workflows/publish.yml` | On every push to `main`: build, test, publish to Cloudflare Pages. |
+| `.github/workflows/publish.yml` | On every push to `main`: build, test, publish to GitHub Pages, ping IndexNow. |
+| `data/lastmod.json` | Fingerprint and date per page for the sitemap `<lastmod>`. Commit it after building. |
 
 ## Publishing
 
@@ -31,8 +32,9 @@ DNS lives in Vercel: 4 A + 4 AAAA records to GitHub Pages and `www` CNAME `davar
 ## Before launch
 
 - [x] Contact email set (same as the calendar sites).
-- [ ] Submit `https://bedsizer.com/sitemap.xml` in Search Console and Bing Webmaster Tools.
-- [ ] After AdSense approval: set `ADSENSE_CLIENT`, the real slot ids, and `ADS_ENABLED = True`.
+- [x] Submit `https://bedsizer.com/sitemap.xml` in Search Console and Bing Webmaster Tools.
+- [x] `ADSENSE_CLIENT`, ads.txt and the verification tag (Dec 19, 2026).
+- [ ] After AdSense approval: the real slot ids in `ad()` and `ADS_ENABLED = True`.
 
 ## Tool links
 

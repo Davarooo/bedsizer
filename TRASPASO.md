@@ -1,6 +1,6 @@
 # Traspaso: bedsizer.com
 
-Última actualización: 16 dic 2026.
+Última actualización: 19 dic 2026.
 
 ## Estado
 - En línea en https://bedsizer.com desde el 15 dic 2026. 61 páginas.
@@ -24,7 +24,7 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - Contenido: respuesta corta y preguntas frecuentes en queen, king, twin, full, twin XL y California king (16 dic). Faltan bases y cabeceras, ropa de cama y tabla de medidas por marca.
 - Pinterest: al final, por decisión de Juanda (16 dic).
 - Dibujos de colchón sueltos (fila "lado a lado") más trabajados; etiquetas que se montan en cuartos pequeños; borde del tapete más oscuro.
-- AdSense: pedirlo cuando haya indexación y algo de tráfico. `ADS_ENABLED` está en False.
+- AdSense: enviar en enero. Desde el 19 dic el sitio ya lleva ads.txt, la meta google-adsense-account y el script de AdSense (pub-1997024368338369) en todas las páginas; `ADS_ENABLED` sigue en False, así que no sale ningún espacio de anuncio. Tras la aprobación: poner los slot ids reales en ad() y `ADS_ENABLED = True`.
 
 ## 16 dic 2026 (tarde): planificador de cuarto completo
 - Página nueva /room-planner/ ("Bedroom layout planner"): cama + mesitas, cómoda, escritorio, armario, banca, silla y piezas con medida propia. Se arrastran, se giran con un toque, puerta en 3 paredes, enlace para compartir (?plan=base64), unidades in/cm.
@@ -32,3 +32,18 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - Código: static/planner.js (UMD, mismo dibujo en Node y navegador), planner_page() en src/build.py, estilos al final de style.css, 2 pruebas nuevas (32 en total).
 - Enlazada en el menú principal y desde /rooms/.
 - Pendiente: pedir indexación de /room-planner/ en Search Console.
+
+## 19 dic 2026: preparación para AdSense
+- AdSense: `ADSENSE_CLIENT` puesto, ads.txt generado en el build (`ADS_TXT`), meta + script en el `<head>` de todas las páginas (verificación y mensaje de consentimiento de Google). Prueba nueva que exige las tres cosas y que no haya espacios de anuncio mientras `ADS_ENABLED` sea False.
+- Sitemap con `<lastmod>` real: `data/lastmod.json` guarda huella y fecha por página; solo cambia la fecha si cambia el HTML. **Hacer commit de data/lastmod.json después de construir**; si no, el build de GitHub pone la fecha del día a las páginas cambiadas en cada publicación.
+- About y How we measure ampliados (por qué existe, qué hay, de dónde salen los números, que no hay estándar federal salvo cunas, clearances como regla práctica, pruebas antes de publicar, independencia). `REVIEWED` en build.py = fecha de revisión de How we measure.
+- Full: nota con las diferencias por marca (Casper e IKEA 53 × 75, Tempur-Pedic 53 × 74, Raymour & Flanigan 52 × 75) enlazando a la tabla por marca.
+- Páginas de cuarto: sección "Furnishing a W×L bedroom" calculada con planner.js en Node (room_layouts): cama más grande que deja pasillos de 24 in con mesitas + cómoda (o solo mesitas), puerta probada en las 3 paredes, aviso del escritorio y enlace al planificador con ese plano. Enlaces a los cuartos vecinos. Similitud mediana entre cuartos 0,53 → 0,50 (el bloque de la herramienta es idéntico en todas, por eso no baja más).
+- Páginas de tamaño: enlace a su página de base (bed-frame-sizes) y a la de sábanas.
+- Dibujo: la fila "lado a lado" ahora dibuja cada colchón con cabecero, almohadas y edredón doblado (draw.js single()), etiquetas alineadas, escala 2.0 en la portada. En cuartos estrechos la medida lateral gira y baja por el pasillo en vez de montarse sobre la pared. Botones de colchón en móviles <420 px sin cortes de línea.
+- 37 pruebas (5 nuevas).
+- Segunda tanda (mismo día, rama graficos-y-busquedas fusionada en listo-adsense):
+  - Dibujos con el estilo realista del planificador en todo el sitio: `defs()`, `bedArt()` y `pill()` en draw.js (suelo de roble, alfombra, mesitas con lámpara, cama vestida, etiquetas de medida). Tarjetas de comparación con la segunda medida en discontinua y la diferencia escrita.
+  - Páginas nuevas: /mattress-size-by-dimensions/ (buscador inverso en in/cm), /pillow-sizes/ (Sleep Foundation + Casper, `PILLOWS`, `PILLOW_BEDS`) y /headboard-sizes/ (ancho de Casper, rango de Saatva, `HEADBOARDS`), con dibujos a escala (`pillowBed()` y `headboard()` en draw.js, tipos `pillows` y `headboard` en render.js). Enlazadas desde páginas de tamaño, sábanas, el índice de tamaños y el pie.
+  - 40 pruebas.
+- Pendiente: plano PDF y PNG descargables (opcional); pedir indexación de /room-planner/, compare/king-vs-california-king/, /bed-frame-sizes/, /sheet-sizes/ /mattress-sizes-by-brand/, /mattress-size-by-dimensions/, /pillow-sizes/ y /headboard-sizes/ (repartir por la cuota de ~11/día); limpieza de Cloudflare con el sí de Juanda.

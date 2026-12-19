@@ -243,3 +243,72 @@ def test_planner_measures_walkways():
     js2 = ("const P=require(process.argv[1]);const s=P.defaults(144,144,'queen');P.add(s,'wardrobe');"
            "process.stdout.write(JSON.stringify(P.analyze(s).problems.length))")
     assert subprocess.run(["node", "-e", js2, str(ROOT / "static" / "planner.js")], capture_output=True, text=True, check=True).stdout == "0"
+
+
+# ---------------------------------------------------------------- AdSense readiness (dec 2026)
+
+def test_adsense_verification_on_every_page_and_ads_txt():
+    pub = build.ADSENSE_CLIENT.replace("ca-", "")
+    assert (DIST / "ads.txt").read_text().strip() == f"google.com, {pub}, DIRECT, f08c47fec0942fa0"
+    for f in pages():
+        h = f.read_text()
+        assert f'<meta name="google-adsense-account" content="{build.ADSENSE_CLIENT}">' in h, f
+        assert f"adsbygoogle.js?client={build.ADSENSE_CLIENT}" in h, f
+        if not build.ADS_ENABLED:
+            assert "<ins class=\"adsbygoogle\"" not in h, f"ad slot shown before approval: {f}"
+
+
+def test_sitemap_lastmod_is_a_real_date_for_every_url():
+    xml = (DIST / "sitemap.xml").read_text()
+    urls = re.findall(r"<url><loc>[^<]+</loc><lastmod>(\d{4}-\d{2}-\d{2})</lastmod></url>", xml)
+    assert len(urls) == len(pages())
+    stored = json.loads(build.LASTMOD.read_text())
+    assert set(stored) == set(re.findall(r"<loc>https://bedsizer.com(.*?)</loc>", xml))
+
+
+def test_room_pages_have_a_computed_furniture_layout():
+    for w, l in build.ROOMS:
+        h = (DIST / "rooms" / f"{w}x{l}-bedroom" / "index.html").read_text()
+        assert f"Furnishing" in h and "/room-planner/?plan=" in h, (w, l)
+        plan = re.search(r'/room-planner/\?plan=([A-Za-z0-9+/=]+)', h).group(1)
+        import base64
+        s = json.loads(base64.b64decode(plan))
+        assert s["W"] == w * 12 and s["L"] == l * 12 and s["items"], (w, l)
+
+
+def test_size_pages_link_to_their_frame_page():
+    for bid in build.FRAME_SIZES:
+        h = (DIST / "bed-sizes" / bid / "index.html").read_text()
+        assert f'href="/bed-frame-sizes/{bid}/"' in h, bid
+
+
+def test_trust_pages_have_substance():
+    for slug, minimum in (("about", 250), ("how-we-measure", 400)):
+        h = (DIST / slug / "index.html").read_text()
+        body = re.sub(r"<script[\s\S]*?</script>|<(nav|footer|header)[\s\S]*?</\1>|<[^>]+>", " ", h)
+        assert len(body.split()) >= minimum, (slug, len(body.split()))
+
+
+def test_dimensions_lookup_page_lists_every_size():
+    h = (DIST / "mattress-size-by-dimensions" / "index.html").read_text()
+    for b in build.BEDS:
+        assert f'href="/bed-sizes/{b["id"]}/"' in h, b["id"]
+    assert "76 × 80 in is a <b>King</b>" in h
+
+
+def test_pillow_and_headboard_pages_have_scale_drawings_sources_and_links():
+    p = (DIST / "pillow-sizes" / "index.html").read_text()
+    h = (DIST / "headboard-sizes" / "index.html").read_text()
+    assert p.count("<svg") >= len(build.PILLOW_BEDS) and "20 × 36 in" in p and "sleepfoundation.org" in p
+    assert h.count("<svg") >= 5 and "62–64 in" in h and "casper.com" in h and "saatva.com" in h
+    sm = (DIST / "sitemap.xml").read_text()
+    assert "/pillow-sizes/" in sm and "/headboard-sizes/" in sm
+    q = (DIST / "bed-sizes" / "queen" / "index.html").read_text()
+    assert 'href="/pillow-sizes/"' in q and 'href="/headboard-sizes/"' in q
+
+
+def test_pillow_counts_fit_the_mattress():
+    P = {x[0]: x for x in build.PILLOWS}
+    for bid, pid, n in build.PILLOW_BEDS:
+        # pillows may overlap a little but never run more than 3 in past the mattress
+        assert n * P[pid][3] <= build.BY_ID[bid]["w"] + 3, (bid, pid)
