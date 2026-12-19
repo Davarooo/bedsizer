@@ -257,5 +257,52 @@
     }
   });
 
+  /* Save the drawing next to a [data-dl] button: "png" draws it on a canvas at 2x with a caption band;
+     "print" prints only that drawing, so the browser's "Save as PDF" gives a one-page plan. */
+  function planCaption(fig) {
+    var h1 = document.querySelector('h1'), v = fig && fig.querySelector('.tool-verdict, [data-pv-head]');
+    return [(v ? v.textContent.trim() + ' · ' : '') + (h1 ? h1.textContent.trim() : ''), 'bedsizer.com · drawn to scale'];
+  }
+  function savePng(svg, lines, name) {
+    var vb = (svg.getAttribute('viewBox') || '0 0 300 300').split(/[ ,]+/).map(parseFloat);
+    var W = 1400, H = Math.round(W * vb[3] / vb[2]), band = 110;
+    var c = svg.cloneNode(true);
+    c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', W); c.setAttribute('height', H);
+    var data = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+    var img = new Image();
+    img.onload = function () {
+      var cv = document.createElement('canvas'); cv.width = W + 80; cv.height = H + band + 80;
+      var g = cv.getContext('2d');
+      g.fillStyle = '#F6F1E9'; g.fillRect(0, 0, cv.width, cv.height);
+      g.drawImage(img, 40, 40, W, H);
+      g.fillStyle = '#2A2622'; g.font = '600 30px "Hanken Grotesk", Arial, sans-serif'; g.fillText(lines[0].slice(0, 90), 40, H + 95);
+      g.fillStyle = '#2F6B62'; g.font = '24px "DM Mono", monospace'; g.fillText(lines[1], 40, H + 135);
+      cv.toBlob(function (b) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name + '.png';
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }, 'image/png');
+    };
+    img.src = data;
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dl]');
+    if (!b) return;
+    var box = b.closest('[data-tool], [data-planner], section') || document;
+    var svg = box.querySelector('.tool-drawing svg, .planner-drawing svg');
+    if (!svg) return;
+    var fig = svg.closest('figure') || box, lines = planCaption(fig);
+    var name = 'bedsizer-' + (location.pathname.replace(/^\/|\/$/g, '').replace(/\//g, '-') || 'room');
+    if (b.getAttribute('data-dl') === 'png') { savePng(svg, lines, name); return; }
+    var root = document.createElement('div'); root.className = 'print-root';
+    var copy = fig.cloneNode(true); copy.querySelectorAll('details, .hint, button').forEach(function (n) { n.remove(); });
+    /* the original stays in the page, hidden; give the copy its own ids so its patterns and filters still resolve */
+    copy.innerHTML = copy.innerHTML.replace(/id="([^"]+)"/g, 'id="$1-p"').replace(/url\(#([^)]+)\)/g, 'url(#$1-p)').replace(/href="#([^"]+)"/g, 'href="#$1-p"');
+    var cap = document.createElement('p'); cap.className = 'print-cap'; cap.textContent = lines[0] + ' · ' + lines[1];
+    root.appendChild(copy); root.appendChild(cap); document.body.appendChild(root); document.body.classList.add('print-plan');
+    var done = function () { document.body.classList.remove('print-plan'); root.remove(); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    window.print();
+  });
+
   applyUnits();
 })();

@@ -173,6 +173,7 @@ def tool(key, bed, room_w, room_l, ghost="none", heading="h2", frame="0x0"):
       <div class="share-box"><button type="button" class="share" data-share><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Copy a link to this room</span></button>
       <p class="share-note">Opens this page with your mattress, room size, frame and comparison already set. Paste it in a message or a moving checklist.</p>
       <input class="share-url" type="text" readonly aria-label="Link to this room" hidden></div>
+      <div class="dl-row"><button type="button" class="ghost-btn" data-dl="png">Download the plan (PNG)</button><button type="button" class="ghost-btn" data-dl="print">Print or save as PDF</button></div>
     </div>
   </div>
   <figure class="tool-figure">
@@ -1191,6 +1192,7 @@ def planner_page():
       <label class="ghost-pick"><span>Door on the</span><span class="select"><select data-pdoor>
         <option value="left" selected>Left wall</option><option value="right">Right wall</option><option value="bottom">Wall facing the bed</option></select></span></label>
       <div class="share-box"><button type="button" class="share" data-pshare><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.07 0l3-3a5 5 0 0 0-7.07-7.07l-1.5 1.5M14 10a5 5 0 0 0-7.07 0l-3 3a5 5 0 0 0 7.07 7.07l1.5-1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Copy a link to this room</span></button></div>
+      <div class="dl-row"><button type="button" class="ghost-btn" data-dl="png">Download the plan (PNG)</button><button type="button" class="ghost-btn" data-dl="print">Print or save as PDF</button></div>
     </div>
     <figure class="planner-figure">
       <div class="drawing-box"><div class="planner-drawing">{st["svg"]}</div></div>
