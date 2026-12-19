@@ -287,3 +287,10 @@ def test_trust_pages_have_substance():
         h = (DIST / slug / "index.html").read_text()
         body = re.sub(r"<script[\s\S]*?</script>|<(nav|footer|header)[\s\S]*?</\1>|<[^>]+>", " ", h)
         assert len(body.split()) >= minimum, (slug, len(body.split()))
+
+
+def test_dimensions_lookup_page_lists_every_size():
+    h = (DIST / "mattress-size-by-dimensions" / "index.html").read_text()
+    for b in build.BEDS:
+        assert f'href="/bed-sizes/{b["id"]}/"' in h, b["id"]
+    assert "76 × 80 in is a <b>King</b>" in h

@@ -274,7 +274,7 @@ def sizes_hub():
         parts.append(f'<h2 style="margin:40px 0 16px">{title}</h2>' + size_table(beds))
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>Bed sizes</h1>
-  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>.</p>
+  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>. Have only the numbers from a label? <a href="/mattress-size-by-dimensions/">Look up the size by its dimensions</a>.</p>
   {"".join(parts)}
   <h2 style="margin:48px 0 18px">To scale</h2>
   {lineup([b for b in BEDS if b["group"] != "kids"], 0.9)}
@@ -341,6 +341,54 @@ def frame_line(b):
     return (f'<p>The frame takes more floor than the mattress: about {fmt(b["w"] + 2)} × {fmt(b["l"] + 2)} in on a slim frame and '
             f'{fmt(b["w"] + 4)} × {fmt(b["l"] + 8)} in with a headboard and footboard. See every option in <a href="/bed-frame-sizes/{b["id"]}/">{e(nl)} bed frame dimensions</a>, '
             f'and the sheets that fit it in the <a href="/sheet-sizes/">sheet size chart</a>.</p>')
+
+
+def dims_page():
+    """Reverse lookup: people search the numbers on a label ("76x80 mattress size", "what size bed is 38 x 75")."""
+    beds = [b for b in BEDS]
+    rows = "".join(
+        f'<tr><td class="m">{fmt(b["w"])} × {fmt(b["l"])} in</td><td class="m hide-sm">{round(b["w"] * 2.54)} × {round(b["l"] * 2.54)} cm</td>'
+        f'<td><a href="/bed-sizes/{b["id"]}/">{e(b["name"])}</a>{(" (" + e(b["aka"]) + ")") if b.get("aka") else ""}</td></tr>'
+        for b in sorted(beds, key=lambda x: (x["w"] * x["l"])))
+    data = json.dumps([{"id": b["id"], "n": b["name"], "w": b["w"], "l": b["l"]} for b in beds], separators=(",", ":"))
+    faq = [
+        ("What size bed is 76 x 80?", "A 76 × 80 inch mattress is a standard king (also called an Eastern king). A split king is the same size, made of two twin XL halves."),
+        ("What size is a 60 x 80 mattress?", "60 × 80 inches is a queen, the most popular size in the US."),
+        ("What size bed is 38 x 75?", "38 × 75 inches is a twin. A 38 × 80 inch mattress is a twin XL, the same width but 5 inches longer."),
+        ("What size is 54 x 75?", "54 × 75 inches is a full, also called a double. Some brands list it at 53 × 75."),
+        ("What size is 72 x 84?", "72 × 84 inches is a California king: 4 inches narrower and 4 inches longer than a standard king."),
+        ("Is the first number the width or the length?", "Mattress sizes are written width × length, so 60 × 80 means 60 inches wide and 80 inches long. If a listing shows the bigger number first, flip it."),
+    ]
+    faq_h, schema = faq_html("dims", faq)
+    body = f'''<section class="wrap" style="padding-top:24px">
+  <h1>What size bed is it? Look up any mattress by its dimensions</h1>
+  <p class="lead">Type the numbers from a label, a listing or your tape measure, in inches or centimeters, and see which standard size it is.</p>
+  <div class="answer"><b>Short answer.</b> 38 × 75 in is a twin, 38 × 80 a twin XL, 54 × 75 a full, 60 × 80 a queen, 76 × 80 a king and 72 × 84 a California king.</div>
+  <div class="finder dims-finder">
+    <div class="finder-in"><label><span class="label">Width</span><input class="finder-input" data-dw inputmode="decimal" value="76" aria-label="Width"></label>
+      <span class="finder-x" aria-hidden="true">×</span>
+      <label><span class="label">Length</span><input class="finder-input" data-dl inputmode="decimal" value="80" aria-label="Length"></label>
+      <label class="ghost-pick finder-frame"><span>Units</span><span class="select"><select data-du><option value="in">inches</option><option value="cm">cm</option></select></span></label></div>
+    <p class="finder-best" data-dout>76 × 80 in is a <b>King</b>. <a href="/bed-sizes/king/">See it in a room →</a></p>
+    <p class="fine">Matches within about an inch (2–3 cm), since real mattresses vary that much. The order doesn't matter: 80 × 76 works too.</p>
+  </div>
+  <h2 style="margin:40px 0 16px">Every size by its dimensions</h2>
+  <div class="table-wrap"><table><thead><tr><th>Width × length</th><th class="hide-sm">In cm</th><th>Size</th></tr></thead><tbody>{rows}</tbody></table></div>
+  {faq_h}
+</section>
+<script>(function(){{var B={data};var f=document.querySelector('.dims-finder');if(!f)return;
+var W=f.querySelector('[data-dw]'),L=f.querySelector('[data-dl]'),U=f.querySelector('[data-du]'),O=f.querySelector('[data-dout]');
+function num(v){{v=parseFloat(String(v).replace(',','.'));return isNaN(v)?null:v;}}
+function go(){{var a=num(W.value),b=num(L.value);if(a===null||b===null){{O.textContent='Type both numbers.';return;}}
+var k=U.value==='cm'?1/2.54:1,w=Math.min(a,b)*k,l=Math.max(a,b)*k,best=null,d=1e9;
+B.forEach(function(x){{var e=Math.abs(x.w-w)+Math.abs(x.l-l);if(e<d){{d=e;best=x;}}}});
+var t=Math.round(a*10)/10+' × '+Math.round(b*10)/10+' '+U.value;
+if(best&&d<=2.2){{O.innerHTML=t+' is a <b>'+best.n+'</b>'+(d>0.6?' (standard: '+best.w+' × '+best.l+' in)':'')+'. <a href="/bed-sizes/'+best.id+'/">See it in a room →</a>';}}
+else if(best){{O.innerHTML=t+' is not a standard US size. The closest is a <a href="/bed-sizes/'+best.id+'/">'+best.n+'</a>, '+best.w+' × '+best.l+' in.';}}}}
+[W,L,U].forEach(function(el){{el.addEventListener('input',go);el.addEventListener('change',go);}});}})();</script>'''
+    return Page("/mattress-size-by-dimensions/", "What Size Bed Is It? Mattress Size by Dimensions (in and cm) | bedsizer",
+                "Look up a mattress by its numbers: 76 x 80 is a king, 60 x 80 a queen, 54 x 75 a full, 38 x 75 a twin. Type inches or centimeters.",
+                body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Size by dimensions", "/mattress-size-by-dimensions/")])
 
 
 def compare_hub():
@@ -994,7 +1042,7 @@ def layout(p):
 <main>{p.body}</main>
 <footer class="site-foot"><div class="wrap">
 <span><b>bedsizer</b> · Mattress sizes drawn to scale. Measurements follow US industry standards.</span>
-<nav aria-label="Footer"><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
+<nav aria-label="Footer"><a href="/mattress-size-by-dimensions/">Size by dimensions</a><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
 </div></footer>
 <script type="application/json" id="bed-data">{drawing_js_beds()}</script>
 <script src="/draw.js?v={ASSET_V['draw.js']}" defer></script><script src="/app.js?v={ASSET_V['app.js']}" defer></script>
@@ -1015,7 +1063,7 @@ def all_pages():
     pages += [compare_page(a, b) for a, b in DATA["comparisons"]]
     pages += [compare_page(*t) for t in TRIOS]
     pages += [room_page(w, l) for w, l in ROOMS]
-    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page(), planner_page()]
+    pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page(), planner_page(), dims_page()]
     pages += info_pages()
     return pages
 
