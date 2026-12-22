@@ -1000,13 +1000,10 @@ def pillows_page():
   <p>Pick a mattress and a pillow. The bed is drawn to scale, so what you see is what fits.</p>
   {pillow_scene()}
   <p class="fine">The usual pairs: {combos}.</p>
-  <h2 style="margin-top:48px">See the bed in your room</h2>
-  <p>Pick the bed and type your room to check the walkways around it. To place nightstands, a dresser and the door, open the <a href="/room-planner/">room planner</a>.</p>
-  {tool("pillow-tool", "queen", 11, 12)}
 </section>
 {ad("pillows-1")}
 <section class="wrap section" style="padding-top:0">
-  <div class="prose"><p>Pick the sheets next in the <a href="/sheet-sizes/">sheet size chart</a>, or the headboard in <a href="/headboard-sizes/">headboard sizes</a>.</p></div>
+  <div class="prose"><p>Pick the sheets next in the <a href="/sheet-sizes/">sheet size chart</a>, or the headboard in <a href="/headboard-sizes/">headboard sizes</a>. To check the walkways around the bed in your own room, open the <a href="/room-planner/">room planner</a>.</p></div>
   {faq_h}
   <div class="prose"><h2>Sources</h2><ul>{src}</ul></div>
 </section>'''
