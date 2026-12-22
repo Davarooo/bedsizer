@@ -351,3 +351,11 @@ def test_guides_hub_and_menu():
     for path in ["/bunk-bed-sizes/", "/rv-mattress-sizes/", "/murphy-bed-dimensions/", "/bed-height/", "/pillow-sizes/", "/headboard-sizes/", "/room-planner/"]:
         assert f'href="{path}"' in hub
     assert "https://bedsizer.com/guides/" in (DIST / "sitemap.xml").read_text()
+
+
+def test_bunk_scene_checks_ceiling_and_guardrail():
+    h = (DIST / "bunk-bed-sizes" / "index.html").read_text()
+    assert "data-bs" in h and "38 in to ceiling" in h and "Rail +6 in" in h
+    head, rail, low, _, _ = build.bs_geom(38, 38, 84, 6)
+    assert (head, rail, low) == (26, 6, 31)
+    assert build.bs_verdicts(26, 6)[0][0] == "no" and build.bs_verdicts(38, 4)[1][0] == "no"
