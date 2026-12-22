@@ -1222,6 +1222,105 @@ MURPHY_SOURCES = [("Amerisleep: murphy bed sizes and dimensions", "https://ameri
                   ("Casper: murphy bed dimensions", "https://casper.com/blog/murphy-bed-dimensions")]
 
 
+MB_SIZES = {  # height, wall width, depth, open from the wall (upper end of Amerisleep's ranges, depth typical)
+    "vertical": {"twin": (85, 46, 16, 82), "full": (85, 61, 16, 82), "queen": (88, 68, 16, 87), "king": (91, 86, 16, 87)},
+    "horizontal": {"twin": (47, 85, 18, 46), "full": (63, 85, 18, 60), "queen": (69, 90, 18, 68)},
+}
+MB_ROOMS = [96, 108, 120, 132, 144]
+
+
+def mb_verdict(walk):
+    if walk >= 30:
+        return "good", "Room to walk past"
+    if walk >= 24:
+        return "tight", "Tight walkway"
+    return "no", "Too tight to walk past"
+
+
+def mb_geom(h, d, p, room, open_):
+    W = 4
+    g = {"far": (W + room, 0, 150 - W - room, 96), "cab": (W, 0, d, h),
+         "bframe": (W + 2, 8, p - 2, 4), "bmat": (W + 2, 12, p - 4, 10), "bpil": (W + 4, 21, 18, 5), "bleg": (W + p - 6, 0, 3, 8),
+         "ghost": (W, 0, p, 1.5), "walk": (W + p, 0, max(0, room - p), 1.5),
+         "dimp": (W, 29, p, 3), "dimw": (W + p, 73, max(0, room - p), 3), "dimr": (W, 88, room, 3),
+         "person": (W + p + (room - p) / 2 - 8, 0, 16, 69)}
+    chips = {"cp": (W + p / 2, 30.5), "cw": (W + p + max(0, room - p) / 2, 74.5), "cr": (W + room / 2, 89.5), "ch": (W + d + 2, h - 5)}
+    return g, chips
+
+
+def mb_box(b):
+    x, y, w, h = b
+    return f"left:{x / 1.5:.3f}%;top:{(102 - y - h) / 1.05:.3f}%;width:{w / 1.5:.3f}%;height:{h / 1.05:.3f}%"
+
+
+def mb_pt(p):
+    return f"left:{p[0] / 1.5:.3f}%;top:{(102 - p[1]) / 1.05:.3f}%"
+
+
+def murphy_scene(kind="vertical", size="queen", room=120, open_=True):
+    """A murphy bed from the side in a room, to scale, open or closed. app.js lets the reader change it."""
+    h, ww, d, p = MB_SIZES[kind][size]
+    walk = room - p
+    vc, vt = mb_verdict(walk)
+    g, chips = mb_geom(h, d, p, room, open_)
+    st = {k: mb_box(v) for k, v in g.items()}
+    cp = {k: mb_pt(v) for k, v in chips.items()}
+
+    def btns(attr, items, cur):
+        return "".join(f'<button type="button" data-{attr}="{v}" aria-pressed="{"true" if v == cur else "false"}" style="--g:1"{x}>'
+                       f'<span>{a}</span><span>{b}</span></button>' for v, a, b, x in items)
+    kinds = btns("mbk", [("vertical", "Vertical", "folds up by the head", ""), ("horizontal", "Horizontal", "folds up by the side", "")], kind)
+    def opens(k):
+        q = MB_SIZES[kind].get(k, MB_SIZES["vertical"][k])[3]
+        return f'opens <span data-len="{q}">{q} in</span>'
+    sizes = btns("mbs", [(k, k.title(), opens(k), "" if k in MB_SIZES[kind] else " hidden") for k in ("twin", "full", "queen", "king")], size)
+    rooms = btns("mbr", [(r, f"{r // 12} ft", f'<span data-len="{r}">{r} in</span>', "") for r in MB_ROOMS], room)
+    states = btns("mbo", [("open", "Open", "ready to sleep", ""), ("closed", "Closed", "folded away", "")], "open" if open_ else "closed")
+    data = json.dumps(MB_SIZES)
+    hid = "" if open_ else " hidden"
+    return f'''<div class="tool mb" data-mb data-kind="{kind}" data-size="{size}" data-mbroom="{room}" data-open="{"open" if open_ else "closed"}">
+  <div class="tool-controls">
+    <div><div class="label">Type</div><div class="beds" role="group" aria-label="Murphy bed type">{kinds}</div></div>
+    <div><div class="label">Size</div><div class="beds mb-sizes" role="group" aria-label="Size">{sizes}</div></div>
+    <div><div class="label">Room depth, from the bed's wall</div><div class="beds" role="group" aria-label="Room depth">{rooms}</div></div>
+    <div><div class="label">Show it</div><div class="beds" role="group" aria-label="Open or closed">{states}</div></div>
+    <div class="ps-result" aria-live="polite">
+      <span class="ps-head">{e(kind.title())} {size}: {vt.lower()}</span>
+      <ul class="bs-checks">
+        <li><span class="bs-k">Open, from the wall</span><b class="bs-v" data-v="p">{p} in</b></li>
+        <li><span class="bs-k">Walkway at the foot</span><b class="bs-v" data-v="walk">{walk} in</b><span class="bs-tag {vc}" data-t="walk">{vt}</span></li>
+        <li><span class="bs-k">Closed: cabinet</span><b class="bs-v" data-v="cab">{h} × {ww} × {d} in</b></li>
+      </ul>
+    </div>
+  </div>
+  <figure class="tool-figure ps-fig">
+    <div class="mb-scene" role="img" aria-label="Side view of a {kind} {size} murphy bed in a room {room} in deep, to scale">
+      <div class="mb-wall"></div><div class="mb-ceil"></div><div class="hs-floor"></div>
+      <div class="mb-far" style="{st["far"]}"></div>
+      <div class="mb-walk {vc}" style="{st["walk"]}"></div>
+      <div class="mb-ghost" style="{st["ghost"]}"{"" if not open_ else " hidden"}></div>
+      <div class="mb-bed" data-open{hid}>
+        <div class="hs-leg" style="{st["bleg"]}"></div>
+        <div class="hs-frame" style="{st["bframe"]}"></div>
+        <div class="mb-mat" style="{st["bmat"]}"></div>
+        <div class="hs-pil" style="{st["bpil"]}"></div>
+      </div>
+      <div class="mb-cab{" shut" if not open_ else ""}" style="{st["cab"]}"></div>
+      <div class="bs-adult hu mb-person" style="{st["person"]}"{"" if walk >= 18 else " hidden"}><i class="hu-legs"></i><i class="hu-shoes"></i><i class="hu-arms"></i><i class="hu-body"></i><i class="hu-neck"></i><i class="hu-head"></i><i class="hu-hair"></i></div>
+      <div class="ps-dim mb-dimp" style="{st["dimp"]}"></div>
+      <div class="ps-dim mb-dimw {vc}" style="{st["dimw"]}"></div>
+      <div class="ps-dim mb-dimr" style="{st["dimr"]}"></div>
+      <span class="ps-chip hs-chip" style="{cp["cp"]}">{"" if open_ else "Opens to "}{p} in from the wall</span>
+      <span class="ps-chip hs-chip {vc}" style="{cp["cw"]}">{walk} in walkway</span>
+      <span class="ps-chip hs-chip bs-dark" style="{cp["cr"]}">Room {room // 12} ft deep</span>
+      <span class="ps-chip hs-chip ht-l" style="{cp["ch"]}">{h} in tall</span>
+    </div>
+    <figcaption class="fine">Side view, drawn to scale under an 8 ft ceiling. Sizes are the upper end of Amerisleep's ranges, so most models are the same or a little smaller. The person is 5 ft 9 in.</figcaption>
+  </figure>
+  <script type="application/json" class="mb-data">{data}</script>
+</div>'''
+
+
 def murphy_page():
     def r2(a):
         return f"{a[0]}–{a[1]}"
@@ -1229,8 +1328,6 @@ def murphy_page():
         return ("<div class=\"table-wrap\"><table><thead><tr><th>Size</th><th>Cabinet height</th><th>Wall width</th><th>Cabinet depth</th><th>Open, from the wall</th><th>Room depth for a 24 in walkway</th></tr></thead><tbody>"
                 + "".join(f'<tr><td><b>{n}</b></td><td class="m">{r2(h)} in</td><td class="m">{r2(w)} in</td><td class="m">{r2(d)} in</td><td class="m">{r2(p)} in</td><td class="m">{ft_in(p[1] + 24)}</td></tr>'
                           for n, h, w, d, p in MURPHY[kind]) + "</tbody></table></div>")
-    v = svg("murphy-v-queen", {"kind": "murphy", "spec": {"key": "vq", "name": "Vertical queen", "h": 88, "d": 16, "p": 86}, "scale": 2.0})
-    hz = svg("murphy-h-full", {"kind": "murphy", "spec": {"key": "hf", "name": "Horizontal full", "h": 63, "d": 18, "p": 59}, "scale": 2.0})
     faq = [
         ("How much space do you need for a queen murphy bed?", "A vertical queen opens about 85 to 87 inches from the wall and needs a wall about 64 to 68 inches wide. Add 24 inches to walk past the foot, so plan on a room at least 9 ft 3 in deep."),
         ("What is the difference between a vertical and a horizontal murphy bed?", "A vertical bed folds up by its head, so it is tall and narrow and opens far into the room. A horizontal bed folds up by its side, so it is wide and low. A horizontal queen opens about 65 to 68 inches from the wall, roughly 20 inches less than a vertical queen."),
@@ -1247,9 +1344,10 @@ def murphy_page():
   <h2 style="margin:36px 0 12px">Horizontal murphy beds</h2>
   {table("horizontal")}
   <p class="fine">Ranges from Amerisleep's guide. "Open, from the wall" already includes the cabinet depth. The last column is our addition: the open length plus 24 in to walk past the bed.</p>
-  <h2 style="margin:40px 0 8px">Open and closed, drawn to scale</h2>
-  <div class="hb-grid"><figure class="hb-card">{v}<figcaption><b>Vertical queen</b>, side view</figcaption></figure><figure class="hb-card">{hz}<figcaption><b>Horizontal full</b>, side view</figcaption></figure></div>
-  <p>Try the open bed in your floor plan with the <a href="/room-planner/">room planner</a>.</p>
+  <h2 style="margin:40px 0 8px">Will a murphy bed fit your room?</h2>
+  <p>Pick the type, the size and how deep your room is from the bed's wall. The drawing shows the bed open or folded away, and how much floor is left to walk past it.</p>
+  {murphy_scene()}
+  <p>To place it with the rest of your furniture, use the <a href="/room-planner/">room planner</a>.</p>
 </section>
 {ad("murphy-1")}
 <section class="wrap section" style="padding-top:0">{faq_h}<div class="prose"><h2>Sources</h2><ul>{src_list(MURPHY_SOURCES)}</ul></div></section>'''
@@ -1338,14 +1436,14 @@ def bunk_scene(typ="twin-twin", ceil=96, t=6):
   <figure class="tool-figure ps-fig">
     <div class="bs-scene" role="img" aria-label="End view of a {un.lower()} over {ln.lower()} bunk bed under a {ceil} inch ceiling, to scale">
       <div class="bs-floor"></div>
-      <div class="bs-adult" style="{st["adult"]}"></div>
+      <div class="bs-adult hu" style="{st["adult"]}"><i class="hu-legs"></i><i class="hu-shoes"></i><i class="hu-arms"></i><i class="hu-body"></i><i class="hu-neck"></i><i class="hu-head"></i><i class="hu-hair"></i></div>
       <div class="bs-ladder" style="{st["ladder"]}"></div>
       <div class="bs-post" style="{st["postl"]}"></div><div class="bs-post" style="{st["postr"]}"></div>
       <div class="bs-deck" style="{st["ldeck"]}"></div>
       <div class="bs-mat" style="{st["lmat"]}"></div>
       <div class="bs-deck" style="{st["udeck"]}"></div>
       <div class="bs-mat" style="{st["umat"]}"></div>
-      <div class="bs-kid{" hit" if head < BS_SIT else ""}" style="{st["kid"]}"></div>
+      <div class="bs-kid hu hu-kid{" hit" if head < BS_SIT else ""}" style="{st["kid"]}"><i class="hu-arms"></i><i class="hu-body"></i><i class="hu-neck"></i><i class="hu-head"></i><i class="hu-hair"></i></div>
       <div class="bs-deck bs-rail" style="{st["rail"]}"></div>
       <div class="bs-slab" style="{st["slab"]}"></div>
       <div class="bs-vdim" style="{st["dhead"]}"></div>
@@ -1401,10 +1499,116 @@ def bunk_page():
 HEIGHT_SOURCES = [("Casper: bed height", "https://casper.com/blog/bed-height/")]
 
 
+HT_FRAMES = [(7, "Low platform"), (14, "Standard"), (18, "Tall"), (22, "Extra tall")]
+HT_MATS = [8, 10, 12, 14]
+HT_PEOPLE = [60, 64, 68, 72, 76]
+HT_SINK = 4  # how far the mattress edge sinks when you sit on it
+
+
+def ht_calc(F, T, H):
+    """Seat, knee height and thigh angle for someone H inches tall on a bed F + T inches high."""
+    import math
+    top = F + T
+    seat = top - HT_SINK
+    pop = H * 0.25 + 1  # floor to the back of the knee, seated, with shoes
+    thigh = H * 0.245
+    s = max(-0.8, min(0.8, (seat - pop) / thigh))
+    return top, seat, pop, thigh, math.asin(s)
+
+
+def ht_verdict(d):
+    if d < -7:
+        return "no", "Very low: knees well above your hips"
+    if d < -2:
+        return "tight", "Low: knees above your hips"
+    if d <= 4:
+        return "good", "Knees about level: a good height"
+    if d <= 7:
+        return "tight", "High: thighs slope down"
+    return "no", "Very high: feet barely reach the floor"
+
+
+def ht_geom(F, T, H):
+    import math
+    top, seat, pop, L, a = ht_calc(F, T, H)
+    bx, bw = 8, 60
+    hip = bx + bw - 4
+    kx, ky = hip + L * math.cos(a), seat - L * math.sin(a)
+    torso = H * 0.52 - 9
+    g = {"head_b": (bx - 1, top - 4, bw + 2, 30), "frame": (bx - 1, 2, bw + 2, F - 2), "legl": (bx + 1, 0, 3, 3), "legr": (bx + bw - 4, 0, 3, 3),
+         "mat": (bx, F, bw, T), "p0": (bx + 3, top - 1, 26, 7), "p1": (bx + 31, top - 1, 26, 7),
+         "torso": (hip - 5, seat, 10, torso), "head": (hip - 4.5, seat + torso - 1, 9, 9), "arm": (hip + 1, seat + 2, 3.6, torso - 5),
+         "thigh": (hip, seat - 3, L, 6), "shin": (kx - 2.25, 0, 4.5, ky), "foot": (kx - 2, 0, 10, 3),
+         "topline": (bx, top - 0.25, 110 - bx, 0.5)}
+    chips = {"cframe": (bx + bw / 2, F / 2 + 1), "cmat": (bx + bw / 2, F + T / 2), "ctop": (108, top + 3.2), "cknee": (kx + 4, min(ky - 6, top - 6))}
+    return top, seat, pop, math.degrees(a), g, chips
+
+
+def ht_box(b):
+    x, y, w, h = b
+    return f"left:{x / 1.1:.3f}%;top:{(78 - y - h) / 0.81:.3f}%;width:{w / 1.1:.3f}%;height:{h / 0.81:.3f}%"
+
+
+def ht_pt(p):
+    return f"left:{p[0] / 1.1:.3f}%;top:{(78 - p[1]) / 0.81:.3f}%"
+
+
+def ht_feet(i):
+    return f"{i // 12}′{i % 12}″"
+
+
+def height_scene(F=14, T=12, H=68):
+    """A bed from the foot with a person sitting on its edge, to scale: the knee test. app.js lets the reader change it."""
+    top, seat, pop, ang, g, chips = ht_geom(F, T, H)
+    vc, vt = ht_verdict(seat - pop)
+    st = {k: ht_box(v) for k, v in g.items()}
+    cp = {k: ht_pt(v) for k, v in chips.items()}
+
+    def btns(attr, items, cur):
+        return "".join(f'<button type="button" data-{attr}="{v}" aria-pressed="{"true" if v == cur else "false"}" style="--g:1">'
+                       f'<span>{a}</span><span>{b}</span></button>' for v, a, b in items)
+    frames = btns("htf", [(f, nm, f'<span data-len="{f}">{f} in</span>') for f, nm in HT_FRAMES], F)
+    mats = btns("htt", [(t, f"{t}″", f'<span data-len="{t}">{t} in</span>') for t in HT_MATS], T)
+    people = btns("hth", [(p, ht_feet(p), f'<span data-len="{p}">{p} in</span>') for p in HT_PEOPLE], H)
+    return f'''<div class="tool ht" data-ht data-f="{F}" data-t="{T}" data-h="{H}">
+  <div class="tool-controls">
+    <div><div class="label">Frame height</div><div class="beds" role="group" aria-label="Frame height">{frames}</div></div>
+    <div><div class="label">Mattress thickness</div><div class="beds" role="group" aria-label="Mattress thickness">{mats}</div></div>
+    <div><div class="label">Your height</div><div class="beds" role="group" aria-label="Your height">{people}</div></div>
+    <div class="ps-result" aria-live="polite">
+      <span class="ps-head">{top} in from the floor</span>
+      <ul class="bs-checks">
+        <li><span class="bs-k">Sitting on the edge</span><b class="bs-v" data-v="knee">knee {pop:g} in</b><span class="bs-tag {vc}" data-t="sit">{vt}</span></li>
+        <li><span class="bs-k">Fitted sheet pocket</span><b class="bs-v" data-v="pocket">{T + 1}–{T + 3} in</b></li>
+      </ul>
+    </div>
+  </div>
+  <figure class="tool-figure ps-fig">
+    <div class="ht-scene" role="img" aria-label="End view of a bed {top} in high with a {ht_feet(H)} person sitting on its edge, to scale">
+      <div class="hs-floor"></div>
+      <div class="ht-hb" style="{st["head_b"]}"></div>
+      <div class="hs-pil" style="{st["p0"]}"></div><div class="hs-pil" style="{st["p1"]}"></div>
+      <div class="hs-leg" style="{st["legl"]}"></div><div class="hs-leg" style="{st["legr"]}"></div>
+      <div class="hs-frame" style="{st["frame"]}"></div>
+      <div class="ht-mat" style="{st["mat"]}"></div>
+      <div class="ht-line" style="{st["topline"]}"></div>
+      <div class="ht-p ht-torso" style="{st["torso"]}"></div>
+      <div class="ht-p ht-head" style="{st["head"]}"><i></i></div>
+      <div class="ht-p ht-shin" style="{st["shin"]}"></div>
+      <div class="ht-p ht-foot" style="{st["foot"]}"></div>
+      <div class="ht-p ht-thigh {vc}" style="{st["thigh"]};transform:rotate({ang:.2f}deg)"></div>
+      <div class="ht-p ht-arm" style="{st["arm"]}"></div>
+      <span class="ps-chip hs-chip" style="{cp["cframe"]}">Frame {F} in</span>
+      <span class="ps-chip hs-chip" style="{cp["cmat"]}">Mattress {T} in</span>
+      <span class="ps-chip hs-chip hs-r" style="{cp["ctop"]}">{top} in to the top</span>
+      <span class="ps-chip hs-chip ht-l {vc}" style="{cp["cknee"]}">Knee {pop:g} in</span>
+    </div>
+    <figcaption class="fine">End view, drawn to scale. Knee height is estimated from body height (about a quarter of it, plus 1 in for shoes), and the mattress edge is taken to sink about 4 in when you sit.</figcaption>
+  </figure>
+</div>'''
+
+
 def height_page():
-    ex = [("low", "Low platform", 7, 10), ("standard", "Standard", 14, 11), ("tall", "Tall frame", 18, 14)]
-    cards = "".join(f'<figure class="hb-card">{svg("bedside-" + k, {"kind": "bedside", "spec": {"key": k, "f": f, "t": t}, "scale": 2.4})}<figcaption><b>{n}</b>: {f} in frame + {t} in mattress = {f + t} in</figcaption></figure>'
-                    for k, n, f, t in ex)
     faq = [
         ("What is the standard bed height?", "About 25 inches from the floor to the top of the mattress, according to Casper: for example a 14 inch frame with an 11 inch mattress."),
         ("How do I know if my bed is the right height?", "Sit on the edge with your feet flat on the floor. Your knees should be at about a right angle. If they rise above your hips the bed is low; if your feet don't reach the floor, it is too high."),
@@ -1416,9 +1620,10 @@ def height_page():
   <h1>Bed height and mattress thickness</h1>
   <p class="lead">How high a bed usually is, how the frame and the mattress add up, and how to tell if yours suits you.</p>
   <div class="answer"><b>Short answer.</b> A standard bed is about 25 in from the floor to the top of the mattress. Mattresses are usually 8 to 14 in thick, so the frame makes up the rest: about 14 in for a standard bed.</div>
-  <h2 style="margin:36px 0 8px">Three common heights, drawn to scale</h2>
-  <div class="hb-grid">{cards}</div>
-  <p class="fine">Example combinations. The 25 in standard and the 8–14 in mattress range are from Casper; the other heights are typical frame and mattress pairs.</p>
+  <h2 style="margin:36px 0 8px">Is your bed the right height for you?</h2>
+  <p>Pick the frame, the mattress and your height. The drawing does the knee test for you: sitting on the edge, your knees should be about level with your hips.</p>
+  {height_scene()}
+  <p class="fine">The 25 in standard and the 8–14 in mattress range are from Casper; the frame heights are typical examples.</p>
   <div class="prose"><h2>The knee test</h2><p>Sit on the edge of the mattress with your feet flat on the floor. Knees at about 90° means the height suits you. Taller people usually prefer a higher bed; a bed around 30 in or more can be hard to get into if you are shorter than average.</p>
   <p>A thicker mattress also needs deeper fitted sheets: check the pocket depth in the <a href="/sheet-sizes/">sheet size chart</a>.</p></div>
   <p>Height is one half of the fit; the other is how much floor the bed takes. Check that in the <a href="/room-planner/">room planner</a>.</p>
