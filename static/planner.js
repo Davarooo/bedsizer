@@ -209,34 +209,46 @@
     var vw = Math.round(2 * M + W * S), vh = Math.round(2 * M + L * S), o = [];
     o.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + vw + ' ' + vh + '" role="img" aria-label="' +
       esc('Top view of a ' + feet(W / 12, unit) + ' by ' + feet(L / 12, unit) + ' bedroom with a ' + B.name + ' bed and ' + s.items.length + ' pieces of furniture, drawn to scale') + '">');
-    o.push('<defs><pattern id="' + id + 'oak" width="36" height="216" patternUnits="userSpaceOnUse"><rect width="36" height="216" fill="#E6D3B3"/><rect width="12" height="216" fill="#E9D8BB"/><rect x="24" width="12" height="216" fill="#E1CCA9"/>' +
-      '<path d="M12 0V216M24 0V216M36 0V216M0 70H12M12 150H24M24 30H36" stroke="#CDB48E" stroke-width=".8"/><path d="M3 10c2 20-2 40 0 60M17 90c2 20-2 40 0 60M30 40c-2 25 2 45 0 70" stroke="#D5BE99" stroke-width=".6" fill="none"/></pattern>' +
-      '<pattern id="' + id + 'rug" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="18" height="18" fill="#AFC7BC"/><path d="M0 9h18M9 0v18" stroke="#A3BDB1"/></pattern>' +
-      '<radialGradient id="' + id + 'lamp"><stop offset="0" stop-color="#FFE7B0" stop-opacity=".9"/><stop offset="1" stop-color="#FFE7B0" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="' + id + 'duv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7F1E7"/><stop offset="1" stop-color="#EADFCD"/></linearGradient>' +
-      '<linearGradient id="' + id + 'wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9B7352"/><stop offset="1" stop-color="#7E5A3D"/></linearGradient>' +
-      '<linearGradient id="' + id + 'pil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#EEE6D8"/></linearGradient>' +
-      '<filter id="' + id + 'sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#3B2A1A" flood-opacity=".22"/></filter>' +
+    o.push('<defs><pattern id="' + id + 'oak" width="67.5" height="324" patternUnits="userSpaceOnUse"><rect width="67.5" height="324" fill="#D8B88E"/>' +
+      '<rect width="22.5" height="324" fill="#DDBE95"/><rect x="22.5" width="22.5" height="324" fill="#D2B185"/><rect x="45" width="22.5" height="324" fill="#DABB90"/>' +
+      '<path d="M22.5 0V324M45 0V324M67.5 0V324M0 99H22.5M22.5 225H45M45 40H67.5M45 275H67.5" stroke="#B9966C" stroke-width="1.4"/>' +
+      '<path d="M6 14c2 27-2 54 0 81M16 135c2 31-2 58 0 85M32 54c-2 36 2 63 0 99M39 243c2 22-2 45 0 63M56 117c2 31-2 58 0 90" stroke="#C9A77C" stroke-width="1" fill="none"/></pattern>' +
+      '<pattern id="' + id + 'rug" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#4F6B5F"/><path d="M0 6h12" stroke="#567366" stroke-width="1.2"/></pattern>' +
+      '<pattern id="' + id + 'quilt" width="54" height="54" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0H54M0 0V54" stroke="#B9A383" stroke-width="1.1" opacity=".55"/></pattern>' +
+      '<pattern id="' + id + 'tuft" width="31.5" height="19" patternUnits="userSpaceOnUse"><circle cx="15.75" cy="9.5" r="2.4" fill="#2F4A43" opacity=".7"/></pattern>' +
+      '<radialGradient id="' + id + 'lamp"><stop offset="0" stop-color="#FFE2A0" stop-opacity=".85"/><stop offset="1" stop-color="#FFE2A0" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="' + id + 'shade" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#FFF8E6"/><stop offset=".55" stop-color="#F3E2BE"/><stop offset="1" stop-color="#D6BE8E"/></radialGradient>' +
+      '<linearGradient id="' + id + 'duv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#DCCBB0"/><stop offset=".1" stop-color="#E8DAC4"/><stop offset=".9" stop-color="#E8DAC4"/><stop offset="1" stop-color="#DCCBB0"/></linearGradient>' +
+      '<linearGradient id="' + id + 'foldg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFCF6"/><stop offset=".7" stop-color="#F3ECDF"/><stop offset="1" stop-color="#E0D3BE"/></linearGradient>' +
+      '<linearGradient id="' + id + 'sheet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EFE8DC"/><stop offset=".08" stop-color="#FBF7F0"/><stop offset=".5" stop-color="#FFFDF9"/><stop offset=".92" stop-color="#FBF7F0"/><stop offset="1" stop-color="#EFE8DC"/></linearGradient>' +
+      '<linearGradient id="' + id + 'wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9C7A5A"/><stop offset="1" stop-color="#7A5B42"/></linearGradient>' +
+      '<linearGradient id="' + id + 'hbu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#809C92"/><stop offset="1" stop-color="#5A766C"/></linearGradient>' +
+      '<linearGradient id="' + id + 'oakl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E2CDAA"/><stop offset="1" stop-color="#CDB28A"/></linearGradient>' +
+      '<radialGradient id="' + id + 'pil" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#FAF5EC"/><stop offset=".85" stop-color="#EDE3D3"/><stop offset="1" stop-color="#DFD2BE"/></radialGradient>' +
+      '<filter id="' + id + 'sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#3B2A1A" flood-opacity=".3"/></filter>' +
       '<clipPath id="' + id + 'c"><rect x="' + M + '" y="' + M + '" width="' + P(W) + '" height="' + P(L) + '"/></clipPath></defs>');
     o.push('<rect width="' + vw + '" height="' + vh + '" fill="#F3EDE3"/>');
     o.push('<g clip-path="url(#' + id + 'c)"><rect x="' + M + '" y="' + M + '" width="' + P(W) + '" height="' + P(L) + '" fill="url(#' + id + 'oak)"/>');
     var rw = Math.min(W - 16, B.w + 30), rh = Math.min(L - B.h * 0.55 - 8, B.h * 0.65 + 10);
-    if (rh > 20) o.push('<rect x="' + X((W - rw) / 2) + '" y="' + X(B.h * 0.55) + '" width="' + P(rw) + '" height="' + P(rh) + '" rx="6" fill="url(#' + id + 'rug)" stroke="#5E8A7E" stroke-width="5"/>');
+    if (rh > 20) o.push('<rect x="' + X((W - rw) / 2) + '" y="' + X(B.h * 0.55) + '" width="' + P(rw) + '" height="' + P(rh) + '" rx="6" fill="url(#' + id + 'rug)" filter="url(#' + id + 'sh)"/>' +
+      '<rect x="' + X((W - rw) / 2 + 2.2) + '" y="' + X(B.h * 0.55 + 2.2) + '" width="' + P(rw - 4.4) + '" height="' + P(rh - 4.4) + '" rx="3" fill="none" stroke="#E6D9C2" stroke-width="2.4"/>' +
+      '<rect x="' + X((W - rw) / 2 + 4.2) + '" y="' + X(B.h * 0.55 + 4.2) + '" width="' + P(rw - 8.4) + '" height="' + P(rh - 8.4) + '" rx="2" fill="none" stroke="#E6D9C2" stroke-width="1.1" opacity=".6"/>');
     s.items.forEach(function (it) { if (it.kind === 'nightstand') o.push('<circle cx="' + X(it.x + it.w / 2) + '" cy="' + X(it.y + it.h / 2) + '" r="' + P(22) + '" fill="url(#' + id + 'lamp)"/>'); });
     o.push('</g>');
 
     /* bed */
     o.push('<g data-piece="bed"><g filter="url(#' + id + 'sh)"><rect x="' + X(B.x) + '" y="' + X(B.y) + '" width="' + P(B.w) + '" height="' + P(B.h) + '" rx="8" fill="url(#' + id + 'wood)"/></g>');
-    o.push('<rect x="' + X(B.x - 1) + '" y="' + X(0) + '" width="' + P(B.w + 2) + '" height="' + P(4) + '" rx="3" fill="#6E4E34"/>');
-    var mx = B.x + (B.w - B.mw) / 2, my = 4 + (B.h - 4 - B.ml) / 2;
-    o.push('<rect x="' + X(mx) + '" y="' + X(my) + '" width="' + P(B.mw) + '" height="' + P(B.ml) + '" rx="9" fill="#FBF8F2" stroke="#E2D7C5"/>');
-    o.push('<rect x="' + X(mx) + '" y="' + X(my + 25) + '" width="' + P(B.mw) + '" height="' + P(B.ml - 25) + '" rx="9" fill="url(#' + id + 'duv)" stroke="#E2D7C5"/>');
-    o.push('<rect x="' + X(mx) + '" y="' + X(my + 25) + '" width="' + P(B.mw) + '" height="' + P(6) + '" fill="#EFE5D3"/>');
-    [0.25, 0.5, 0.75].forEach(function (f) { o.push('<path d="M' + X(mx + B.mw * f) + ' ' + X(my + 34) + ' q' + P(3) + ' ' + P(16) + ' ' + P(-1) + ' ' + P(Math.max(8, B.ml - 50)) + '" stroke="#E0D3BE" stroke-width="2" fill="none" stroke-linecap="round"/>'); });
+    o.push('<g filter="url(#' + id + 'sh)"><rect x="' + X(B.x - 1) + '" y="' + X(0) + '" width="' + P(B.w + 2) + '" height="' + P(4.6) + '" rx="' + P(1.6) + '" fill="url(#' + id + 'hbu)"/></g>' +
+      '<rect x="' + X(B.x - 1) + '" y="' + X(0) + '" width="' + P(B.w + 2) + '" height="' + P(4.6) + '" rx="' + P(1.6) + '" fill="url(#' + id + 'tuft)"/>');
+    var mx = B.x + (B.w - B.mw) / 2, my = 4 + (B.h - 4 - B.ml) / 2, fold = my + 25;
+    o.push('<rect x="' + X(mx) + '" y="' + X(my) + '" width="' + P(B.mw) + '" height="' + P(B.ml) + '" rx="9" fill="url(#' + id + 'sheet)" stroke="#D9CCB6"/>');
+    o.push('<g filter="url(#' + id + 'sh)"><rect x="' + X(mx - 0.8) + '" y="' + X(fold) + '" width="' + P(B.mw + 1.6) + '" height="' + P(B.ml - 24.2) + '" rx="10" fill="url(#' + id + 'duv)"/></g>');
+    o.push('<rect x="' + X(mx - 0.8) + '" y="' + X(fold) + '" width="' + P(B.mw + 1.6) + '" height="' + P(B.ml - 24.2) + '" rx="10" fill="url(#' + id + 'quilt)"/>');
+    o.push('<rect x="' + X(mx - 0.8) + '" y="' + X(fold) + '" width="' + P(B.mw + 1.6) + '" height="' + P(6) + '" rx="8" fill="url(#' + id + 'foldg)"/>');
     o.push('<rect x="' + X(mx) + '" y="' + X(my + B.ml - 11) + '" width="' + P(B.mw) + '" height="' + P(9) + '" fill="#C2603A" opacity=".85"/>');
     var two = B.mw >= 50, pw = two ? (B.mw - 12) / 2 : B.mw - 8;
-    o.push('<rect x="' + X(mx + 4) + '" y="' + X(my + 4) + '" width="' + P(pw) + '" height="' + P(14) + '" rx="' + P(5) + '" fill="url(#' + id + 'pil)" stroke="#DCD0BC"/>');
-    if (two) o.push('<rect x="' + X(mx + 8 + pw) + '" y="' + X(my + 4) + '" width="' + P(pw) + '" height="' + P(14) + '" rx="' + P(5) + '" fill="url(#' + id + 'pil)" stroke="#DCD0BC"/>');
+    o.push('<g filter="url(#' + id + 'sh)"><rect x="' + X(mx + 4) + '" y="' + X(my + 4) + '" width="' + P(pw) + '" height="' + P(14) + '" rx="' + P(5) + '" fill="url(#' + id + 'pil)"/>' +
+      (two ? '<rect x="' + X(mx + 8 + pw) + '" y="' + X(my + 4) + '" width="' + P(pw) + '" height="' + P(14) + '" rx="' + P(5) + '" fill="url(#' + id + 'pil)"/>' : '') + '</g>');
     o.push('</g>');
 
     /* furniture */
@@ -246,11 +258,11 @@
       if (it.kind === 'chair') {
         o.push('<g filter="url(#' + id + 'sh)"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + P(8) + '" fill="#6E8F84"/></g><rect x="' + (x + P(5)) + '" y="' + (y + P(5)) + '" width="' + (w - P(10)) + '" height="' + (h - P(10)) + '" rx="' + P(6) + '" fill="#7FA392"/>');
       } else if (it.kind === 'desk') {
-        o.push('<g filter="url(#' + id + 'sh)"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="#D9C7A8" stroke="#BFA57E"/></g>');
+        o.push('<g filter="url(#' + id + 'sh)"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="url(#' + id + 'oakl)"/></g>');
         var lw = Math.min(w, h) * 0.45, lx = w >= h ? x + w * 0.18 - lw / 2 : cx - lw / 2, ly = w >= h ? cy - lw * 0.35 : y + h * 0.18 - lw * 0.35;
         o.push('<rect x="' + lx + '" y="' + ly + '" width="' + lw + '" height="' + lw * 0.7 + '" rx="2" fill="#3A3633"/>');
       } else if (it.kind === 'nightstand') {
-        o.push('<g filter="url(#' + id + 'sh)"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" fill="url(#' + id + 'wood)"/></g><circle cx="' + cx + '" cy="' + cy + '" r="' + P(4.2) + '" fill="#FFF1CF" stroke="#E9C987" stroke-width="1.5"/>');
+        o.push('<g filter="url(#' + id + 'sh)"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="5" fill="url(#' + id + 'wood)"/></g><circle cx="' + cx + '" cy="' + cy + '" r="' + P(5) + '" fill="url(#' + id + 'shade)"/>');
       } else {
         var fill = it.kind === 'wardrobe' ? '#8A6447' : it.kind === 'bench' ? '#B4886A' : it.kind === 'custom' ? '#9EB2AA' : 'url(#' + id + 'wood)';
         o.push('<g filter="url(#' + id + 'sh)"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="4" fill="' + fill + '"/></g>');
