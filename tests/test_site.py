@@ -299,7 +299,8 @@ def test_dimensions_lookup_page_lists_every_size():
 def test_pillow_and_headboard_pages_have_scale_drawings_sources_and_links():
     p = (DIST / "pillow-sizes" / "index.html").read_text()
     h = (DIST / "headboard-sizes" / "index.html").read_text()
-    assert p.count("<svg") >= len(build.PILLOW_BEDS) and "20 × 36 in" in p and "sleepfoundation.org" in p
+    assert "data-ps" in p and p.count('class="ps-pil"') == 3 and "Two queen pillows" in p and "King: 3 × standard" in p
+    assert "20 × 36 in" in p and "sleepfoundation.org" in p
     assert h.count("<svg") >= 5 and "62–64 in" in h and "casper.com" in h and "saatva.com" in h
     sm = (DIST / "sitemap.xml").read_text()
     assert "/pillow-sizes/" in sm and "/headboard-sizes/" in sm
