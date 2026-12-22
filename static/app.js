@@ -237,9 +237,62 @@
     root.addEventListener('input', run); root.addEventListener('change', run);
   });
 
+  /* Pillow scene (pillow-sizes): same geometry as ps_geom in build.py, in a 760 × 640 frame at 6 px per inch. */
+  function PillowScene(root) {
+    var s = { bed: root.getAttribute('data-bed'), pil: root.getAttribute('data-pil') };
+    var bedBtns = root.querySelectorAll('[data-psbed]'), pilBtns = root.querySelectorAll('[data-pspil]');
+    var q = function (c) { return root.querySelector(c); };
+    var pct = function (el, x, y, w, h) {
+      el.style.left = (x / 7.6) + '%'; el.style.top = (y / 6.4) + '%'; el.style.width = (w / 7.6) + '%'; el.style.height = (h / 6.4) + '%';
+    };
+    var ns = root.querySelectorAll('.ps-ns'), pils = root.querySelectorAll('.ps-pil'), spares = root.querySelectorAll('.ps-spare');
+    this.render = function () {
+      var bb = root.querySelector('[data-psbed="' + s.bed + '"]'), pb = root.querySelector('[data-pspil="' + s.pil + '"]');
+      var W = +bb.getAttribute('data-w'), L = +pb.getAttribute('data-l'), name = pb.getAttribute('data-name');
+      var bedName = bb.firstChild.textContent, f = function (v) { return D.len(v, unit); };
+      var S = 6, CX = 380, n = Math.max(1, Math.min(3, Math.floor((W + 2) / L))), spare = W - n * L;
+      var step = (n > 1 && spare < 0) ? (W - L) / (n - 1) : L, row = (n - 1) * step + L, start = (W - row) / 2;
+      var bw = W * S, bx = CX - bw / 2, rx = bx + start * S, rug = Math.min(720, bw + 210), zone = Math.max(0, start * S - 8);
+      pct(q('.ps-rug'), CX - rug / 2, 318, rug, 300);
+      pct(ns[0], bx - 144, 38, 120, 96); pct(ns[1], bx + bw + 24, 38, 120, 96);
+      pct(q('.ps-frame'), bx - 8, 46, bw + 16, 500); pct(q('.ps-head-b'), bx - 14, 30, bw + 28, 26);
+      pct(q('.ps-mat'), bx, 56, bw, 480); pct(q('.ps-duv'), bx - 7, 214, bw + 14, 336);
+      pct(root.querySelector('.ps-dim:not(.ps-dim-w)'), rx, 190, row * S, 14); pct(q('.ps-dim-w'), bx, 567, bw, 16);
+      pct(spares[0], bx + 4, 68, zone, 116); pct(spares[1], rx + row * S + 4, 68, zone, 116);
+      for (var i = 0; i < 3; i++) {
+        pils[i].hidden = i >= n;
+        if (i < n) pct(pils[i], bx + (start + i * step) * S, 64, L * S, 120);
+      }
+      spares.forEach(function (sp) { sp.hidden = spare <= 0; var c = sp.firstChild; c.hidden = zone < 46; c.textContent = '+' + f(spare / 2); });
+      q('.ps-rowlab').textContent = n + ' × ' + f(L) + ' = ' + f(n * L);
+      var ov = q('.ps-over'); ov.hidden = spare >= 0; ov.textContent = 'Pressed together ' + f(-spare);
+      q('.ps-bedlab').textContent = bedName + ' mattress · ' + f(W);
+      var v = q('.ps-verdict');
+      v.className = 'ps-verdict ' + (spare >= 0 ? 'good' : 'tight');
+      v.textContent = spare >= 6 ? 'Room to spare' : spare >= 0 ? 'Fills the width' : 'Snug fit';
+      q('.ps-head').textContent = ['', 'One', 'Two', 'Three'][n] + ' ' + name.toLowerCase() + ' pillow' + (n > 1 ? 's' : '');
+      q('.ps-line').textContent = spare > 0 ? f(spare / 2) + ' of open sheet on each side of the row.'
+        : spare === 0 ? 'The row matches the mattress edge to edge.' : 'They press together by ' + f(-spare) + ', which still lies flat.';
+      q('.ps-scene').setAttribute('aria-label', 'Top view of a ' + bedName + ' bed with ' + n + ' ' + name + ' pillow' + (n > 1 ? 's' : '') + ', nightstands and a rug, drawn to scale');
+      var rec = bb.getAttribute('data-rec');
+      bedBtns.forEach(function (b) { b.setAttribute('aria-pressed', b === bb ? 'true' : 'false'); });
+      pilBtns.forEach(function (b) {
+        b.setAttribute('aria-pressed', b === pb ? 'true' : 'false');
+        b.querySelector('.ps-best').hidden = b.getAttribute('data-pspil') !== rec;
+      });
+    };
+    var self = this;
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-psbed]'), p = e.target.closest('[data-pspil]');
+      if (b) { s.bed = b.getAttribute('data-psbed'); s.pil = b.getAttribute('data-rec'); self.render(); }
+      else if (p) { s.pil = p.getAttribute('data-pspil'); self.render(); }
+    });
+  }
+
   var tools = [];
   document.querySelectorAll('[data-finder]').forEach(function (el) { tools.push(new Finder(el)); });
   document.querySelectorAll('[data-tool]').forEach(function (el) { tools.push(new Tool(el)); });
+  document.querySelectorAll('[data-ps]').forEach(function (el) { tools.push(new PillowScene(el)); });
   try {
     var params = new URLSearchParams(location.search);
     if (params.get('bed') && tools[0]) tools[0].load(params);

@@ -888,16 +888,99 @@ PILLOW_SOURCES = [("Sleep Foundation: pillow sizes", "https://www.sleepfoundatio
                   ("Casper: pillow sizes", "https://casper.com/blog/pillow-sizes")]
 
 
+PS_BEDS = [("twin", "standard"), ("full", "standard"), ("queen", "queen"), ("king", "king"), ("california-king", "king")]
+PS_PILLOWS = [("standard", "Standard", 26), ("queen", "Queen", 30), ("king", "King", 36)]
+
+
+def ps_geom(W, L):
+    """Where every piece of the pillow scene goes, in a 760 × 640 frame at 6 px per inch. app.js repeats this math."""
+    S, CX = 6, 380
+    n = max(1, min(3, int((W + 2) // L)))
+    spare = W - n * L
+    step = (W - L) / (n - 1) if n > 1 and spare < 0 else L
+    row = (n - 1) * step + L
+    start = (W - row) / 2
+    bw = W * S
+    bx = CX - bw / 2
+    rx = bx + start * S
+    rug = min(720, bw + 210)
+    zone = max(0, start * S - 8)
+    g = {"rug": (CX - rug / 2, 318, rug, 300), "nsl": (bx - 144, 38, 120, 96), "nsr": (bx + bw + 24, 38, 120, 96),
+         "frame": (bx - 8, 46, bw + 16, 500), "head": (bx - 14, 30, bw + 28, 26), "mat": (bx, 56, bw, 480),
+         "duv": (bx - 7, 214, bw + 14, 336), "row": (rx, 190, row * S, 14), "bedline": (bx, 567, bw, 16),
+         "spl": (bx + 4, 68, zone, 116), "spr": (rx + row * S + 4, 68, zone, 116)}
+    for i in range(3):
+        g[f"p{i}"] = (bx + (start + i * step) * S if i < n else 0, 64, L * S, 120)
+    return n, spare, row, zone, g
+
+
+def ps_style(box):
+    x, y, w, h = box
+    return f"left:{x / 7.6:.3f}%;top:{y / 6.4:.3f}%;width:{w / 7.6:.3f}%;height:{h / 6.4:.3f}%"
+
+
+def pillow_scene(bed="queen", pil="queen"):
+    """A bed seen from above with its pillows, to scale. Rendered for one pair; app.js lets the reader change both."""
+    P = {x[0]: x for x in PS_PILLOWS}
+    b, (_, pn, L) = BY_ID[bed], P[pil]
+    n, spare, row, zone, g = ps_geom(b["w"], L)
+    st = {k: ps_style(v) for k, v in g.items()}
+    word = ["", "One", "Two", "Three"][n]
+    verdict, cls = (("Room to spare", "good") if spare >= 6 else ("Fills the width", "good") if spare >= 0 else ("Snug fit", "tight"))
+    sentence = (f"{spare / 2:g} in of open sheet on each side of the row." if spare > 0 else
+                "The row matches the mattress edge to edge." if spare == 0 else
+                f"They press together by {-spare:g} in, which still lies flat.")
+    rec = dict(PS_BEDS)
+    beds = "".join(f'<button type="button" data-psbed="{bid}" data-w="{BY_ID[bid]["w"]}" data-rec="{r}" style="--g:{BY_ID[bid]["w"]}" '
+                   f'aria-pressed="{"true" if bid == bed else "false"}"><span>{"Cal King" if bid == "california-king" else e(BY_ID[bid]["name"])}</span><span data-len="{BY_ID[bid]["w"]}">{BY_ID[bid]["w"]} in</span></button>'
+                   for bid, r in PS_BEDS)
+    pils = "".join(f'<button type="button" data-pspil="{pid}" data-l="{l}" data-name="{nm}" aria-pressed="{"true" if pid == pil else "false"}">'
+                   f'<span class="ps-mini" style="--w:{l * 2.5:g}px;width:var(--w)"></span><span class="ps-pn"><b>{nm}</b><span data-dims="20x{l}">20 × {l} in</span></span>'
+                   f'<span class="ps-best"{"" if rec[bed] == pid else " hidden"}>Best match</span></button>'
+                   for pid, nm, l in PS_PILLOWS)
+    pillows = "".join(f'<div class="ps-pil" style="{st[f"p{i}"]};z-index:{5 + i}"{"" if i < n else " hidden"}></div>' for i in range(3))
+
+    def hid(c):
+        return "" if c else " hidden"
+    return f'''<div class="tool ps" data-ps data-bed="{bed}" data-pil="{pil}">
+  <div class="tool-controls">
+    <div><div class="label">Mattress</div><div class="beds" role="group" aria-label="Mattress">{beds}</div></div>
+    <div><div class="label">Pillow</div><div class="ps-pils" role="group" aria-label="Pillow">{pils}</div></div>
+    <div class="ps-result" aria-live="polite">
+      <span class="ps-verdict {cls}">{verdict}</span>
+      <span class="ps-head">{word} {e(pn.lower())} pillow{"s" if n > 1 else ""}</span>
+      <span class="ps-line">{sentence}</span>
+    </div>
+  </div>
+  <figure class="tool-figure ps-fig">
+    <div class="ps-scene" role="img" aria-label="Top view of a {e(b["name"])} bed with {n} {e(pn)} pillows, nightstands and a rug, drawn to scale">
+      <div class="ps-wall"></div>
+      <div class="ps-rug" style="{st["rug"]}"></div>
+      <div class="ps-ns" style="{st["nsl"]}"><i class="ps-lamp"></i></div>
+      <div class="ps-ns" style="{st["nsr"]}"><i class="ps-lamp"></i><i class="ps-book"></i></div>
+      <div class="ps-frame" style="{st["frame"]}"></div>
+      <div class="ps-head-b" style="{st["head"]}"></div>
+      <div class="ps-mat" style="{st["mat"]}"></div>
+      <div class="ps-duv" style="{st["duv"]}"><i></i></div>
+      <div class="ps-spare" style="{st["spl"]}"{hid(spare > 0)}><b{hid(zone >= 46)}>+{spare / 2:g} in</b></div>
+      <div class="ps-spare" style="{st["spr"]}"{hid(spare > 0)}><b{hid(zone >= 46)}>+{spare / 2:g} in</b></div>
+      {pillows}
+      <div class="ps-dim" style="{st["row"]}"></div>
+      <span class="ps-chip ps-rowlab">{n} × {L} in = {n * L} in</span>
+      <span class="ps-chip ps-over"{hid(spare < 0)}>Pressed together {-spare:g} in</span>
+      <div class="ps-dim ps-dim-w" style="{st["bedline"]}"></div>
+      <span class="ps-chip ps-bedlab">{e(b["name"])} mattress · {b["w"]} in</span>
+    </div>
+    <figcaption class="fine">Top view, drawn to scale. Nightstands are 20 in wide.</figcaption>
+  </figure>
+</div>'''
+
+
 def pillows_page():
     P = {x[0]: x for x in PILLOWS}
     rows = "".join(f'<tr><td><b>{e(n)}</b></td><td class="m">{d} × {w} in</td><td class="m hide-sm">{round(d * 2.54)} × {round(w * 2.54)} cm</td><td>{e(use)}</td></tr>'
                    for _, n, d, w, use in PILLOWS)
-    cards = ""
-    for bid, pid, n in PILLOW_BEDS:
-        b, (_, pn, d, w, _u) = BY_ID[bid], P[pid]
-        spec = {"kind": "pillows", "bed": jsbed(b), "pillow": {"id": pid, "name": pn, "w": w, "d": d}, "n": n, "scale": 2.4}
-        cards += (f'<figure class="pillow-card">{svg("pil-" + bid + "-" + pid, spec)}<figcaption><b>{e(b["name"])}</b>: {n} × {e(pn.lower())} '
-                  f'<span class="m">({d} × {w} in)</span></figcaption></figure>')
+    combos = " · ".join(f"{e(BY_ID[bid]['name'])}: {n} × {e(P[pid][1].lower())}" for bid, pid, n in PILLOW_BEDS)
     faq = [
         ("What size pillow is best for a queen bed?", "Two queen pillows (20 × 30 in) cover a 60 inch queen mattress almost edge to edge. Two standard pillows (20 × 26 in) also work and leave about 8 inches of mattress showing."),
         ("How many pillows go on a king bed?", "Two king pillows (20 × 36 in) or three standard pillows (20 × 26 in). Either way they span about 72 to 78 inches, the full width of a 76 inch king."),
@@ -914,8 +997,9 @@ def pillows_page():
   <div class="table-wrap"><table><thead><tr><th>Pillow</th><th>Size</th><th class="hide-sm">In cm</th><th>Use it for</th></tr></thead><tbody>{rows}</tbody></table></div>
   <p class="fine">Width × length of the pillow itself. Fill and brand change it by an inch or so.</p>
   <h2 style="margin:44px 0 8px">How many pillows fit your bed</h2>
-  <p>Each drawing shows the mattress from above with the pillows at their real size.</p>
-  <div class="pillow-grid">{cards}</div>
+  <p>Pick a mattress and a pillow. The bed is drawn to scale, so what you see is what fits.</p>
+  {pillow_scene()}
+  <p class="fine">The usual pairs: {combos}.</p>
   <h2 style="margin-top:48px">See the bed in your room</h2>
   <p>Pick the bed and type your room to check the walkways around it. To place nightstands, a dresser and the door, open the <a href="/room-planner/">room planner</a>.</p>
   {tool("pillow-tool", "queen", 11, 12)}
