@@ -1165,12 +1165,107 @@ BUNKS = [("twin-twin", "Twin", 38, "Twin", 38), ("twin-full", "Twin", 38, "Full"
 BUNK_SOURCES = [("CPSC: bunk beds business guidance (16 CFR 1513)", "https://www.cpsc.gov/Business--Manufacturing/Business-Education/Business-Guidance/Bunk-Beds"),
                 ("Amerisleep: bunk bed mattress sizes", "https://amerisleep.com/blog/bunk-bed-mattress-sizes/")]
 
+BS_TYPES = [("twin-twin", "Twin", 38, "Twin", 38), ("twin-full", "Twin", 38, "Full", 54),
+            ("full-full", "Full", 54, "Full", 54), ("twin-queen", "Twin", 38, "Queen", 60)]
+BS_CEILS = [84, 90, 96, 108, 120]
+BS_MATS = [5, 6, 7, 8]
+BS_UP, BS_LOW, BS_LMT, BS_RAIL, BS_SIT = 52, 10, 8, 64, 28
+
+
+def bs_ft(i):
+    return f"{i // 12} ft" + (f" {i % 12} in" if i % 12 else "")
+
+
+def bs_geom(uw, lw, ceil, t):
+    """End view of a bunk in a 150 × 134 inch frame (floor at y=0, 4 in of floor below). app.js repeats this math."""
+    cx, fw = 78, max(uw, lw) + 4
+    fx = cx - fw / 2
+    head = ceil - BS_UP - t
+    g = {"slab": (0, ceil, 150, 134), "postl": (fx, 0, 3, BS_RAIL + 2), "postr": (fx + fw - 3, 0, 3, BS_RAIL + 2),
+         "ldeck": (fx, BS_LOW - 3, fw, 3), "lmat": (cx - lw / 2, BS_LOW, lw, BS_LMT),
+         "udeck": (fx, BS_UP - 3, fw, 3), "umat": (cx - uw / 2, BS_UP, uw, t), "rail": (fx, BS_RAIL - 3, fw, 3),
+         "ladder": (fx + fw + 1, 0, 8, BS_RAIL), "kid": (cx + uw / 2 - 17, BS_UP + t, 12, BS_SIT),
+         "adult": (8, 0, 16, 69), "dhead": (fx - 6, BS_UP + t, 4, head),
+         "dlow": (cx - lw / 2 + 3, BS_LOW + BS_LMT, 4, BS_UP - 3 - BS_LOW - BS_LMT)}
+    chips = {"chead": (fx - 8, BS_UP + t + head / 2), "clow": (cx - lw / 2 + 9, (BS_LOW + BS_LMT + BS_UP - 3) / 2),
+             "crail": (fx + fw + 11, BS_RAIL), "cceil": (3, ceil + 5)}
+    return head, BS_RAIL - BS_UP - t, BS_UP - 3 - BS_LOW - BS_LMT, g, chips
+
+
+def bs_box(b):
+    x, y, w, h = b
+    return f"left:{x / 1.5:.3f}%;top:{(130 - y - h) / 1.34:.3f}%;width:{w / 1.5:.3f}%;height:{h / 1.34:.3f}%"
+
+
+def bs_pt(p):
+    return f"left:{p[0] / 1.5:.3f}%;top:{(130 - p[1]) / 1.34:.3f}%"
+
+
+def bs_verdicts(head, rail):
+    hv = ("good", "Room to sit up") if head >= 33 else ("tight", "Kids can sit up, adults can't") if head >= 28 else ("no", "Too low to sit up")
+    rv = ("good", "Meets the 5 in rule") if rail >= 5 else ("no", "Below the 5 in rule")
+    return hv, rv
+
+
+def bunk_scene(typ="twin-twin", ceil=96, t=6):
+    """A bunk bed from the end, to scale, under a ceiling. Rendered for one setup; app.js lets the reader change it."""
+    T = {x[0]: x for x in BS_TYPES}
+    _, un, uw, ln, lw = T[typ]
+    head, rail, low, g, chips = bs_geom(uw, lw, ceil, t)
+    (hc, ht), (rc, rt) = bs_verdicts(head, rail)
+    ok = hc != "no" and rc != "no"
+    headline = f"Works with your {bs_ft(ceil)} ceiling" if ok else "Not right as set up"
+
+    def btns(attr, items, cur):
+        return "".join(f'<button type="button" data-{attr}="{v}" aria-pressed="{"true" if str(v) == str(cur) else "false"}" style="--g:1">'
+                       f'<span>{a}</span><span>{b}</span></button>' for v, a, b in items)
+    types = btns("bstype", [(k, f"{u} over", lo.lower()) for k, u, _, lo, _ in BS_TYPES], typ)
+    ceils = btns("bsceil", [(c, bs_ft(c).replace(" in", "″").replace(" ft", "′"), f'<span data-len="{c}">{c} in</span>') for c in BS_CEILS], ceil)
+    mats = btns("bsmat", [(m, nm, f'<span data-len="{m}">{m} in</span>') for m, nm in zip(BS_MATS, ["Thin", "Standard", "Thick", "Extra thick"])], t)
+    st = {k: bs_box(v) for k, v in g.items()}
+    cp = {k: bs_pt(v) for k, v in chips.items()}
+    return f'''<div class="tool bs" data-bs data-type="{typ}" data-ceil="{ceil}" data-mat="{t}">
+  <div class="tool-controls">
+    <div><div class="label">Bunk</div><div class="beds bs-types" role="group" aria-label="Bunk type">{types}</div></div>
+    <div><div class="label">Ceiling height</div><div class="beds" role="group" aria-label="Ceiling height">{ceils}</div></div>
+    <div><div class="label">Top mattress thickness</div><div class="beds" role="group" aria-label="Top mattress thickness">{mats}</div></div>
+    <div class="ps-result bs-result" aria-live="polite">
+      <span class="ps-head">{headline}</span>
+      <ul class="bs-checks">
+        <li><span class="bs-k">Top bunk to ceiling</span><b class="bs-v" data-v="head">{head} in</b><span class="bs-tag {hc}" data-t="head">{ht}</span></li>
+        <li><span class="bs-k">Guardrail above mattress</span><b class="bs-v" data-v="rail">{rail} in</b><span class="bs-tag {rc}" data-t="rail">{rt}</span></li>
+        <li><span class="bs-k">Bottom bunk sitting room</span><b class="bs-v" data-v="low">{low} in</b><span class="bs-tag good">Room to sit up</span></li>
+      </ul>
+    </div>
+  </div>
+  <figure class="tool-figure ps-fig">
+    <div class="bs-scene" role="img" aria-label="End view of a {un.lower()} over {ln.lower()} bunk bed under a {ceil} inch ceiling, to scale">
+      <div class="bs-floor"></div>
+      <div class="bs-adult" style="{st["adult"]}"></div>
+      <div class="bs-ladder" style="{st["ladder"]}"></div>
+      <div class="bs-post" style="{st["postl"]}"></div><div class="bs-post" style="{st["postr"]}"></div>
+      <div class="bs-deck" style="{st["ldeck"]}"></div>
+      <div class="bs-mat" style="{st["lmat"]}"></div>
+      <div class="bs-deck" style="{st["udeck"]}"></div>
+      <div class="bs-mat" style="{st["umat"]}"></div>
+      <div class="bs-kid{" hit" if head < BS_SIT else ""}" style="{st["kid"]}"></div>
+      <div class="bs-deck bs-rail" style="{st["rail"]}"></div>
+      <div class="bs-slab" style="{st["slab"]}"></div>
+      <div class="bs-vdim" style="{st["dhead"]}"></div>
+      <div class="bs-vdim" style="{st["dlow"]}"></div>
+      <span class="ps-chip bs-chip bs-r {hc}" style="{cp["chead"]}">{head} in to ceiling</span>
+      <span class="ps-chip bs-chip" style="{cp["clow"]}">{low} in sitting room</span>
+      <span class="ps-chip bs-chip {rc}" style="{cp["crail"]}">Rail +{rail} in</span>
+      <span class="ps-chip bs-chip bs-dark" style="{cp["cceil"]}">{bs_ft(ceil)} ceiling</span>
+    </div>
+    <figcaption class="fine">End view, drawn to scale. Example frame: top deck 52 in, rail top 64 in, bottom deck 10 in with an 8 in mattress. The person standing is 5 ft 9 in; the child sitting up is about 28 in tall seated.</figcaption>
+  </figure>
+  <script type="application/json" class="bs-data">{json.dumps({k: [u, w, lo, l] for k, u, w, lo, l in BS_TYPES})}</script>
+</div>'''
+
+
 
 def bunk_page():
-    cards = ""
-    for key, un, uw, ln, lw in BUNKS:
-        spec = {"key": key, "upper": {"name": un, "w": uw}, "lower": {"name": ln, "w": lw}, "ceil": 96, "lowDeck": 10, "upDeck": 52, "mt": 6, "lmt": 8, "guard": 6}
-        cards += f'<figure class="hb-card">{svg("bunk-" + key, {"kind": "bunk", "spec": spec, "scale": 2.0})}<figcaption><b>{un} over {ln.lower()}</b></figcaption></figure>'
     faq = [
         ("What size mattress goes on a bunk bed?", "Most bunk beds take a standard twin (38 × 75 in). Twin-over-full bunks take a twin on top and a full (54 × 75 in) below; dorm-style bunks take twin XL (38 × 80 in). Use the size and the maximum thickness on the bed's label."),
         ("How thick can a top bunk mattress be?", "Only as thick as the maker allows. US rules require the guardrail to rise at least 5 inches above the top of the mattress, so a thicker mattress than the label says makes the rail too low."),
@@ -1189,9 +1284,9 @@ def bunk_page():
     <tr><td><b>Full over full</b></td><td class="m">54 × 75 in</td><td class="m">54 × 75 in</td></tr>
     <tr><td><b>Twin over queen</b></td><td class="m">38 × 75 in</td><td class="m">60 × 80 in</td></tr>
   </tbody></table></div>
-  <h2 style="margin:40px 0 8px">How much room is left, drawn to scale</h2>
-  <p>End view under an 8 ft (96 in) ceiling. Example frame: bottom deck 10 in, top deck 52 in, an 8 in mattress below and a 6 in mattress on top. Check your bed's own heights.</p>
-  <div class="hb-grid">{cards}</div>
+  <h2 style="margin:40px 0 8px">Will a bunk bed fit under your ceiling?</h2>
+  <p>Pick the bunk, your ceiling height and the top mattress. The drawing is to scale and checks the three numbers that matter: room to sit up on top, the guardrail rule and room to sit up below.</p>
+  {bunk_scene()}
   <div class="prose"><h2>Safety rules that affect size</h2><ul>
     <li>The top bunk needs a guardrail on each side, and the tops of the rails must be at least 5 in above the mattress (CPSC, 16 CFR 1513).</li>
     <li>Bunks must be labeled with the right mattress size and thickness: use that label, not the frame's nominal size.</li>

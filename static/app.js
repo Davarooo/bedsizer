@@ -289,10 +289,59 @@
     });
   }
 
+  /* Bunk scene (bunk-bed-sizes): same geometry as bs_geom in build.py, in a 150 × 134 inch frame. */
+  function BunkScene(root) {
+    var T = JSON.parse(root.querySelector('.bs-data').textContent);
+    var s = { type: root.getAttribute('data-type'), ceil: +root.getAttribute('data-ceil'), mat: +root.getAttribute('data-mat') };
+    var UP = 52, LOW = 10, LMT = 8, RAIL = 64, SIT = 28;
+    var q = function (c) { return root.querySelector(c); }, all = function (c) { return root.querySelectorAll(c); };
+    var box = function (el, x, y, w, h) {
+      el.style.left = (x / 1.5) + '%'; el.style.top = ((130 - y - h) / 1.34) + '%'; el.style.width = (w / 1.5) + '%'; el.style.height = (h / 1.34) + '%';
+    };
+    var pt = function (el, x, y) { el.style.left = (x / 1.5) + '%'; el.style.top = ((130 - y) / 1.34) + '%'; };
+    var ft = function (i) { return unit === 'cm' ? (i * 0.0254).toFixed(2) + ' m' : Math.floor(i / 12) + ' ft' + (i % 12 ? ' ' + (i % 12) + ' in' : ''); };
+    var posts = all('.bs-post'), decks = all('.bs-deck:not(.bs-rail)'), mats = all('.bs-mat'), dims = all('.bs-vdim'), chips = all('.bs-chip');
+    this.render = function () {
+      var t = T[s.type], uw = t[1], lw = t[3], ceil = s.ceil, m = s.mat, f = function (v) { return D.len(v, unit); };
+      var cx = 78, fw = Math.max(uw, lw) + 4, fx = cx - fw / 2, head = ceil - UP - m, rail = RAIL - UP - m, low = UP - 3 - LOW - LMT;
+      box(q('.bs-slab'), 0, ceil, 150, 134);
+      box(posts[0], fx, 0, 3, RAIL + 2); box(posts[1], fx + fw - 3, 0, 3, RAIL + 2);
+      box(decks[0], fx, LOW - 3, fw, 3); box(mats[0], cx - lw / 2, LOW, lw, LMT);
+      box(decks[1], fx, UP - 3, fw, 3); box(mats[1], cx - uw / 2, UP, uw, m);
+      box(q('.bs-rail'), fx, RAIL - 3, fw, 3); box(q('.bs-ladder'), fx + fw + 1, 0, 8, RAIL);
+      var kid = q('.bs-kid'); box(kid, cx + uw / 2 - 17, UP + m, 12, SIT); kid.classList.toggle('hit', head < SIT);
+      box(dims[0], fx - 6, UP + m, 4, head); box(dims[1], cx - lw / 2 + 3, LOW + LMT, 4, low);
+      var hc = head >= 33 ? ['good', 'Room to sit up'] : head >= 28 ? ['tight', "Kids can sit up, adults can't"] : ['no', 'Too low to sit up'];
+      var rc = rail >= 5 ? ['good', 'Meets the 5 in rule'] : ['no', 'Below the 5 in rule'];
+      pt(chips[0], fx - 8, UP + m + head / 2); chips[0].className = 'ps-chip bs-chip bs-r ' + hc[0]; chips[0].textContent = f(head) + ' to ceiling';
+      pt(chips[1], cx - lw / 2 + 9, (LOW + LMT + UP - 3) / 2); chips[1].textContent = f(low) + ' sitting room';
+      pt(chips[2], fx + fw + 11, RAIL); chips[2].className = 'ps-chip bs-chip ' + rc[0]; chips[2].textContent = 'Rail +' + f(rail);
+      pt(chips[3], 3, ceil + 5); chips[3].textContent = ft(ceil) + ' ceiling';
+      q('[data-v="head"]').textContent = f(head); q('[data-v="rail"]').textContent = f(rail); q('[data-v="low"]').textContent = f(low);
+      var th = q('[data-t="head"]'), tr = q('[data-t="rail"]');
+      th.className = 'bs-tag ' + hc[0]; th.textContent = hc[1]; tr.className = 'bs-tag ' + rc[0]; tr.textContent = rc[1];
+      q('.bs .ps-head').textContent = (hc[0] !== 'no' && rc[0] !== 'no') ? 'Works with your ' + ft(ceil) + ' ceiling' : 'Not right as set up';
+      q('.bs-scene').setAttribute('aria-label', 'End view of a ' + t[0].toLowerCase() + ' over ' + t[2].toLowerCase() + ' bunk bed under a ' + ceil + ' inch ceiling, to scale');
+      [['bstype', s.type], ['bsceil', s.ceil], ['bsmat', s.mat]].forEach(function (p) {
+        all('[data-' + p[0] + ']').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-' + p[0]) === String(p[1]) ? 'true' : 'false'); });
+      });
+    };
+    var self = this;
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-bstype],[data-bsceil],[data-bsmat]');
+      if (!b) return;
+      if (b.hasAttribute('data-bstype')) s.type = b.getAttribute('data-bstype');
+      if (b.hasAttribute('data-bsceil')) s.ceil = +b.getAttribute('data-bsceil');
+      if (b.hasAttribute('data-bsmat')) s.mat = +b.getAttribute('data-bsmat');
+      self.render();
+    });
+  }
+
   var tools = [];
   document.querySelectorAll('[data-finder]').forEach(function (el) { tools.push(new Finder(el)); });
   document.querySelectorAll('[data-tool]').forEach(function (el) { tools.push(new Tool(el)); });
   document.querySelectorAll('[data-ps]').forEach(function (el) { tools.push(new PillowScene(el)); });
+  document.querySelectorAll('[data-bs]').forEach(function (el) { tools.push(new BunkScene(el)); });
   try {
     var params = new URLSearchParams(location.search);
     if (params.get('bed') && tools[0]) tools[0].load(params);
