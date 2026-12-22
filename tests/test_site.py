@@ -301,7 +301,7 @@ def test_pillow_and_headboard_pages_have_scale_drawings_sources_and_links():
     h = (DIST / "headboard-sizes" / "index.html").read_text()
     assert "data-ps" in p and p.count('class="ps-pil"') == 3 and "Two queen pillows" in p and "King: 3 × standard" in p
     assert "20 × 36 in" in p and "sleepfoundation.org" in p
-    assert h.count("<svg") >= 5 and "62–64 in" in h and "casper.com" in h and "saatva.com" in h
+    assert "data-hs" in h and "62 in headboard" in h and "62–64 in" in h and "casper.com" in h and "saatva.com" in h
     sm = (DIST / "sitemap.xml").read_text()
     assert "/pillow-sizes/" in sm and "/headboard-sizes/" in sm
     q = (DIST / "bed-sizes" / "queen" / "index.html").read_text()
@@ -359,3 +359,9 @@ def test_bunk_scene_checks_ceiling_and_guardrail():
     head, rail, low, _, _ = build.bs_geom(38, 38, 84, 6)
     assert (head, rail, low) == (26, 6, 31)
     assert build.bs_verdicts(26, 6)[0][0] == "no" and build.bs_verdicts(38, 4)[1][0] == "no"
+
+
+def test_headboard_scene_flags_wrong_widths():
+    assert build.hs_verdict((62 - 60) / 2)[0] == "good"
+    assert build.hs_verdict((62 - 54) / 2)[0] == "tight"
+    assert build.hs_verdict((80 - 60) / 2)[0] == "no" and build.hs_verdict((74 - 76) / 2)[0] == "no"
