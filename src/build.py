@@ -1047,9 +1047,7 @@ def headboards_page():
   <h2 style="margin:44px 0 8px">Each headboard, drawn to scale</h2>
   <p>Front view: the bed on a 13 in frame with an 11 in mattress, against the wall.</p>
   <div class="hb-grid">{cards}</div>
-  <h2 style="margin-top:48px">Try the bed with its headboard in your room</h2>
-  <p>A headboard adds a couple of inches to the footprint. The tool starts with a slim frame (+2 in); switch to a headboard and footboard (+4 × 8 in) if yours has both. For the whole layout, use the <a href="/room-planner/">room planner</a>.</p>
-  {tool("headboard-tool", "queen", 11, 12, frame="2x2")}
+  <p>A headboard adds about 2 in to the bed's length, or 4 × 8 in with a footboard too. To see that in your own room, open the <a href="/room-planner/">room planner</a>.</p>
 </section>
 {ad("headboards-1")}
 <section class="wrap section" style="padding-top:0">
@@ -1292,9 +1290,7 @@ def bunk_page():
     <li>Bunks must be labeled with the right mattress size and thickness: use that label, not the frame's nominal size.</li>
     <li>A gap between mattress and frame is an entrapment risk. The mattress should fit snugly.</li></ul>
   <p>For the floor space it takes, a bunk uses the footprint of its bottom bed plus the frame: see <a href="/bed-frame-sizes/twin/">twin bed frame dimensions</a> and <a href="/bed-frame-sizes/full/">full</a>.</p></div>
-  <h2 style="margin-top:48px">Will the bunk fit the room's floor?</h2>
-  <p>Pick the bottom bed (twin or full) and type the room. The tool starts with a platform frame (+4 in), close to a bunk's footprint. To add a desk and a dresser, open the <a href="/room-planner/">room planner</a>.</p>
-  {tool("bunk-tool", "twin", 10, 11, frame="4x4")}
+  <p>To place the bunk in your room with a desk and a dresser, open the <a href="/room-planner/">room planner</a>.</p>
 </section>
 {ad("bunk-1")}
 <section class="wrap section" style="padding-top:0">{faq_h}<div class="prose"><h2>Sources</h2><ul>{src_list(BUNK_SOURCES)}</ul></div></section>'''
@@ -1326,9 +1322,7 @@ def height_page():
   <p class="fine">Example combinations. The 25 in standard and the 8–14 in mattress range are from Casper; the other heights are typical frame and mattress pairs.</p>
   <div class="prose"><h2>The knee test</h2><p>Sit on the edge of the mattress with your feet flat on the floor. Knees at about 90° means the height suits you. Taller people usually prefer a higher bed; a bed around 30 in or more can be hard to get into if you are shorter than average.</p>
   <p>A thicker mattress also needs deeper fitted sheets: check the pocket depth in the <a href="/sheet-sizes/">sheet size chart</a>.</p></div>
-  <h2 style="margin-top:48px">Check the floor space too</h2>
-  <p>Height is one half of the fit; the other is how much floor the bed takes. Type your room below, or lay out the whole bedroom in the <a href="/room-planner/">room planner</a>.</p>
-  {tool("height-tool", "queen", 11, 12)}
+  <p>Height is one half of the fit; the other is how much floor the bed takes. Check that in the <a href="/room-planner/">room planner</a>.</p>
 </section>
 {ad("height-1")}
 <section class="wrap section" style="padding-top:0">{faq_h}<div class="prose"><h2>Sources</h2><ul>{src_list(HEIGHT_SOURCES)}</ul></div></section>'''
