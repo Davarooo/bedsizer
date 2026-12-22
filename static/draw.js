@@ -54,16 +54,23 @@
 
   /* Shared look with the room planner: oak floor, patterned rug, warm lamps, soft shadows, a dressed bed. Units are inches. */
   function defs(id) {
-    return '<defs><pattern id="' + id + '-oak" width="8" height="48" patternUnits="userSpaceOnUse"><rect width="8" height="48" fill="#E6D3B3"/>' +
-      '<rect width="2.67" height="48" fill="#E9D8BB"/><rect x="5.33" width="2.67" height="48" fill="#E1CCA9"/>' +
-      '<path d="M2.67 0V48M5.33 0V48M8 0V48M0 15.5H2.67M2.67 33H5.33M5.33 6.5H8" stroke="#CDB48E" stroke-width=".22"/>' +
-      '<path d="M.7 2c.4 4.5-.4 9 0 13.5M3.8 20c.4 4.5-.4 9 0 13.5M6.7 9c-.4 5.5.4 10 0 15.5" stroke="#D5BE99" stroke-width=".16" fill="none"/></pattern>' +
-      '<pattern id="' + id + '-rug" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="#AFC7BC"/><path d="M0 2h4M2 0v4" stroke="#A3BDB1" stroke-width=".22"/></pattern>' +
-      '<radialGradient id="' + id + '-lamp"><stop offset="0" stop-color="#FFE7B0" stop-opacity=".9"/><stop offset="1" stop-color="#FFE7B0" stop-opacity="0"/></radialGradient>' +
-      '<linearGradient id="' + id + '-duv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7F1E7"/><stop offset="1" stop-color="#EADFCD"/></linearGradient>' +
-      '<linearGradient id="' + id + '-wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9B7352"/><stop offset="1" stop-color="#7E5A3D"/></linearGradient>' +
-      '<linearGradient id="' + id + '-pil" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#EEE6D8"/></linearGradient>' +
-      '<filter id="' + id + '-sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#3B2A1A" flood-opacity=".22"/></filter></defs>';
+    /* Shared materials: warm oak planks, a deep green rug, oat duvet with quilting, shaded pillows, upholstered headboard. */
+    return '<defs><pattern id="' + id + '-oak" width="15" height="72" patternUnits="userSpaceOnUse"><rect width="15" height="72" fill="#D8B88E"/>' +
+      '<rect width="5" height="72" fill="#DDBE95"/><rect x="5" width="5" height="72" fill="#D2B185"/><rect x="10" width="5" height="72" fill="#DABB90"/>' +
+      '<path d="M5 0V72M10 0V72M15 0V72M0 22H5M5 50H10M10 9H15M10 61H15" stroke="#B9966C" stroke-width=".35"/>' +
+      '<path d="M1.4 3c.5 6-.5 12 0 18M3.6 30c.4 7-.4 13 0 19M7.2 12c-.5 8 .5 14 0 22M8.6 54c.4 5-.4 10 0 14M12.4 26c.5 7-.5 13 0 20" stroke="#C9A77C" stroke-width=".22" fill="none"/></pattern>' +
+      '<pattern id="' + id + '-rug" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#4F6B5F"/><path d="M0 1.5h3" stroke="#567366" stroke-width=".3"/><path d="M0 .4h3" stroke="rgba(255,255,255,.05)" stroke-width=".4"/></pattern>' +
+      '<pattern id="' + id + '-quilt" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="none"/><path d="M0 0H12M0 0V12" stroke="#B9A383" stroke-width=".25" opacity=".55"/></pattern>' +
+      '<pattern id="' + id + '-tuft" width="7" height="4.2" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="2.1" r=".55" fill="#2F4A43" opacity=".7"/></pattern>' +
+      '<radialGradient id="' + id + '-lamp"><stop offset="0" stop-color="#FFE2A0" stop-opacity=".85"/><stop offset="1" stop-color="#FFE2A0" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="' + id + '-shade" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#FFF8E6"/><stop offset=".55" stop-color="#F3E2BE"/><stop offset="1" stop-color="#D6BE8E"/></radialGradient>' +
+      '<linearGradient id="' + id + '-duv" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#DCCBB0"/><stop offset=".1" stop-color="#E8DAC4"/><stop offset=".9" stop-color="#E8DAC4"/><stop offset="1" stop-color="#DCCBB0"/></linearGradient>' +
+      '<linearGradient id="' + id + '-foldg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFCF6"/><stop offset=".7" stop-color="#F3ECDF"/><stop offset="1" stop-color="#E0D3BE"/></linearGradient>' +
+      '<linearGradient id="' + id + '-sheet" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#EFE8DC"/><stop offset=".08" stop-color="#FBF7F0"/><stop offset=".5" stop-color="#FFFDF9"/><stop offset=".92" stop-color="#FBF7F0"/><stop offset="1" stop-color="#EFE8DC"/></linearGradient>' +
+      '<linearGradient id="' + id + '-wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9C7A5A"/><stop offset="1" stop-color="#7A5B42"/></linearGradient>' +
+      '<linearGradient id="' + id + '-hbu" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#809C92"/><stop offset="1" stop-color="#5A766C"/></linearGradient>' +
+      '<radialGradient id="' + id + '-pil" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".5" stop-color="#FAF5EC"/><stop offset=".85" stop-color="#EDE3D3"/><stop offset="1" stop-color="#DFD2BE"/></radialGradient>' +
+      '<filter id="' + id + '-sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.5" flood-color="#3B2A1A" flood-opacity=".3"/></filter></defs>';
   }
 
   /* A made bed seen from above: mattress at (x, y), w × l inches, headboard bar above it. */
@@ -71,13 +78,12 @@
     opt = opt || {};
     var o = [], fold = y + Math.min(25, l * 0.32), two = w >= 50, gap = Math.min(4, w * 0.06), pw = two ? (w - 3 * gap) / 2 : w - 2 * gap;
     var ph = Math.min(14, l * 0.17), rx = Math.min(2.2, w * 0.05);
-    if (opt.head !== false) o.push('<rect x="' + r(x - 1.5) + '" y="' + r(y - 4) + '" width="' + r(w + 3) + '" height="4.2" rx="1" fill="url(#' + id + '-wood)"/>');
-    o.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(x) + '" y="' + r(y) + '" width="' + r(w) + '" height="' + r(l) + '" rx="' + r(rx) + '" fill="#FBF8F2" stroke="#E2D7C5" stroke-width=".3"/></g>');
-    o.push('<rect x="' + r(x) + '" y="' + r(fold) + '" width="' + r(w) + '" height="' + r(y + l - fold) + '" rx="' + r(rx) + '" fill="url(#' + id + '-duv)" stroke="#E2D7C5" stroke-width=".25"/>');
-    o.push('<rect x="' + r(x) + '" y="' + r(fold) + '" width="' + r(w) + '" height="' + r(Math.min(1.4, l * 0.02)) + '" fill="#EFE5D3"/>');
-    if (l > 40) [0.25, 0.5, 0.75].forEach(function (f) {
-      o.push('<path d="M' + r(x + w * f) + ' ' + r(fold + 2.5) + ' q.7 ' + r(l * 0.18) + ' -.25 ' + r(Math.max(2, y + l - fold - 14)) + '" stroke="#E0D3BE" stroke-width=".45" fill="none" stroke-linecap="round"/>');
-    });
+    if (opt.head !== false) o.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(x - 2) + '" y="' + r(y - 4.4) + '" width="' + r(w + 4) + '" height="4.6" rx="1.6" fill="url(#' + id + '-hbu)"/></g>' +
+      '<rect x="' + r(x - 2) + '" y="' + r(y - 4.4) + '" width="' + r(w + 4) + '" height="4.6" rx="1.6" fill="url(#' + id + '-tuft)"/>');
+    o.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(x) + '" y="' + r(y) + '" width="' + r(w) + '" height="' + r(l) + '" rx="' + r(rx) + '" fill="url(#' + id + '-sheet)" stroke="#D9CCB6" stroke-width=".3"/></g>');
+    o.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(x - 0.8) + '" y="' + r(fold) + '" width="' + r(w + 1.6) + '" height="' + r(y + l - fold + 0.8) + '" rx="' + r(rx + 0.6) + '" fill="url(#' + id + '-duv)"/></g>');
+    o.push('<rect x="' + r(x - 0.8) + '" y="' + r(fold) + '" width="' + r(w + 1.6) + '" height="' + r(y + l - fold + 0.8) + '" rx="' + r(rx + 0.6) + '" fill="url(#' + id + '-quilt)"/>');
+    o.push('<rect x="' + r(x - 0.8) + '" y="' + r(fold) + '" width="' + r(w + 1.6) + '" height="' + r(Math.min(6, l * 0.075)) + '" rx="' + r(rx) + '" fill="url(#' + id + '-foldg)"/>');
     if (opt.throwBlanket !== false && l > 40) o.push('<rect x="' + r(x) + '" y="' + r(y + l - Math.min(11, l * 0.13)) + '" width="' + r(w) + '" height="' + r(Math.min(8.5, l * 0.1)) + '" fill="#C2603A" opacity=".85"/>');
     if (b && b.split) o.push('<line x1="' + r(x + w / 2) + '" y1="' + r(y) + '" x2="' + r(x + w / 2) + '" y2="' + r(y + l) + '" stroke="#D9CCB6" stroke-width=".4"/>');
     if (opt.pillows) {
@@ -85,13 +91,13 @@
       var P = opt.pillows, n = P.n, tot = n * P.w, sp = tot <= w ? (w - tot) / (n + 1) : 0, step = tot <= w ? P.w + sp : (w - P.w) / Math.max(1, n - 1);
       for (var i = 0; i < n; i++) {
         var px = tot <= w ? x + sp + i * step : x + i * step;
-        o.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(px) + '" y="' + r(y + 2) + '" width="' + r(P.w) + '" height="' + r(P.d) + '" rx="' + r(Math.min(6, P.d * 0.35)) + '" fill="url(#' + id + '-pil)" stroke="#D6C8B1" stroke-width=".35"/></g>');
+        o.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(px) + '" y="' + r(y + 2) + '" width="' + r(P.w) + '" height="' + r(P.d) + '" rx="' + r(Math.min(6, P.d * 0.3)) + '" fill="url(#' + id + '-pil)"/></g>');
         o.push('<path d="M' + r(px + 3) + ' ' + r(y + 2 + P.d / 2) + 'h' + r(P.w - 6) + '" stroke="#E6DCCB" stroke-width=".4" stroke-dasharray="1.2 1"/>');
       }
       return o.join('');
     }
-    o.push('<rect x="' + r(x + gap) + '" y="' + r(y + 3) + '" width="' + r(pw) + '" height="' + r(ph) + '" rx="' + r(Math.min(5, ph * 0.4)) + '" fill="url(#' + id + '-pil)" stroke="#DCD0BC" stroke-width=".3"/>');
-    if (two) o.push('<rect x="' + r(x + 2 * gap + pw) + '" y="' + r(y + 3) + '" width="' + r(pw) + '" height="' + r(ph) + '" rx="' + r(Math.min(5, ph * 0.4)) + '" fill="url(#' + id + '-pil)" stroke="#DCD0BC" stroke-width=".3"/>');
+    o.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(x + gap) + '" y="' + r(y + 3) + '" width="' + r(pw) + '" height="' + r(ph) + '" rx="' + r(Math.min(5, ph * 0.35)) + '" fill="url(#' + id + '-pil)"/>' +
+      (two ? '<rect x="' + r(x + 2 * gap + pw) + '" y="' + r(y + 3) + '" width="' + r(pw) + '" height="' + r(ph) + '" rx="' + r(Math.min(5, ph * 0.35)) + '" fill="url(#' + id + '-pil)"/>' : '') + '</g>');
     return o.join('');
   }
 
@@ -101,6 +107,19 @@
     var g = '<g' + (vertical ? ' transform="rotate(90 ' + r(x) + ' ' + r(y) + ')"' : '') + '><rect x="' + r(x - w / 2) + '" y="' + r(y - h / 2) + '" width="' + r(w) + '" height="' + h + '" rx="3" fill="#FFFFFF" stroke="#1E4D46" stroke-width=".35"/>' +
       '<text x="' + r(x) + '" y="' + r(y + 1.4) + '" text-anchor="middle" font-family="DM Mono, monospace" font-size="4" fill="#1E4D46">' + t + '</text></g>';
     return g;
+  }
+
+  /* A 5 ft 9 in person lying on their back, seen from above, head at y: hair, face, shirt, arms, jeans, shoes. */
+  function personTop(id, cx, y) {
+    return '<g filter="url(#' + id + '-sh)">' +
+      '<rect x="' + r(cx - 11.6) + '" y="' + r(y + 11.5) + '" width="4" height="24" rx="2" fill="#5F7F76"/><rect x="' + r(cx + 7.6) + '" y="' + r(y + 11.5) + '" width="4" height="24" rx="2" fill="#5F7F76"/>' +
+      '<circle cx="' + r(cx - 9.6) + '" cy="' + r(y + 37) + '" r="2" fill="#C99B7A"/><circle cx="' + r(cx + 9.6) + '" cy="' + r(y + 37) + '" r="2" fill="#C99B7A"/>' +
+      '<rect x="' + r(cx - 7.6) + '" y="' + r(y + 34) + '" width="7.2" height="30" rx="3" fill="#465A72"/><rect x="' + r(cx + 0.4) + '" y="' + r(y + 34) + '" width="7.2" height="30" rx="3" fill="#465A72"/>' +
+      '<ellipse cx="' + r(cx - 4) + '" cy="' + r(y + 65) + '" rx="3" ry="3.6" fill="#2F2A25"/><ellipse cx="' + r(cx + 4) + '" cy="' + r(y + 65) + '" rx="3" ry="3.6" fill="#2F2A25"/>' +
+      '<rect x="' + r(cx - 8.4) + '" y="' + r(y + 10) + '" width="16.8" height="27" rx="6.5" fill="#6F8F86"/>' +
+      '<rect x="' + r(cx - 2) + '" y="' + r(y + 8.4) + '" width="4" height="3" fill="#C99B7A"/>' +
+      '<circle cx="' + r(cx) + '" cy="' + r(y + 4.6) + '" r="4.9" fill="#3A2A20"/><ellipse cx="' + r(cx) + '" cy="' + r(y + 5.6) + '" rx="3.9" ry="3.8" fill="#D2A584"/>' +
+      '</g>';
   }
 
   /* Top view of a room with one bed against the top (width) wall. */
@@ -120,7 +139,9 @@
     var rugY = 4 + B.l * 0.4;
     var rugH = Math.max(10, Math.min(L - rugY - 4, B.l * 0.6 + 24));
     out.push('<rect x="' + r((W - rugW) / 2) + '" y="' + r(rugY) + '" width="' + r(rugW) + '" height="' + r(rugH) +
-      '" rx="1.3" fill="url(#' + id + '-rug)" stroke="' + C.rugEdge + '" stroke-width="1.1"/>');
+      '" rx="1.3" fill="url(#' + id + '-rug)" filter="url(#' + id + '-sh)"/>');
+    out.push('<rect x="' + r((W - rugW) / 2 + 2.2) + '" y="' + r(rugY + 2.2) + '" width="' + r(rugW - 4.4) + '" height="' + r(rugH - 4.4) + '" rx=".6" fill="none" stroke="#E6D9C2" stroke-width=".55"/>' +
+      '<rect x="' + r((W - rugW) / 2 + 4.2) + '" y="' + r(rugY + 4.2) + '" width="' + r(rugW - 8.4) + '" height="' + r(rugH - 8.4) + '" rx=".4" fill="none" stroke="#E6D9C2" stroke-width=".25" opacity=".6"/>');
 
     /* Nightstands sit beside the wider of the two beds, so a compared size never runs over them. */
     var nsW = Math.max(B.w, o.ghost ? o.ghost.w : 0), nx = (W - nsW) / 2;
@@ -130,7 +151,8 @@
         '<circle cx="' + r(rx) + '" cy="11" r="22" fill="url(#' + id + '-lamp)"/></g>');
       out.push('<g filter="url(#' + id + '-sh)"><rect x="' + r(nx - 21) + '" y="2" width="20" height="16" rx="1.2" fill="url(#' + id + '-wood)"/>' +
         '<rect x="' + r(nx + nsW + 1) + '" y="2" width="20" height="16" rx="1.2" fill="url(#' + id + '-wood)"/></g>');
-      out.push('<circle cx="' + r(lx) + '" cy="10" r="4.2" fill="#FFF1CF" stroke="#E9C987" stroke-width=".35"/><circle cx="' + r(rx) + '" cy="10" r="4.2" fill="#FFF1CF" stroke="#E9C987" stroke-width=".35"/>');
+      out.push('<circle cx="' + r(lx) + '" cy="10" r="5" fill="url(#' + id + '-shade)"/><circle cx="' + r(rx) + '" cy="10" r="5" fill="url(#' + id + '-shade)"/>' +
+        '<rect x="' + r(rx - 8) + '" y="13" width="5.5" height="4" rx=".5" fill="#C2603A" transform="rotate(-12 ' + r(rx - 5) + ' 15)"/>');
     }
 
     out.push(bedArt(id, bx, 4, B.w, B.l, B));
@@ -140,9 +162,7 @@
 
     if (o.person && B.l >= 70) {
       var cx = two ? bx + 4 + pw / 2 : W / 2;
-      out.push('<g fill="none" stroke="' + C.accent + '" stroke-width="1.2" stroke-dasharray="2 1.4">' +
-        '<circle cx="' + r(cx) + '" cy="12.8" r="4.8"/><rect x="' + r(cx - 9) + '" y="18.5" width="18" height="26" rx="7"/>' +
-        '<rect x="' + r(cx - 7.5) + '" y="42" width="6.5" height="35" rx="3.2"/><rect x="' + r(cx + 1) + '" y="42" width="6.5" height="35" rx="3.2"/></g>');
+      out.push(personTop(id, cx, 8));
     }
 
     if (o.ghost && o.ghost.id !== B.id) {

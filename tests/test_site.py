@@ -365,3 +365,19 @@ def test_headboard_scene_flags_wrong_widths():
     assert build.hs_verdict((62 - 60) / 2)[0] == "good"
     assert build.hs_verdict((62 - 54) / 2)[0] == "tight"
     assert build.hs_verdict((80 - 60) / 2)[0] == "no" and build.hs_verdict((74 - 76) / 2)[0] == "no"
+
+
+def test_height_scene_runs_the_knee_test():
+    h = (DIST / "bed-height" / "index.html").read_text()
+    assert "data-ht" in h and "26 in from the floor" in h
+    top, seat, pop, *_ = build.ht_calc(14, 12, 68)
+    assert build.ht_verdict(seat - pop)[0] == "good"
+    top, seat, pop, *_ = build.ht_calc(7, 8, 72)
+    assert build.ht_verdict(seat - pop)[0] in ("tight", "no")
+
+
+def test_murphy_scene_checks_the_walkway():
+    h = (DIST / "murphy-bed-dimensions" / "index.html").read_text()
+    assert "data-mb" in h and "87 in from the wall" in h and "33 in walkway" in h
+    assert build.mb_verdict(120 - 87)[0] == "good" and build.mb_verdict(108 - 87)[0] == "no"
+    assert build.mb_verdict(111 - 87)[0] == "tight"

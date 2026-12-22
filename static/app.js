@@ -386,12 +386,113 @@
     });
   }
 
+  /* Bed height scene (bed-height): same math as ht_geom in build.py, in a 110 × 81 inch frame. */
+  function HeightScene(root) {
+    var s = { f: +root.getAttribute('data-f'), t: +root.getAttribute('data-t'), h: +root.getAttribute('data-h') };
+    var q = function (c) { return root.querySelector(c); }, all = function (c) { return root.querySelectorAll(c); };
+    var box = function (el, x, y, w, h) {
+      el.style.left = (x / 1.1) + '%'; el.style.top = ((78 - y - h) / 0.81) + '%'; el.style.width = (w / 1.1) + '%'; el.style.height = (h / 0.81) + '%';
+    };
+    var pt = function (el, x, y) { el.style.left = (x / 1.1) + '%'; el.style.top = ((78 - y) / 0.81) + '%'; };
+    var legs = all('.hs-leg'), pil = all('.hs-pil'), chips = all('.hs-chip');
+    this.render = function () {
+      var F = s.f, T = s.t, H = s.h, f = function (v) { return D.len(v, unit); }, r1 = function (v) { return Math.round(v * 10) / 10; };
+      var top = F + T, seat = top - 4, pop = H * 0.25 + 1, L = H * 0.245;
+      var a = Math.asin(Math.max(-0.8, Math.min(0.8, (seat - pop) / L)));
+      var bx = 8, bw = 60, hip = bx + bw - 4, kx = hip + L * Math.cos(a), ky = seat - L * Math.sin(a), torso = H * 0.52 - 9, d = seat - pop;
+      box(q('.ht-hb'), bx - 1, top - 4, bw + 2, 30); box(q('.hs-frame'), bx - 1, 2, bw + 2, F - 2);
+      box(legs[0], bx + 1, 0, 3, 3); box(legs[1], bx + bw - 4, 0, 3, 3);
+      box(q('.ht-mat'), bx, F, bw, T); box(pil[0], bx + 3, top - 1, 26, 7); box(pil[1], bx + 31, top - 1, 26, 7);
+      box(q('.ht-line'), bx, top - 0.25, 110 - bx, 0.5);
+      box(q('.ht-torso'), hip - 5, seat, 10, torso); box(q('.ht-head'), hip - 4.5, seat + torso - 1, 9, 9); box(q('.ht-arm'), hip + 1, seat + 2, 3.6, torso - 5);
+      var th = q('.ht-thigh'); box(th, hip, seat - 3, L, 6); th.style.transform = 'rotate(' + (a * 180 / Math.PI).toFixed(2) + 'deg)';
+      box(q('.ht-shin'), kx - 2.25, 0, 4.5, ky); box(q('.ht-foot'), kx - 2, 0, 10, 3);
+      var vc = d < -7 ? ['no', 'Very low: knees well above your hips'] : d < -2 ? ['tight', 'Low: knees above your hips']
+        : d <= 4 ? ['good', 'Knees about level: a good height'] : d <= 7 ? ['tight', 'High: thighs slope down'] : ['no', 'Very high: feet barely reach the floor'];
+      th.className = 'ht-p ht-thigh ' + vc[0];
+      pt(chips[0], bx + bw / 2, F / 2 + 1); chips[0].textContent = 'Frame ' + f(F);
+      pt(chips[1], bx + bw / 2, F + T / 2); chips[1].textContent = 'Mattress ' + f(T);
+      pt(chips[2], 108, top + 3.2); chips[2].textContent = f(top) + ' to the top';
+      pt(chips[3], kx + 4, Math.min(ky - 6, top - 6)); chips[3].className = 'ps-chip hs-chip ht-l ' + vc[0];
+      chips[3].textContent = 'Knee ' + (unit === 'cm' ? Math.round(pop * 2.54) + ' cm' : r1(pop) + ' in');
+      q('.ht .ps-head').textContent = f(top) + ' from the floor';
+      q('[data-v="knee"]').textContent = 'knee ' + (unit === 'cm' ? Math.round(pop * 2.54) + ' cm' : r1(pop) + ' in');
+      var tg = q('[data-t="sit"]'); tg.className = 'bs-tag ' + vc[0]; tg.textContent = vc[1];
+      q('[data-v="pocket"]').textContent = unit === 'cm' ? Math.round((T + 1) * 2.54) + '–' + Math.round((T + 3) * 2.54) + ' cm' : (T + 1) + '–' + (T + 3) + ' in';
+      q('.ht-scene').setAttribute('aria-label', 'End view of a bed ' + top + ' in high with a person ' + H + ' in tall sitting on its edge, to scale');
+      [['htf', s.f], ['htt', s.t], ['hth', s.h]].forEach(function (p) {
+        all('[data-' + p[0] + ']').forEach(function (b) { b.setAttribute('aria-pressed', +b.getAttribute('data-' + p[0]) === p[1] ? 'true' : 'false'); });
+      });
+    };
+    var self = this;
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-htf],[data-htt],[data-hth]');
+      if (!b) return;
+      ['htf', 'htt', 'hth'].forEach(function (k) { if (b.hasAttribute('data-' + k)) s[k.slice(2)] = +b.getAttribute('data-' + k); });
+      self.render();
+    });
+  }
+
+  /* Murphy scene (murphy-bed-dimensions): same geometry as mb_geom in build.py, in a 150 × 105 inch frame. */
+  function MurphyScene(root) {
+    var M = JSON.parse(root.querySelector('.mb-data').textContent);
+    var s = { kind: root.getAttribute('data-kind'), size: root.getAttribute('data-size'), room: +root.getAttribute('data-mbroom'), open: root.getAttribute('data-open') === 'open' };
+    var q = function (c) { return root.querySelector(c); }, all = function (c) { return root.querySelectorAll(c); };
+    var box = function (el, x, y, w, h) {
+      el.style.left = (x / 1.5) + '%'; el.style.top = ((102 - y - h) / 1.05) + '%'; el.style.width = (w / 1.5) + '%'; el.style.height = (h / 1.05) + '%';
+    };
+    var pt = function (el, x, y) { el.style.left = (x / 1.5) + '%'; el.style.top = ((102 - y) / 1.05) + '%'; };
+    var chips = all('.hs-chip');
+    this.render = function () {
+      if (!M[s.kind][s.size]) s.size = 'queen';
+      var v = M[s.kind][s.size], h = v[0], ww = v[1], d = v[2], p = v[3], room = s.room, W = 4, walk = room - p, f = function (x) { return D.len(x, unit); };
+      var vc = walk >= 30 ? ['good', 'Room to walk past'] : walk >= 24 ? ['tight', 'Tight walkway'] : ['no', 'Too tight to walk past'];
+      box(q('.mb-far'), W + room, 0, 150 - W - room, 96); box(q('.mb-cab'), W, 0, d, h); q('.mb-cab').classList.toggle('shut', !s.open);
+      box(q('.mb-bed .hs-frame'), W + 2, 8, p - 2, 4); box(q('.mb-mat'), W + 2, 12, p - 4, 10); box(q('.mb-bed .hs-pil'), W + 4, 21, 18, 5); box(q('.mb-bed .hs-leg'), W + p - 6, 0, 3, 8);
+      q('.mb-bed').hidden = !s.open;
+      var gh = q('.mb-ghost'); box(gh, W, 0, p, 1.5); gh.hidden = s.open;
+      var wk = q('.mb-walk'); box(wk, W + p, 0, Math.max(0, walk), 1.5); wk.className = 'mb-walk ' + vc[0];
+      box(q('.mb-dimp'), W, 29, p, 3); var dw = q('.mb-dimw'); box(dw, W + p, 73, Math.max(0, walk), 3); dw.className = 'ps-dim mb-dimw ' + vc[0];
+      box(q('.mb-dimr'), W, 88, room, 3);
+      var per = q('.mb-person'); box(per, W + p + walk / 2 - 8, 0, 16, 69); per.hidden = walk < 18;
+      pt(chips[0], W + p / 2, 30.5); chips[0].textContent = (s.open ? '' : 'Opens to ') + f(p) + ' from the wall';
+      pt(chips[1], W + p + Math.max(0, walk) / 2, 74.5); chips[1].className = 'ps-chip hs-chip ' + vc[0]; chips[1].textContent = f(walk) + ' walkway';
+      pt(chips[2], W + room / 2, 89.5); chips[2].textContent = 'Room ' + (unit === 'cm' ? (room * 0.0254).toFixed(2) + ' m' : room / 12 + ' ft') + ' deep';
+      pt(chips[3], W + d + 2, h - 5); chips[3].textContent = f(h) + ' tall';
+      var kn = s.kind.charAt(0).toUpperCase() + s.kind.slice(1);
+      q('.mb .ps-head').textContent = kn + ' ' + s.size + ': ' + vc[1].toLowerCase();
+      q('[data-v="p"]').textContent = f(p); q('[data-v="walk"]').textContent = f(walk);
+      q('[data-v="cab"]').textContent = unit === 'cm' ? [h, ww, d].map(function (x) { return Math.round(x * 2.54); }).join(' × ') + ' cm' : h + ' × ' + ww + ' × ' + d + ' in';
+      var tg = q('[data-t="walk"]'); tg.className = 'bs-tag ' + vc[0]; tg.textContent = vc[1];
+      q('.mb-scene').setAttribute('aria-label', 'Side view of a ' + s.kind + ' ' + s.size + ' murphy bed in a room ' + room + ' in deep, to scale');
+      all('[data-mbs]').forEach(function (b) {
+        var k = b.getAttribute('data-mbs'), x = M[s.kind][k];
+        b.hidden = !x; if (x) { var sp = b.querySelector('[data-len]'); sp.setAttribute('data-len', x[3]); sp.textContent = f(x[3]); }
+      });
+      [['mbk', s.kind], ['mbs', s.size], ['mbr', String(s.room)], ['mbo', s.open ? 'open' : 'closed']].forEach(function (pr) {
+        all('[data-' + pr[0] + ']').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-' + pr[0]) === pr[1] ? 'true' : 'false'); });
+      });
+    };
+    var self = this;
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-mbk],[data-mbs],[data-mbr],[data-mbo]');
+      if (!b) return;
+      if (b.hasAttribute('data-mbk')) s.kind = b.getAttribute('data-mbk');
+      if (b.hasAttribute('data-mbs')) s.size = b.getAttribute('data-mbs');
+      if (b.hasAttribute('data-mbr')) s.room = +b.getAttribute('data-mbr');
+      if (b.hasAttribute('data-mbo')) s.open = b.getAttribute('data-mbo') === 'open';
+      self.render();
+    });
+  }
+
   var tools = [];
   document.querySelectorAll('[data-finder]').forEach(function (el) { tools.push(new Finder(el)); });
   document.querySelectorAll('[data-tool]').forEach(function (el) { tools.push(new Tool(el)); });
   document.querySelectorAll('[data-ps]').forEach(function (el) { tools.push(new PillowScene(el)); });
   document.querySelectorAll('[data-bs]').forEach(function (el) { tools.push(new BunkScene(el)); });
   document.querySelectorAll('[data-hs]').forEach(function (el) { tools.push(new HeadboardScene(el)); });
+  document.querySelectorAll('[data-ht]').forEach(function (el) { tools.push(new HeightScene(el)); });
+  document.querySelectorAll('[data-mb]').forEach(function (el) { tools.push(new MurphyScene(el)); });
   try {
     var params = new URLSearchParams(location.search);
     if (params.get('bed') && tools[0]) tools[0].load(params);
