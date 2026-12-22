@@ -337,11 +337,61 @@
     });
   }
 
+  /* Headboard scene (headboard-sizes): same geometry as hs_geom in build.py, in a 150 × 114 inch frame. */
+  function HeadboardScene(root) {
+    var s = { bed: root.getAttribute('data-bed'), hb: root.getAttribute('data-hb'), h: +root.getAttribute('data-h') };
+    var DECK = 24, q = function (c) { return root.querySelector(c); }, all = function (c) { return root.querySelectorAll(c); };
+    var box = function (el, x, y, w, h) {
+      el.style.left = (x / 1.5) + '%'; el.style.top = ((110 - y - h) / 1.14) + '%'; el.style.width = (w / 1.5) + '%'; el.style.height = (h / 1.14) + '%';
+    };
+    var pt = function (el, x, y) { el.style.left = (x / 1.5) + '%'; el.style.top = ((110 - y) / 1.14) + '%'; };
+    var legs = all('.hs-leg'), ns = all('.hs-ns'), lamps = all('.hs-lamp'), pil = all('.hs-pil'), guides = all('.hs-guide'), chips = all('.hs-chip');
+    this.render = function () {
+      var bb = q('[data-hsbed="' + s.bed + '"]'), hbb = q('[data-hshb="' + s.hb + '"]');
+      var bw = +bb.getAttribute('data-w'), hw = +hbb.getAttribute('data-w'), h = s.h, f = function (v) { return D.len(v, unit); };
+      var bn = bb.firstChild.textContent, hn = hbb.getAttribute('data-name');
+      var cx = 75, bx = cx - bw / 2, hx = cx - hw / 2, top = DECK + h, two = bw >= 50, pw = two ? bw / 2 - 5 : bw - 8, over = (hw - bw) / 2;
+      box(legs[0], hx + 3, 0, 2.2, DECK); box(legs[1], hx + hw - 5.2, 0, 2.2, DECK);
+      var panel = q('.hs-panel'); box(panel, hx, DECK - 4, hw, h + 4); panel.style.backgroundSize = (900 / hw).toFixed(2) + '% ' + (900 / (h + 4)).toFixed(2) + '%,100% 100%';
+      box(q('.hs-frame'), bx - 1, 4, bw + 2, 9); box(q('.hs-mat'), bx, 13, bw, 11);
+      box(ns[0], hx - 21, 0, 20, 25); box(ns[1], hx + hw + 1, 0, 20, 25);
+      box(lamps[0], hx - 18, 25, 14, 20); box(lamps[1], hx + hw + 4, 25, 14, 20);
+      box(q('.hs-art'), cx - 18, Math.min(Math.max(60, top + 6), 88), 36, 20);
+      var vc = over < 0 ? ['no', 'Narrower than the mattress'] : over <= 3 ? ['good', 'Lines up with the mattress'] : over <= 6 ? ['tight', 'Runs a little past the bed'] : ['no', 'Too wide for this bed'];
+      box(guides[0], bx - 0.5, DECK, 1, h + 5); box(guides[1], bx + bw - 0.5, DECK, 1, h + 5);
+      guides.forEach(function (g) { g.className = 'hs-guide ' + vc[0]; });
+      box(q('.ps-dim'), hx, top + 1, hw, 4); box(q('.hs-vdim'), hx + hw - 7, DECK, 3, h);
+      box(pil[0], bx + (two ? 3 : 4), DECK - 2, pw, 9); box(pil[1], bx + 3 + pw + 4, DECK - 2, pw, 9); pil[1].hidden = !two;
+      pt(chips[0], cx, top + 3); chips[0].textContent = f(hw) + ' headboard';
+      pt(chips[1], hx + hw - 9, DECK + h / 2); chips[1].textContent = f(h) + (h >= 20 ? ' above mattress' : '');
+      pt(chips[2], cx, 8.5); chips[2].textContent = f(bw) + ' mattress';
+      var ov = q('[data-v="over"]'), sign = over < 0 ? '−' : '';
+      ov.textContent = sign + (unit === 'cm' ? Math.round(Math.abs(over) * 2.54) + ' cm' : Math.abs(over) + ' in');
+      var t = q('[data-t="over"]'); t.className = 'bs-tag ' + vc[0]; t.textContent = vc[1];
+      q('[data-v="top"]').textContent = f(DECK + h); q('[data-v="wall"]').textContent = f(hw + 42);
+      q('.hs .ps-head').textContent = hn + ' headboard on a ' + (bn === 'Cal King' ? bn : bn.toLowerCase()) + ' bed';
+      q('.hs-scene').setAttribute('aria-label', 'Front view of a ' + bn + ' bed with a ' + hw + ' inch ' + hn + ' headboard, ' + h + ' in above the mattress, to scale');
+      [['hsbed', s.bed], ['hshb', s.hb], ['hsh', String(s.h)]].forEach(function (p) {
+        all('[data-' + p[0] + ']').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-' + p[0]) === p[1] ? 'true' : 'false'); });
+      });
+    };
+    var self = this;
+    root.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-hsbed],[data-hshb],[data-hsh]');
+      if (!b) return;
+      if (b.hasAttribute('data-hsbed')) { s.bed = b.getAttribute('data-hsbed'); s.hb = b.getAttribute('data-rec'); }
+      if (b.hasAttribute('data-hshb')) s.hb = b.getAttribute('data-hshb');
+      if (b.hasAttribute('data-hsh')) s.h = +b.getAttribute('data-hsh');
+      self.render();
+    });
+  }
+
   var tools = [];
   document.querySelectorAll('[data-finder]').forEach(function (el) { tools.push(new Finder(el)); });
   document.querySelectorAll('[data-tool]').forEach(function (el) { tools.push(new Tool(el)); });
   document.querySelectorAll('[data-ps]').forEach(function (el) { tools.push(new PillowScene(el)); });
   document.querySelectorAll('[data-bs]').forEach(function (el) { tools.push(new BunkScene(el)); });
+  document.querySelectorAll('[data-hs]').forEach(function (el) { tools.push(new HeadboardScene(el)); });
   try {
     var params = new URLSearchParams(location.search);
     if (params.get('bed') && tools[0]) tools[0].load(params);

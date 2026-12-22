@@ -1020,15 +1020,114 @@ HEADBOARD_SOURCES = [("Casper: headboard sizes", "https://casper.com/blog/headbo
                      ("Saatva: headboard sizes", "https://blog.saatva.com/headboard-sizes/")]
 
 
+HS_BEDS = [("twin", "Twin", 38, 41), ("full", "Full", 54, 56), ("queen", "Queen", 60, 62),
+           ("king", "King", 76, 80), ("california-king", "Cal King", 72, 74)]
+HS_HEIGHTS = [(14, "Low"), (28, "Medium"), (58, "Tall")]
+HS_DECK = 24  # 13 in frame + 11 in mattress, as in the drawings
+
+
+def hs_geom(bw, hw, h):
+    """Front view of a bed and headboard in a 150 × 114 inch frame (floor at y=0). app.js repeats this math."""
+    cx, D = 75, HS_DECK
+    bx, hx, top = cx - bw / 2, cx - hw / 2, D + h
+    art = min(max(60, top + 6), 88)
+    two = bw >= 50
+    pw = bw / 2 - 5 if two else bw - 8
+    g = {"legl": (hx + 3, 0, 2.2, D), "legr": (hx + hw - 5.2, 0, 2.2, D), "panel": (hx, D - 4, hw, h + 4),
+         "frame": (bx - 1, 4, bw + 2, 9), "mat": (bx, 13, bw, 11),
+         "nsl": (hx - 21, 0, 20, 25), "nsr": (hx + hw + 1, 0, 20, 25),
+         "lampl": (hx - 18, 25, 14, 20), "lampr": (hx + hw + 4, 25, 14, 20), "art": (cx - 18, art, 36, 20),
+         "gl": (bx - 0.5, D, 1, h + 5), "gr": (bx + bw - 0.5, D, 1, h + 5),
+         "dimw": (hx, top + 1, hw, 4), "dimh": (hx + hw - 7, D, 3, h),
+         "p0": (bx + (3 if two else 4), D - 2, pw, 9), "p1": (bx + 3 + pw + 4, D - 2, pw, 9)}
+    chips = {"cw": (cx, top + 3), "ch": (hx + hw - 9, D + h / 2), "cm": (cx, 8.5)}
+    return two, g, chips
+
+
+def hs_box(b):
+    x, y, w, h = b
+    return f"left:{x / 1.5:.3f}%;top:{(110 - y - h) / 1.14:.3f}%;width:{w / 1.5:.3f}%;height:{h / 1.14:.3f}%"
+
+
+def hs_pt(p):
+    return f"left:{p[0] / 1.5:.3f}%;top:{(110 - p[1]) / 1.14:.3f}%"
+
+
+def hs_verdict(over):
+    if over < 0:
+        return "no", "Narrower than the mattress"
+    if over <= 3:
+        return "good", "Lines up with the mattress"
+    if over <= 6:
+        return "tight", "Runs a little past the bed"
+    return "no", "Too wide for this bed"
+
+
+def hs_tuft(hw, h):
+    return f"background-size:{900 / hw:.2f}% {900 / (h + 4):.2f}%,100% 100%"
+
+
+def headboard_scene(bed="queen", hb="queen", h=28):
+    """A bed and headboard from the foot, to scale, with nightstands. app.js lets the reader change all three."""
+    B = {x[0]: x for x in HS_BEDS}
+    _, bn, bw, _ = B[bed]
+    _, hn, _, hw = B[hb]
+    two, g, chips = hs_geom(bw, hw, h)
+    over = (hw - bw) / 2
+    vc, vt = hs_verdict(over)
+    st = {k: hs_box(v) for k, v in g.items()}
+    cp = {k: hs_pt(v) for k, v in chips.items()}
+
+    def btns(attr, items, cur):
+        return "".join(f'<button type="button" data-{attr}="{v}" aria-pressed="{"true" if v == cur else "false"}" style="--g:1"{x}>'
+                       f'<span>{a}</span><span data-len="{n}">{n} in</span></button>' for v, a, n, x in items)
+    beds = btns("hsbed", [(k, nm, w, f' data-w="{w}" data-rec="{k}"') for k, nm, w, _ in HS_BEDS], bed)
+    hbs = btns("hshb", [(k, nm, w, f' data-w="{w}" data-name="{nm}"') for k, nm, _, w in HS_BEDS], hb)
+    hts = btns("hsh", [(str(v), nm, v, "") for v, nm in HS_HEIGHTS], str(h))
+    hidden = "" if two else " hidden"
+    return f'''<div class="tool hs" data-hs data-bed="{bed}" data-hb="{hb}" data-h="{h}">
+  <div class="tool-controls">
+    <div><div class="label">Mattress</div><div class="beds" role="group" aria-label="Mattress">{beds}</div></div>
+    <div><div class="label">Headboard</div><div class="beds" role="group" aria-label="Headboard">{hbs}</div></div>
+    <div><div class="label">Height above the mattress</div><div class="beds" role="group" aria-label="Headboard height">{hts}</div></div>
+    <div class="ps-result" aria-live="polite">
+      <span class="ps-head">{e(hn)} headboard on a {e(bn.lower() if bn != "Cal King" else "Cal King")} bed</span>
+      <ul class="bs-checks">
+        <li><span class="bs-k">Past the mattress, each side</span><b class="bs-v" data-v="over">{over:g} in</b><span class="bs-tag {vc}" data-t="over">{vt}</span></li>
+        <li><span class="bs-k">Top of the headboard from the floor</span><b class="bs-v" data-v="top">{HS_DECK + h} in</b></li>
+        <li><span class="bs-k">Wall for the bed and two nightstands</span><b class="bs-v" data-v="wall">{hw + 42} in</b></li>
+      </ul>
+    </div>
+  </div>
+  <figure class="tool-figure ps-fig">
+    <div class="hs-scene" role="img" aria-label="Front view of a {e(bn)} bed with a {hw} inch {e(hn)} headboard, {h} in above the mattress, to scale">
+      <div class="hs-floor"></div>
+      <div class="hs-art" style="{st["art"]}"><i></i></div>
+      <div class="hs-ns" style="{st["nsl"]}"></div><div class="hs-ns" style="{st["nsr"]}"></div>
+      <div class="hs-lamp" style="{st["lampl"]}"></div><div class="hs-lamp" style="{st["lampr"]}"></div>
+      <div class="hs-leg" style="{st["legl"]}"></div><div class="hs-leg" style="{st["legr"]}"></div>
+      <div class="hs-panel" style="{st["panel"]};{hs_tuft(hw, h)}"></div>
+      <div class="hs-pil" style="{st["p0"]}"></div><div class="hs-pil" style="{st["p1"]}"{hidden}></div>
+      <div class="hs-frame" style="{st["frame"]}"></div>
+      <div class="hs-mat" style="{st["mat"]}"></div>
+      <div class="hs-guide {vc}" style="{st["gl"]}"></div><div class="hs-guide {vc}" style="{st["gr"]}"></div>
+      <div class="ps-dim" style="{st["dimw"]}"></div>
+      <div class="bs-vdim hs-vdim" style="{st["dimh"]}"></div>
+      <span class="ps-chip hs-chip" style="{cp["cw"]}">{hw} in headboard</span>
+      <span class="ps-chip hs-chip hs-r" style="{cp["ch"]}">{h} in{" above mattress" if h >= 20 else ""}</span>
+      <span class="ps-chip hs-chip" style="{cp["cm"]}">{bw} in mattress</span>
+    </div>
+    <figcaption class="fine">Front view, drawn to scale: a 13 in frame with an 11 in mattress, 20 in nightstands. The dashed lines mark the mattress edges.</figcaption>
+  </figure>
+</div>'''
+
+
 def headboards_page():
-    rows, cards = "", ""
+    rows = ""
     for bid, w, (lo, hi), h in HEADBOARDS:
         b = BY_ID[bid]
         rows += (f'<tr><td><a href="/bed-sizes/{bid}/">{e(b["name"])}</a><small class="sub">{fmt(b["w"])} in mattress</small></td>'
                  f'<td class="m">{w} in</td><td class="m">{lo}–{hi} in</td><td class="m">{h} in</td></tr>')
-        if bid != "twin-xl":
-            cards += (f'<figure class="hb-card">{svg("hb-" + bid, {"kind": "headboard", "bed": jsbed(b), "hb": {"w": w, "h": h}, "scale": 2.2})}'
-                      f'<figcaption><b>{e(b["name"])} headboard</b>: {w} in wide for a {fmt(b["w"])} in mattress</figcaption></figure>')
     faq = [
         ("How wide is a queen headboard?", "About 62 inches, so 1 inch past each side of a 60 inch queen mattress. Most queen headboards are 62 to 64 inches wide."),
         ("How wide is a king headboard?", "About 78 to 80 inches for a 76 inch king. A California king headboard is narrower, 74 to 76 inches, because the mattress is 72 inches wide."),
@@ -1044,9 +1143,9 @@ def headboards_page():
   <div class="answer"><b>Short answer.</b> A headboard is 0 to 4 inches wider than its mattress: about 41 in for a twin, 56 in for a full, 62 in for a queen, 78–80 in for a king and 74–76 in for a California king.</div>
   <div class="table-wrap"><table class="hb"><thead><tr><th>Bed</th><th>Usual width</th><th>Range sold</th><th>Height above mattress</th></tr></thead><tbody>{rows}</tbody></table></div>
   <p class="fine">Usual width and height from Casper; width range from Saatva. Height has no standard and changes a lot between models.</p>
-  <h2 style="margin:44px 0 8px">Each headboard, drawn to scale</h2>
-  <p>Front view: the bed on a 13 in frame with an 11 in mattress, against the wall.</p>
-  <div class="hb-grid">{cards}</div>
+  <h2 style="margin:44px 0 8px">Try a headboard on your bed</h2>
+  <p>Pick the mattress, the headboard and its height. The drawing is to scale, so you can see how far a headboard runs past the bed, as when a queen headboard goes on a full.</p>
+  {headboard_scene()}
   <p>A headboard adds about 2 in to the bed's length, or 4 × 8 in with a footboard too. To see that in your own room, open the <a href="/room-planner/">room planner</a>.</p>
 </section>
 {ad("headboards-1")}
