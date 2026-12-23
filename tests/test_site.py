@@ -1,4 +1,5 @@
 """Checks that block publishing. Run: python -m pytest -q"""
+import html
 import json
 import re
 import subprocess
@@ -508,3 +509,27 @@ def test_rooms_named_on_size_pages_follow_the_fit_rule():
 def test_home_and_planner_link_to_every_room_page():
     rooms = {f"/rooms/{w}x{l}-bedroom/" for w, l in build.ROOMS}
     assert rooms <= main_links("/") and rooms <= main_links("/room-planner/")
+
+
+def test_articles_before_size_names():
+    """"an Alaskan King", "an RV Short Queen": also in the alt text of the drawings."""
+    for p in pages():
+        m = re.search(r"\b[Aa] (Alaskan|Olympic|RV |IKEA)", p.read_text())
+        assert not m, (p, m and m.group(0))
+
+
+def test_descriptions_fit_a_search_result():
+    for p in pages():
+        d = html.unescape(re.search(r'<meta name="description" content="([^"]+)"', p.read_text()).group(1))
+        assert len(d) <= 160, (p, len(d))
+
+
+def test_ikea_figures_agree_between_pages():
+    ikea = next(b for b in build.BRANDS["brands"] if b["name"] == "IKEA")["sizes"]
+    for size, (w, l) in ikea.items():
+        b = build.INTL_BY_ID["ikea-" + size]
+        assert abs(b["w"] - w) <= 0.5 and abs(b["l"] - l) <= 0.5, size
+
+
+def test_css_or_js_edits_do_not_change_page_dates():
+    assert build.fingerprint('<link href="/style.css?v=11111111">') == build.fingerprint('<link href="/style.css?v=22222222">')

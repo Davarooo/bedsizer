@@ -9,7 +9,7 @@
       "group": "kids",
       "best": "Babies and toddlers in a full-size crib",
       "source": "cpsc-1241",
-      "note": "Federal minimum for a full-size crib mattress; it may not be thicker than 6 in."
+      "note": "Federal minimum for a full-size crib mattress."
     },
     {
       "id": "twin",
@@ -36,9 +36,9 @@
       "l": 75,
       "group": "standard",
       "best": "One adult, smaller bedrooms",
-      "source": "sleepdoctor",
+      "source": "saatva",
       "aka": "Double",
-      "note": "Brands don't fully agree on the full: Casper and IKEA list 53 × 75 in, Tempur-Pedic 53 × 74 in, and Raymour & Flanigan 52 × 75 in. 54 × 75 in is the most common figure. See the sizes by brand table."
+      "note": "Brands don't fully agree on the full: Casper lists 53 × 75 in, Tempur-Pedic 53 × 74 in, and IKEA 53⅛ × 74⅜ in. 54 × 75 in is the most common figure. See the sizes by brand table."
     },
     {
       "id": "full-xl",
@@ -56,7 +56,7 @@
       "l": 80,
       "group": "standard",
       "best": "Most couples; the most common size",
-      "source": "sleepdoctor"
+      "source": "saatva"
     },
     {
       "id": "olympic-queen",
@@ -83,7 +83,7 @@
       "l": 80,
       "group": "standard",
       "best": "Couples who want space, kids or pets in bed",
-      "source": "sleepdoctor",
+      "source": "saatva",
       "aka": "Eastern King"
     },
     {
@@ -138,9 +138,9 @@
       "title": "Common US retail size (same figure across major mattress makers)",
       "url": ""
     },
-    "sleepdoctor": {
-      "title": "Sleep Doctor: Mattress sizes",
-      "url": "https://www.thesleepdoctor.com/mattress-sizes/"
+    "saatva": {
+      "title": "Saatva: Mattress dimensions",
+      "url": "https://saatvahelp.saatva.com/hc/en-us/articles/360041786253-What-are-Saatva-mattress-dimensions"
     },
     "amerisleep": {
       "title": "Amerisleep: How to measure a mattress (non-standard sizes)",

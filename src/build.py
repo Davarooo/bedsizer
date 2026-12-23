@@ -8,6 +8,7 @@ search engines and no-JS visitors see is the same picture the live tool draws.
 import html
 import base64
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -242,10 +243,10 @@ def diff_sentence(A, B):
 def size_table(beds):
     rows = "".join(
         f'<tr><td><a href="/bed-sizes/{b["id"]}/">{e(b["name"])}</a></td><td class="m">{dims(b)}</td>'
-        f'<td class="m">{ft_in(b["w"])} × {ft_in(b["l"])}</td><td class="m">{area(b)}</td><td>{e(b["best"])}</td></tr>'
+        f'<td class="m hide-sm">{ft_in(b["w"])} × {ft_in(b["l"])}</td><td class="m hide-sm">{area(b)}</td><td>{e(b["best"])}</td></tr>'
         for b in beds)
-    return ('<div class="table-wrap"><table><thead><tr><th>Size</th><th>Width × length</th><th>In feet</th>'
-            '<th>Surface</th><th>Good for</th></tr></thead><tbody>' + rows + "</tbody></table></div>")
+    return ('<div class="table-wrap"><table><thead><tr><th>Size</th><th>Width × length</th><th class="hide-sm">In feet</th>'
+            '<th class="hide-sm">Surface</th><th>Good for</th></tr></thead><tbody>' + rows + "</tbody></table></div>")
 
 
 # ---------------------------------------------------------------- pages
@@ -364,7 +365,7 @@ CRIB_EXTRA = ("<h2>Crib mattress rules</h2><p>Crib mattresses are the only US ma
               "and its mattress must measure at least 27¼ × 51⅝ in, so the side gap stays at 1⅜ in or less. If you can fit more than two fingers between the mattress "
               "and the crib side, the mattress is too small.</p><p>Mini and portable cribs have no single standard size: buy the mattress the crib maker lists, "
               "or one at least as big as the one it came with. Play yard mattresses are limited to 1½ in thick.</p>"
-              '<p class="fine">Source: <a href="https://www.govinfo.gov/content/pkg/FR-2022-02-15/html/2022-02414.htm" rel="nofollow">CPSC safety standard for crib mattresses, Federal Register, Feb 15, 2022</a>.</p>')
+              '<p class="fine">Source: <a href="https://www.govinfo.gov/content/pkg/FR-2022-02-15/html/2022-02414.htm" rel="nofollow">CPSC safety standard for crib mattresses, Federal Register, Feb 15, 2022</a>. The <a href="https://www.ecfr.gov/current/title-16/chapter-II/subchapter-B/part-1241" rel="nofollow">current rule</a>, updated in 2026, keeps the same minimum size.</p>')
 SIZE_LINES = {  # one line to the special-bed or guide page that belongs with a size
     "twin": '<p>Stacking two? See <a href="/bunk-bed-sizes/">bunk bed sizes</a> and the ceiling height they need.</p>',
     "full": '<p>Buying from IKEA? Its full is about an inch narrower: see <a href="/ikea-bed-sizes/">IKEA bed sizes</a>.</p>',
@@ -594,6 +595,8 @@ def compare_page(*ids):
         visual = ""
         tool_html = tool("compare-tool", ids[0], 12 if not big else 14, 12 if not big else 14, ids[1])
         desc = f"{diff_sentence(A, B)} See {an(A['name'])} and {an(B['name'])} drawn to scale and check which one fits your bedroom."
+        if len(desc) > 160:
+            desc = f"{diff_sentence(A, B)} See both drawn to scale and check which one fits your bedroom."
     else:
         lead = "Three sizes side by side at the same scale, with the room each one needs."
         facts = "".join(f'<div><span>{e(b["name"])}</span><b>{dims(b)}</b></div>' for b in beds)
@@ -820,9 +823,9 @@ FRAMES = [("Mattress only", 0, 0), ("Slim metal or platform frame", 2, 2), ("Uph
 
 def frames_page():
     beds = [BY_ID[i] for i in ["twin", "twin-xl", "full", "queen", "king", "california-king"]]
-    head = "".join(f"<th>{e(n)}<small> +{w} × {l} in</small></th>" if w else f"<th>{e(n)}</th>" for n, w, l in FRAMES)
+    head = "".join(f"<th>{e(n)}<small> +{w} × {l} in</small></th>" if w else f'<th class="hide-sm">{e(n)}</th>' for n, w, l in FRAMES)
     rows = "".join("<tr><td><a href=\"/bed-frame-sizes/" + b["id"] + "/\">" + e(b["name"]) + "</a></td>" +
-                   "".join(f'<td class="m"><span data-dims="{b["w"] + w}x{b["l"] + l}">{fmt(b["w"] + w)} × {fmt(b["l"] + l)} in</span></td>'
+                   "".join(f'<td class="m{"" if w else " hide-sm"}"><span data-dims="{b["w"] + w}x{b["l"] + l}">{fmt(b["w"] + w)} × {fmt(b["l"] + l)} in</span></td>'
                            for _, w, l in FRAMES) + "</tr>" for b in beds)
     q = BY_ID["queen"]
     faq = [
@@ -863,7 +866,7 @@ def frame_size_page(bid):
     b = BY_ID[bid]
     n = b["name"]
     rows = "".join(f'<tr><td>{e(name)}</td><td class="m"><span data-dims="{b["w"] + w}x{b["l"] + l}">{fmt(b["w"] + w)} × {fmt(b["l"] + l)} in</span></td>'
-                   f'<td class="m">{ft_in(b["w"] + w)} × {ft_in(b["l"] + l)}</td>'
+                   f'<td class="m hide-sm">{ft_in(b["w"] + w)} × {ft_in(b["l"] + l)}</td>'
                    f'<td class="m">{(lambda r: room_link(r) if r else "16 × 16 ft or more")(min_room_with(b, w, l))}</td></tr>'
                    for name, w, l in FRAMES)
     full = (b["w"] + 4, b["l"] + 8)
@@ -885,7 +888,7 @@ def frame_size_page(bid):
   <h1>{e(n)} size bed frame dimensions</h1>
   <p class="lead">How much floor {an(n.lower() if bid != "california-king" else "California king")} bed really takes once it sits on a frame.</p>
   <div class="answer"><b>Short answer.</b> {e(answer)}</div>
-  <div class="table-wrap"><table><thead><tr><th>Frame</th><th>Footprint</th><th>In feet</th><th>Room for comfortable space</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <div class="table-wrap"><table><thead><tr><th>Frame</th><th>Footprint</th><th class="hide-sm">In feet</th><th>Room for comfortable space</th></tr></thead><tbody>{rows}</tbody></table></div>
   <p class="fine">Typical footprints. Frames vary by brand: check the overall dimensions in the product listing. Room sizes use 24 in beside the bed and 30 in at the foot.</p>
   <h2 style="margin-top:48px">See it in your room</h2>
   {tool("frame-tool", bid, max(10, room[0]) if room else 14, max(10, room[1]) if room else 14, frame="4x8")}
@@ -911,7 +914,7 @@ SHEETS = [  # width x length ranges in inches (low, high); sources listed on the
     ("full", (55, 75), ((80, 80), (95, 105)), ((78, 88), (86, 92)), "Full / Queen"),
     ("queen", (60, 80), ((90, 100), (100, 110)), ((86, 90), (90, 100)), "Full / Queen"),
     ("king", (80, 80), ((100, 110), (105, 115)), ((90, 108), (86, 108)), "King / Cal King"),
-    ("california-king", (70, 85), ((110, 120), (100, 110)), ((90, 108), (86, 108)), "King / Cal King"),
+    ("california-king", (70, 85), ((110, 120), (100, 110)), ((90, 110), (92, 108)), "King / Cal King"),
 ]
 SHEET_SOURCES = [
     ("Wayfair: bed sheet sizes chart", "https://www.wayfair.com/sca/ideas-and-advice/rooms/bed-sheet-buying-guide-T1262"),
@@ -1420,7 +1423,7 @@ def murphy_page():
     def r2(a):
         return f"{a[0]}–{a[1]}"
     def table(kind):
-        return ("<div class=\"table-wrap\"><table><thead><tr><th>Size</th><th>Cabinet height</th><th>Wall width</th><th>Cabinet depth</th><th>Open, from the wall</th><th>Room depth for a 24 in walkway</th></tr></thead><tbody>"
+        return ("<div class=\"table-wrap\"><table class=\"mb-t\"><thead><tr><th>Size</th><th>Cabinet height</th><th>Wall width</th><th>Cabinet depth</th><th>Open, from the wall</th><th>Room depth for a 24 in walkway</th></tr></thead><tbody>"
                 + "".join(f'<tr><td><b>{n}</b></td><td class="m">{r2(h)} in</td><td class="m">{r2(w)} in</td><td class="m">{r2(d)} in</td><td class="m">{r2(p)} in</td><td class="m">{ft_in(p[1] + 24)}</td></tr>'
                           for n, h, w, d, p in MURPHY[kind]) + "</tbody></table></div>")
     faq = [
@@ -1756,11 +1759,11 @@ def brands_page():
     diff_txt = "; ".join(f"{n} lists its {sz.lower()} as {fmt(v[0])} × {fmt(v[1])} in" for n, sz, v, _ in diffs)
     full_vals = sorted({tuple(br["sizes"]["full"]) for br in BRANDS["brands"] if "full" in br["sizes"]})
     answer = (f"Brands agree on the queen (60 × 80 in), the king (76 × 80 in) and the California king (72 × 84 in). "
-              f"The full is where they differ: we found {len(full_vals)} different widths and lengths, from "
+              f"The full is where they differ most: we found {len(full_vals)} different widths and lengths, from "
               f"{fmt(full_vals[0][0])} × {fmt(full_vals[0][1])} to {fmt(full_vals[-1][0])} × {fmt(full_vals[-1][1])} in. "
               "Check the listing before buying a full mattress for an existing frame.")
     faq = [
-        ("Are all queen mattresses the same size?", "Every brand we checked lists the queen at 60 × 80 inches. Real mattresses can still be up to about an inch off, as several brands note."),
+        ("Are all queen mattresses the same size?", "Every brand we checked that publishes a queen size gives 60 × 80 inches. Real mattresses can still be up to about an inch off, as several brands note."),
         ("Why is a Casper full 53 inches wide?", "Some brands make their full an inch narrower than the 54 inch standard. It still fits a full frame and full sheets."),
         ("Is a Tempur-Pedic full smaller?", "Tempur-Pedic lists its full as 53 × 74 inches, an inch narrower and an inch shorter than the usual 54 × 75."),
     ]
@@ -2257,7 +2260,7 @@ def info_pages():
                    "<p>Every size on bedsizer is the mattress itself, width × length, in inches. Frames, headboards and footboards add more, usually 2 to 6 inches each way, so the tools let you add a frame allowance on top.</p>"
                    "<h2>Where the numbers come from</h2>"
                    "<p>There is no federal standard for adult mattress sizes in the US, only crib mattresses (16 CFR part 1241). The adult sizes are a trade convention, so we take each one from the published size charts listed below and keep it only when the major makers agree. "
-                   f"When they disagree, as with the full (52 to 54 inches wide depending on the brand), we use the most common figure and say so on the page. The <a href=\"/mattress-sizes-by-brand/\">sizes by brand</a> table shows what {len(BRANDS['brands'])} brands list, checked on {BRANDS['checked']}.</p>"
+                   f"When they disagree, as with the full (53 or 54 inches wide depending on the brand), we use the most common figure and say so on the page. The <a href=\"/mattress-sizes-by-brand/\">sizes by brand</a> table shows what {len(BRANDS['brands'])} brands list, checked on {BRANDS['checked']}.</p>"
                    "<p>Sizes from other countries are listed in centimeters, as sold there, and come from retailers and mattress makers in each one. The sources are at the end of each page: <a href=\"/uk-bed-sizes/\">UK</a>, <a href=\"/european-bed-sizes/\">Europe</a>, <a href=\"/australian-bed-sizes/\">Australia</a> and <a href=\"/ikea-bed-sizes/\">IKEA</a>.</p>"
                    "<p>Individual mattresses can still be off by about an inch, and several brands say so in their own guides. Check the listing before you buy.</p>"
                    "<h2>How the room check works</h2><p>The drawing puts the headboard against the room's width wall, centered, and allows 4 inches for a headboard. "
@@ -2377,16 +2380,20 @@ def all_pages():
 LASTMOD = ROOT / "data" / "lastmod.json"
 
 
+def fingerprint(doc):
+    """Short hash of a page, ignoring asset versions: a CSS or JS edit alone is not a content change."""
+    return _hl.sha1(re.sub(r"\?v=[0-9a-f]{8}", "", doc).encode()).hexdigest()[:12]
+
+
 def page_dates(docs):
     """Date each page last changed, for <lastmod>. data/lastmod.json keeps a fingerprint and a date per page;
     a page gets today's date only when its HTML changes. Commit the file after building so dates stay put."""
-    import hashlib
     from datetime import date
     old = json.loads(LASTMOD.read_text(encoding="utf-8")) if LASTMOD.exists() else {}
     today = date.today().isoformat()
     new = {}
     for path, doc in docs.items():
-        h = hashlib.sha1(doc.encode()).hexdigest()[:12]
+        h = fingerprint(doc)
         prev = old.get(path)
         new[path] = prev if prev and prev["h"] == h else {"h": h, "d": today}
     if new != old:
@@ -2409,8 +2416,7 @@ def build():
         target.write_text(doc, encoding="utf-8")
     for f in ROOT.joinpath("static").iterdir():
         shutil.copy(f, DIST / f.name)
-    import hashlib
-    hashes = {p.path: hashlib.sha1(out_html[p.path].encode()).hexdigest()[:12] for p in pages}
+    hashes = {p.path: fingerprint(out_html[p.path]) for p in pages}
     (DIST / "hashes.json").write_text(json.dumps(hashes, sort_keys=True))
     nf = Page("/404/", "Page not found | bedsizer", "This page doesn't exist.",
               '<section class="wrap" style="padding:60px 32px"><h1>Page not found</h1><p class="lead">Try the <a href="/">bed size tool</a> or the <a href="/bed-sizes/">size chart</a>.</p></section>')

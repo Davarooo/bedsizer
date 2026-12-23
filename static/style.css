@@ -41,9 +41,9 @@ h3{font-size:22px}
 @media (max-width:860px){.tool{gap:28px}.tool-figure{order:-1}}
 .label{font-size:13px;font-weight:600;letter-spacing:.4px;color:var(--muted);margin-bottom:10px;text-transform:uppercase}
 .beds{display:flex;gap:4px;padding-bottom:4px}
-.beds button{flex:var(--g) 1 0;min-width:0;min-height:64px;border:0;border-radius:6px;padding:8px 4px;background:var(--chip);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.beds button span:first-child{font-weight:700;font-size:13px;white-space:nowrap}
-.beds button span+span{font:11px var(--mono);opacity:.85}
+.beds button{flex:var(--g) 1 0;min-width:0;min-height:64px;border:0;border-radius:6px;padding:8px 2px;background:var(--chip);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.beds button span:first-child{font-weight:700;font-size:13px;line-height:1.2;text-align:center}
+.beds button span+span{font:11px var(--mono);opacity:.85;white-space:nowrap;letter-spacing:-.03em}
 .beds button[aria-pressed="true"]{background:var(--accent);color:#fff}
 .more-beds{margin-top:10px;font-size:14px}
 .steppers{display:flex;gap:16px;flex-wrap:wrap}
@@ -121,7 +121,9 @@ td.m{font-family:var(--mono);white-space:nowrap}
 .site-foot nav{display:flex;flex-wrap:wrap;gap:20px}
 .site-foot b{font:18px var(--serif);color:var(--ink);font-weight:400}
 
-@media (max-width:640px){.hide-sm{display:none}td,th{padding-left:10px;padding-right:10px}}
+@media (max-width:640px){.hide-sm{display:none}table{min-width:0;font-size:14px}td,th{padding-left:6px;padding-right:6px}th{font-size:11.5px;letter-spacing:0}td.m{font-size:12.5px}td[class^="lvl-"]{font-size:13px}table.brands{min-width:600px}.mb-t th{font-size:10px;padding-left:4px;padding-right:4px}}
+@media (max-width:860px){table:not(.brands) td.m{white-space:normal}}
+a[href$="-bedroom/"]{white-space:nowrap}
 
 .answer{margin:22px 0 26px;padding:18px 20px;background:var(--panel,#FBF8F2);border:1px solid var(--line,#E2D8C8);border-left:4px solid var(--accent,#2F6B62);border-radius:10px;font-size:17px;line-height:1.6;max-width:820px}
 .answer b{color:var(--accent,#2F6B62)}
