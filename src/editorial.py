@@ -89,12 +89,11 @@ TRIOS = [
 
 
 # Size pages: keys are "bed:<id>". "{room}" is replaced with the smallest common room
-# where the bed fits comfortably, computed by build.min_room().
+# where the bed fits comfortably, computed by build.min_room(). "{brands}" lists the brands that
+# publish that exact size. build.answer_box() adds the "Last verified" date.
 EDITORIAL.update({
     "bed:queen": {
-        "answer": "A queen mattress is 60 x 80 inches (152 x 203 cm), about 5 ft by 6 ft 8 in. "
-                  "It is the most common size for couples: each person gets 30 inches of width. "
-                  "It fits comfortably in a room from {room}.",
+        "answer": "A queen mattress is 60 × 80 inches (152 × 203 cm), about 5 ft by 6 ft 8 in. It fits comfortably in rooms from {room}, before adding a frame. {brands} all list this size.",
         "faq": [
             ("How big is a queen bed in feet?", "5 feet wide by 6 feet 8 inches long. A frame and headboard usually add 2 to 6 inches each way."),
             ("Is a queen the same as a double?", "No. A double is the same as a full, 54 x 75 inches. A queen is 6 inches wider and 5 inches longer."),
@@ -103,9 +102,7 @@ EDITORIAL.update({
         ],
     },
     "bed:king": {
-        "answer": "A king mattress is 76 x 80 inches (193 x 203 cm), about 6 ft 4 in by 6 ft 8 in. "
-                  "It is as wide as two twin XLs side by side and 16 inches wider than a queen. "
-                  "It fits comfortably in a room from {room}; in a 10 ft wide room it leaves only 22 inches on each side.",
+        "answer": "A king mattress is 76 × 80 inches (193 × 203 cm), 16 inches wider than a queen and the same length. It fits comfortably in rooms from {room}, before adding a frame. {brands} all list this size.",
         "faq": [
             ("How big is a king bed in feet?", "6 feet 4 inches wide by 6 feet 8 inches long, before the frame."),
             ("Is a king two twin beds?", "Two twin XLs, yes: 38 + 38 = 76 inches wide, 80 inches long. Two regular twins are 5 inches too short."),
@@ -114,8 +111,7 @@ EDITORIAL.update({
         ],
     },
     "bed:twin": {
-        "answer": "A twin mattress is 38 x 75 inches (97 x 191 cm), about 3 ft 2 in by 6 ft 3 in. "
-                  "It is the standard size for kids, bunk beds and small guest rooms, and fits comfortably in a room from {room}.",
+        "answer": "A twin mattress is 38 × 75 inches (97 × 191 cm), about 3 ft 2 in by 6 ft 3 in. It fits comfortably in rooms from {room}, before adding a frame. {brands} list this size.",
         "faq": [
             ("Is a twin the same as a single?", "In the US, yes: single and twin are two names for the 38 x 75 inch mattress. A UK single is a different size."),
             ("Twin or twin XL?", "Same width. A twin XL is 5 inches longer (80 inches), better for teens and adults taller than about 5 ft 9 in."),
@@ -124,9 +120,7 @@ EDITORIAL.update({
         ],
     },
     "bed:full": {
-        "answer": "A full mattress, also called a double, is 54 x 75 inches (137 x 191 cm), about 4 ft 6 in by 6 ft 3 in. "
-                  "It suits one adult well; two people get 27 inches each, about the width of a crib mattress. "
-                  "It fits comfortably in a room from {room}.",
+        "answer": "A full mattress, also called a double, is nominally 54 × 75 inches (137 × 191 cm). Brands differ: {brands} list 54 × 75, Casper 53 × 75 and Tempur-Pedic 53 × 74. It fits comfortably in rooms from {room}, before adding a frame. Measure the frame before you buy.",
         "faq": [
             ("Is a full the same as a double?", "Yes. Full and double are the same 54 x 75 inch mattress."),
             ("Full or queen?", "A queen is 6 inches wider and 5 inches longer. For one sleeper a full is enough; for two, most people prefer a queen."),
@@ -135,9 +129,7 @@ EDITORIAL.update({
         ],
     },
     "bed:twin-xl": {
-        "answer": "A twin XL mattress is 38 x 80 inches (97 x 203 cm), about 3 ft 2 in by 6 ft 8 in. "
-                  "It is a twin with 5 more inches of length, the standard size in US college dorms, and two of them make a king. "
-                  "It fits comfortably in a room from {room}.",
+        "answer": "A twin XL mattress is 38 × 80 inches (97 × 203 cm): the width of a twin and the length of a queen. It fits comfortably in rooms from {room}, before adding a frame. {brands} list this size.",
         "faq": [
             ("Do twin sheets fit a twin XL?", "Fitted sheets don't; they are 5 inches too short. Flat sheets and comforters usually work."),
             ("Do two twin XLs make a king?", "Yes: 76 x 80 inches together, the size of a king. A split king is exactly that."),
@@ -145,8 +137,7 @@ EDITORIAL.update({
         ],
     },
     "bed:california-king": {
-        "answer": "A California king mattress is 72 x 84 inches (183 x 213 cm), exactly 6 ft by 7 ft. "
-                  "It is the longest standard size, 4 inches longer and 4 inches narrower than a king, and fits comfortably in a room from {room}.",
+        "answer": "A California king mattress is 72 × 84 inches (183 × 213 cm), 4 inches narrower and 4 inches longer than a king. It fits comfortably in rooms from {room}, before adding a frame. {brands} list this size.",
         "faq": [
             ("Is a California king bigger than a king?", "Longer, not bigger. A king has 6,080 square inches of surface; a California king has 6,048."),
             ("Who should get a California king?", "Sleepers taller than about 6 ft, and long, narrow rooms."),

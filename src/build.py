@@ -15,6 +15,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import geo  # noqa: E402
 from editorial import EDITORIAL, TRIOS  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -102,6 +103,28 @@ def an(word):
 def An(word):
     w = an(word)
     return w[0].upper() + w[1:]
+
+
+def long_date(iso):
+    from datetime import date
+    d = date.fromisoformat(iso)
+    return f"{d.strftime('%B')} {d.day}, {d.year}"
+
+
+def brands_listing(bid):
+    """Brands that publish exactly our figure. IKEA is left out: its table entry is rounded."""
+    b = BY_ID[bid]
+    return [x for x in BRANDS["brands"] if x["name"] != "IKEA" and x["sizes"].get(bid) == [b["w"], b["l"]]]
+
+
+def answer_box(text, bid=None):
+    """Short factual answer under the title. {room} and {brands} come from the data; the date is when the brand pages were last checked."""
+    out = e(text)
+    if bid:
+        mr = min_room(BY_ID[bid])
+        links = [f'<a href="{e(x["url"])}" rel="nofollow">{e(x["name"])}</a>' for x in brands_listing(bid)]
+        out = out.replace("{room}", f"{mr[0]} × {mr[1]} ft").replace("{brands}", join_and(links))
+    return f'<div class="answer"><b>Short answer.</b> {out} Last verified {long_date(BRANDS["checked"])}.</div>'
 
 
 def pair_slug(a, b):
@@ -303,11 +326,17 @@ def guides_page():
 
 
 def home():
+    q, k = BY_ID["queen"], BY_ID["king"]
+    (qw, ql), (kw, kl) = min_room(q), min_room(k)
+    n = len(brands_listing("queen"))
+    answer = answer_box(f"A US queen mattress is {fmt(q['w'])} × {fmt(q['l'])} in and a king is {fmt(k['w'])} × {fmt(k['l'])} in. Leaving 24 in on each side, a queen fits rooms from {qw} × {ql} ft "
+                        f"and a king from {kw} × {kl} ft, before adding a frame. Checked against {n} brands, including Casper, Purple and Saatva.")
     body = f'''
 <section class="wrap" style="padding-top:24px">
   <h1>Will it fit?</h1>
   <p class="lead">Drop any mattress into a room your size and see the floor you'd really have left. Every inch is drawn to scale.</p>
   {tool("home-tool", "queen", 11, 12, "king")}
+  {answer}
   <p class="finder-cta"><a href="/rooms/">Not sure which size? Type your room and see every bed that fits →</a></p>
   <p style="max-width:760px;margin:0 0 32px">Common bedrooms, already worked out: {room_links()}.</p>
 </section>
@@ -337,10 +366,9 @@ def home():
   <p style="margin-top:18px"><a href="/bed-sizes/">Every size, including oversized kings and crib mattresses</a></p>
   <p>Outside the US: {join_and(f'<a href="{p}">{e(t[0].lower() + t[1:] if t[:2] in ("Su", "Be") else t)}</a>' for p, t, *_ in INTL_GUIDES)}.</p>
 </section>'''
-    schema = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": SITE + "/"}
     return Page("/", "Bed Size Comparison: Will It Fit Your Room? | bedsizer",
                 "Compare every US mattress size to scale and see how much floor space a twin, full, queen or king leaves in your bedroom.",
-                body, schema=schema)
+                body, schema=geo.home_schema(sys.modules[__name__]))
 
 
 def sizes_hub():
@@ -349,8 +377,12 @@ def sizes_hub():
     for g, title in groups:
         beds = [b for b in BEDS if b["group"] == g]
         parts.append(f'<h2 style="margin:40px 0 16px">{title}</h2>' + size_table(beds))
+    sizes = join_and(f"{b['name'] if b['name'][0] == 'C' else bed_lower(b)} ({fmt(b['w'])} × {fmt(b['l'])})" for b in STANDARD)
+    answer = answer_box(f"The {len(STANDARD)} standard US mattress sizes, in inches, are {sizes}. No federal rule sets adult sizes, so we check them against "
+                        f"{len(BRANDS['brands'])} brands. Only cribs are regulated (16 CFR part 1241).")
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>Bed sizes</h1>
+  {answer}
   <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a> and <a href="/pillow-sizes/">pillow sizes</a>; for the headboard, <a href="/headboard-sizes/">headboard sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>. Have only the numbers from a label? <a href="/mattress-size-by-dimensions/">Look up the size by its dimensions</a>. Special beds: <a href="/bunk-bed-sizes/">bunk beds</a>, <a href="/rv-mattress-sizes/">RV mattresses</a>, <a href="/murphy-bed-dimensions/">murphy beds</a> and <a href="/bed-height/">bed height</a>. Shopping abroad or with metric bedding? See <a href="/bed-sizes-in-cm/">bed sizes in cm</a>, <a href="/super-king-size/">super king</a>, <a href="/uk-bed-sizes/">UK</a>, <a href="/european-bed-sizes/">European</a>, <a href="/australian-bed-sizes/">Australian</a> and <a href="/ikea-bed-sizes/">IKEA</a> sizes.</p>
   {"".join(parts)}
   <h2 style="margin:48px 0 18px">To scale</h2>
@@ -383,8 +415,7 @@ def size_page(b):
     ed = EDITORIAL.get("bed:" + b["id"])
     answer = ""
     if ed:
-        mr = min_room(b)
-        answer = '<div class="answer"><b>Short answer.</b> ' + e(ed["answer"].replace("{room}", f"{mr[0]} × {mr[1]} ft")) + "</div>"
+        answer = answer_box(ed["answer"], b["id"])
     faq, faq_schema = faq_html("bed:" + b["id"])
     aka = f' It is also called {e(an(b["aka"]))}.' if b.get("aka") else ""
     src = SOURCES[b["source"]]
@@ -1782,7 +1813,7 @@ def brands_page():
 <section class="wrap section" style="padding-top:0">{faq_block}</section>'''
     return Page("/mattress-sizes-by-brand/", "Mattress Sizes by Brand: Casper, Purple, Saatva and More | bedsizer",
                 "Mattress dimensions as Casper, Purple, Saatva, Tempur-Pedic, Sleep Number, IKEA and others publish them, compared with the US standard sizes.",
-                body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Sizes by brand", "/mattress-sizes-by-brand/")])
+                body, schema=[geo.brands_schema(sys.modules[__name__]), faq_schema], crumbs=[("Bed sizes", "/bed-sizes/"), ("Sizes by brand", "/mattress-sizes-by-brand/")])
 
 
 PLANNER_KINDS = [("nightstands", "Nightstands", "20 × 16"), ("dresser", "Dresser", "60 × 18"), ("desk", "Desk", "48 × 24"),
@@ -1861,7 +1892,7 @@ def planner_page():
 <script src="/planner.js?v={ASSET_V['planner.js']}" defer></script>'''
     return Page("/room-planner/", "Bedroom Layout Planner: Bed and Furniture to Scale | bedsizer",
                 "Place your bed, nightstands, dresser and desk in your bedroom, drawn to scale, and see the space left to walk around each one.",
-                body, crumbs=[("Room planner", "/room-planner/")], schema=schema)
+                body, crumbs=[("Room planner", "/room-planner/")], schema=[geo.planner_schema(sys.modules[__name__]), schema])
 
 
 # ---------------------------------------------------------------- sizes outside the US (data/international.json)
@@ -2260,7 +2291,7 @@ def info_pages():
                    "<p>Every size on bedsizer is the mattress itself, width × length, in inches. Frames, headboards and footboards add more, usually 2 to 6 inches each way, so the tools let you add a frame allowance on top.</p>"
                    "<h2>Where the numbers come from</h2>"
                    "<p>There is no federal standard for adult mattress sizes in the US, only crib mattresses (16 CFR part 1241). The adult sizes are a trade convention, so we take each one from the published size charts listed below and keep it only when the major makers agree. "
-                   f"When they disagree, as with the full (53 or 54 inches wide depending on the brand), we use the most common figure and say so on the page. The <a href=\"/mattress-sizes-by-brand/\">sizes by brand</a> table shows what {len(BRANDS['brands'])} brands list, checked on {BRANDS['checked']}.</p>"
+                   f"When they disagree, as with the full (53 or 54 inches wide depending on the brand), we use the nominal trade size (54 × 75) and list the differences on the page. The <a href=\"/mattress-sizes-by-brand/\">sizes by brand</a> table shows what {len(BRANDS['brands'])} brands list, checked on {BRANDS['checked']}.</p>"
                    "<p>Sizes from other countries are listed in centimeters, as sold there, and come from retailers and mattress makers in each one. The sources are at the end of each page: <a href=\"/uk-bed-sizes/\">UK</a>, <a href=\"/european-bed-sizes/\">Europe</a>, <a href=\"/australian-bed-sizes/\">Australia</a> and <a href=\"/ikea-bed-sizes/\">IKEA</a>.</p>"
                    "<p>Individual mattresses can still be off by about an inch, and several brands say so in their own guides. Check the listing before you buy.</p>"
                    "<h2>How the room check works</h2><p>The drawing puts the headboard against the room's width wall, centered, and allows 4 inches for a headboard. "
@@ -2311,7 +2342,7 @@ ASSET_V = {f: _hl.sha1((ROOT / "static" / f).read_bytes()).hexdigest()[:8] for f
 
 def layout(p):
     crumbs_html = ""
-    schema = [p.schema] if p.schema else []
+    schema = list(p.schema) if isinstance(p.schema, list) else [p.schema] if p.schema else []
     if p.crumbs:
         items = [("Home", "/")] + p.crumbs
         crumbs_html = '<nav class="crumbs wrap" aria-label="Breadcrumb">' + " / ".join(
@@ -2425,7 +2456,8 @@ def build():
     urls = "".join(f"<url><loc>{SITE}{p.path}</loc><lastmod>{dates[p.path]}</lastmod></url>" for p in pages)
     (DIST / "ads.txt").write_text(ADS_TXT, encoding="utf-8")
     (DIST / "sitemap.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>', encoding="utf-8")
-    (DIST / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+    (DIST / "robots.txt").write_text(geo.robots(sys.modules[__name__]), encoding="utf-8")
+    (DIST / "llms.txt").write_text(geo.llms(sys.modules[__name__]), encoding="utf-8")
     print(f"built {len(pages)} pages into {DIST}")
     if not CONTACT_EMAIL:
         print("warning: CONTACT_EMAIL is empty", file=sys.stderr)

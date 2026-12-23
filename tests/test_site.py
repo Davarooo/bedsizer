@@ -533,3 +533,57 @@ def test_ikea_figures_agree_between_pages():
 
 def test_css_or_js_edits_do_not_change_page_dates():
     assert build.fingerprint('<link href="/style.css?v=11111111">') == build.fingerprint('<link href="/style.css?v=22222222">')
+
+
+# ---------------------------------------------------------------- llms.txt, robots.txt, JSON-LD and short answers
+
+def ld(path):
+    t = (DIST / path / "index.html").read_text(encoding="utf-8")
+    return [json.loads(x) for x in re.findall(r'<script type="application/ld\+json">(.*?)</script>', t, re.S)]
+
+
+def test_llms_txt_links_and_numbers():
+    t = (DIST / "llms.txt").read_text(encoding="utf-8")
+    assert t.startswith("# bedsizer\n\n> ")
+    links = re.findall(r"\]\(https://bedsizer\.com/([^)]*)\)", t)
+    assert len(links) > 20
+    for p in links:
+        assert (DIST / p / "index.html").exists(), p
+    for b in build.BEDS:
+        assert f"- {b['name']}: {build.fmt(b['w'])} x {build.fmt(b['l'])} in" in t, b["id"]
+
+
+def test_robots_allows_search_and_ai_bots():
+    from urllib.robotparser import RobotFileParser
+    t = (DIST / "robots.txt").read_text()
+    rp = RobotFileParser()
+    rp.parse(t.splitlines())
+    for bot in ("OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "Googlebot", "Google-Extended", "ClaudeBot", "Claude-SearchBot", "SomeOtherBot"):
+        assert rp.can_fetch(bot, "https://bedsizer.com/bed-sizes/queen/"), bot
+    assert "Disallow" not in t and "Sitemap: https://bedsizer.com/sitemap.xml" in t
+
+
+def test_structured_data():
+    assert {x["@type"] for x in ld("")[0]["@graph"]} == {"Organization", "WebSite", "WebApplication"}
+    assert {"WebApplication", "FAQPage", "BreadcrumbList"} == {x["@type"] for x in ld("room-planner")}
+    data = {x["@type"]: x for x in ld("mattress-sizes-by-brand")}
+    assert {"Dataset", "FAQPage", "BreadcrumbList"} == set(data)
+    assert data["Dataset"]["dateModified"] == build.BRANDS["checked"] and len(data["Dataset"]["citation"]) == len(build.BRANDS["brands"])
+
+
+@pytest.mark.parametrize("path", ["", "bed-sizes"] + ["bed-sizes/" + b["id"] for b in build.STANDARD])
+def test_short_answers_are_brief_dated_and_filled_in(path):
+    t = (DIST / path / "index.html").read_text(encoding="utf-8")
+    boxes = re.findall(r'<div class="answer">(.*?)</div>', t, re.S)
+    assert len(boxes) == 1
+    text = html.unescape(re.sub("<[^>]+>", "", boxes[0])).replace("Short answer.", "").replace("×", "")
+    assert 40 <= len(text.split()) <= 60, text
+    assert "Last verified " + build.long_date(build.BRANDS["checked"]) in text and "{" not in text and "<" not in text
+
+
+def test_full_size_claim_matches_the_brand_table():
+    sizes = {b["name"]: b["sizes"].get("full") for b in build.BRANDS["brands"]}
+    assert [b["name"] for b in build.brands_listing("full")] == ["Purple", "Saatva"]
+    assert sizes["Casper"] == [53, 75] and sizes["Tempur-Pedic"] == [53, 74]
+    for p in pages():
+        assert "54 × 75 in is the most common figure" not in p.read_text(encoding="utf-8"), p
