@@ -464,3 +464,47 @@ def test_metric_lookup():
     assert "UK Super King" in out[0] and "European 180 × 200" in out[0] and out[0] == out[1]
     assert "US King" in out[2] and "IKEA King" in out[2] and "closest" not in out[2]
     assert "not a standard size" in out[3] and "Check the numbers" in out[4]
+
+
+# ---------------------------------------------------------------- internal links
+
+def main_links(path):
+    """Links in the page's own content, without the menu and footer that every page repeats."""
+    h = (DIST / path.strip("/") / "index.html").read_text()
+    h = re.sub(r"<(header|footer|nav|script)\b[\s\S]*?</\1>", "", h)
+    return {x.split("#")[0].split("?")[0] for x in re.findall(r'href="(/[^"]*)"', h)}
+
+
+def test_comparisons_link_to_their_sizes_and_to_each_other():
+    for ids in [*build.DATA["comparisons"], *build.TRIOS]:
+        links = main_links(f"/compare/{'-vs-'.join(ids)}/")
+        assert {f"/bed-sizes/{i}/" for i in ids} <= links, ids
+        assert f"/compare/{'-vs-'.join(ids)}/" not in links, ids
+        assert len([x for x in links if x.startswith("/compare/") and x != "/compare/"]) >= 2, ids
+
+
+def test_every_content_page_has_links_from_other_pages():
+    """At least three other pages link to it from their own content, so it is never reachable only from a hub."""
+    skip = {"/", "/about/", "/contact/", "/privacy/", "/terms/", "/how-we-measure/", "/guides/", "/compare/"}  # in the menu or footer
+    paths = ["/" + str(p.parent.relative_to(DIST)).strip(".") + "/" for p in pages()]
+    paths = [p.replace("//", "/") for p in paths]
+    inbound = {p: 0 for p in paths}
+    for p in paths:
+        for x in main_links(p) - {p}:
+            if x in inbound:
+                inbound[x] += 1
+    assert not {p: n for p, n in inbound.items() if n < 3 and p not in skip}
+
+
+def test_rooms_named_on_size_pages_follow_the_fit_rule():
+    for b in build.BEDS:
+        h = build.rooms_for(b)
+        good, _, tight = h.partition("tight squeeze")
+        for part, level in ((good, "good"), (tight, "tight")):
+            for w, l in re.findall(r"/rooms/(\d+)x(\d+)-bedroom/", part):
+                assert build.fit(b, int(w), int(l))[2] == level, (b["id"], w, l)
+
+
+def test_home_and_planner_link_to_every_room_page():
+    rooms = {f"/rooms/{w}x{l}-bedroom/" for w, l in build.ROOMS}
+    assert rooms <= main_links("/") and rooms <= main_links("/room-planner/")

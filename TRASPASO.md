@@ -62,3 +62,13 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - Enlaces entrantes: /guides/, /bed-sizes/, king, queen y How we measure. `cm()` redondea 190,5 a 191 igual que el navegador (antes el texto decía 190 en twin y full).
 - Publicado con el sí de Juanda el 23 dic. Falta pedir la indexación (super king, cm e IKEA primero, según la cuota).
 - 80 pruebas.
+
+## 23 dic: enlaces internos (rama enlaces-internos, sin publicar)
+- Motivo: Search Console (datos al 17 dic) tenía 45 páginas "Descubierta: sin indexar", y las comparaciones no enlazaban ni a sus tamaños ni entre ellas.
+- Comparaciones: bloque "Keep comparing" (`compare_more()`): medidas de cada tamaño, su base y las demás comparaciones que comparten tamaño.
+- Páginas de tamaño: "Rooms a … fits" (`rooms_for()`, con la misma regla de `fit()`) y las comparaciones de tres.
+- Portada y planificador: enlaces a los 16 cuartos; la portada también a las comparaciones de tres y a los tamaños de otros países.
+- Bases, cabeceros, sábanas, literas, murphy, buscador por medidas y marcas: enlaces a páginas afines sin indexar.
+- `an()` ya escribe "an RV"; `bed_lower()` cubre todos los tamaños.
+- No se tocó style.css ni el menú ni el pie, para no cambiar el `<lastmod>` de las páginas que no cambian.
+- 84 pruebas (4 nuevas: ninguna página de contenido con menos de 3 enlaces desde otras).

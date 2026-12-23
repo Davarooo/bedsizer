@@ -95,7 +95,7 @@ def min_room(b):
 
 
 def an(word):
-    return ("an " if word[:1].lower() in "aeiou" else "a ") + word
+    return ("an " if word[:1].lower() in "aeiou" or word.startswith("RV") else "a ") + word
 
 
 def An(word):
@@ -308,6 +308,7 @@ def home():
   <p class="lead">Drop any mattress into a room your size and see the floor you'd really have left. Every inch is drawn to scale.</p>
   {tool("home-tool", "queen", 11, 12, "king")}
   <p class="finder-cta"><a href="/rooms/">Not sure which size? Type your room and see every bed that fits →</a></p>
+  <p style="max-width:760px;margin:0 0 32px">Common bedrooms, already worked out: {room_links()}.</p>
 </section>
 <section class="wrap section" style="padding-top:8px">
   <h2>Guides for everything around the bed</h2>
@@ -325,7 +326,7 @@ def home():
   <h2>The comparisons people search for</h2>
   <p class="sub">Both mattresses drawn at the same scale.</p>
   <div class="grid">{"".join(pair_card(a, b) for a, b in DATA["comparisons"][:8])}</div>
-  <p style="margin-top:18px"><a href="/compare/">All {len(DATA["comparisons"])} comparisons</a></p>
+  <p style="margin-top:18px"><a href="/compare/">All {len(DATA["comparisons"]) + len(TRIOS)} comparisons</a>, or three at a time: {join_and(map(compare_link, TRIOS))}.</p>
 </section>
 {ad("home-2")}
 <section class="wrap section" style="padding-top:0">
@@ -333,6 +334,7 @@ def home():
   <p class="sub">Standard dimensions. Brands can vary by about an inch, so check the listing before you buy.</p>
   {size_table(STANDARD)}
   <p style="margin-top:18px"><a href="/bed-sizes/">Every size, including oversized kings and crib mattresses</a></p>
+  <p>Outside the US: {join_and(f'<a href="{p}">{e(t[0].lower() + t[1:] if t[:2] in ("Su", "Be") else t)}</a>' for p, t, *_ in INTL_GUIDES)}.</p>
 </section>'''
     schema = {"@context": "https://schema.org", "@type": "WebSite", "name": NAME, "url": SITE + "/"}
     return Page("/", "Bed Size Comparison: Will It Fit Your Room? | bedsizer",
@@ -363,6 +365,11 @@ CRIB_EXTRA = ("<h2>Crib mattress rules</h2><p>Crib mattresses are the only US ma
               "and the crib side, the mattress is too small.</p><p>Mini and portable cribs have no single standard size: buy the mattress the crib maker lists, "
               "or one at least as big as the one it came with. Play yard mattresses are limited to 1½ in thick.</p>"
               '<p class="fine">Source: <a href="https://www.govinfo.gov/content/pkg/FR-2022-02-15/html/2022-02414.htm" rel="nofollow">CPSC safety standard for crib mattresses, Federal Register, Feb 15, 2022</a>.</p>')
+SIZE_LINES = {  # one line to the special-bed or guide page that belongs with a size
+    "twin": '<p>Stacking two? See <a href="/bunk-bed-sizes/">bunk bed sizes</a> and the ceiling height they need.</p>',
+    "full": '<p>Buying from IKEA? Its full is about an inch narrower: see <a href="/ikea-bed-sizes/">IKEA bed sizes</a>.</p>',
+    "crib": '<p>The next bed is usually a <a href="/bed-sizes/twin/">twin</a>. For how high it should sit, see <a href="/bed-height/">bed height</a>.</p>',
+}
 RV_LINE = '<p>Campers use other sizes too: see every <a href="/rv-mattress-sizes/">RV mattress size</a>.</p>'
 
 
@@ -396,7 +403,7 @@ def size_page(b):
     <div><span>Surface</span><b>{area(b)}</b></div>
   </div>
   {note}
-  <h2>See a {e(b["name"])} in your room</h2>
+  <h2>See {e(an(b["name"]))} in your room</h2>
   {tool("size-tool", b["id"], rw, rl)}
 </section>
 {ad("size-1")}
@@ -404,10 +411,11 @@ def size_page(b):
   <div class="prose">
     <h2>Who it's for</h2>
     <p>{e(b["best"])}.</p>
-    {frame_line(b)}{CRIB_EXTRA if b["id"] == "crib" else ""}{RV_LINE if b["id"] == "rv-short-queen" else ""}{INTL_LINES.get(b["id"], "")}
+    {frame_line(b)}{CRIB_EXTRA if b["id"] == "crib" else ""}{RV_LINE if b["id"] == "rv-short-queen" else ""}{INTL_LINES.get(b["id"], "")}{SIZE_LINES.get(b["id"], "")}
+    {rooms_for(b)}
     <p class="fine">Measurement source: {src_html}.</p>
   </div>
-  {('<h2 style="margin:40px 0 18px">Compare it</h2><div class="grid">' + "".join(pair_card(x, y) for x, y in pairs) + "</div>") if pairs else ""}
+  {('<h2 style="margin:40px 0 18px">Compare it</h2><div class="grid">' + "".join(pair_card(x, y) for x, y in pairs) + "</div>" + trio_links(b["id"])) if pairs else ""}
   {faq}
 </section>'''
     title = f"{b['name']} Size Bed Dimensions: {fmt(b['w'])} x {fmt(b['l'])} Inches | bedsizer"
@@ -456,6 +464,7 @@ def dims_page():
   </div>
   <h2 style="margin:40px 0 16px">Every size by its dimensions</h2>
   <div class="table-wrap"><table><thead><tr><th>Width × length</th><th class="hide-sm">In cm</th><th>Size</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p>A metric size that isn't here, such as 90 × 200 or 160 × 200 cm, is probably from abroad: see <a href="/bed-sizes-in-cm/">bed sizes in cm</a> and <a href="/european-bed-sizes/">European bed sizes</a>.</p>
   {faq_h}
 </section>
 <script>(function(){{var B={data};var f=document.querySelector('.dims-finder');if(!f)return;
@@ -471,6 +480,72 @@ else if(best){{O.innerHTML=t+' is not a standard US size. The closest is a <a hr
     return Page("/mattress-size-by-dimensions/", "What Size Bed Is It? Mattress Size by Dimensions (in and cm) | bedsizer",
                 "Look up a mattress by its numbers: 76 x 80 is a king, 60 x 80 a queen, 54 x 75 a full, 38 x 75 a twin. Type inches or centimeters.",
                 body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), ("Size by dimensions", "/mattress-size-by-dimensions/")])
+
+
+# ---------------------------------------------------------------- links between related pages
+
+def vs_name(ids):
+    return " vs ".join(bed_lower(BY_ID[i]) for i in ids)
+
+
+def compare_link(ids):
+    return f'<a href="/compare/{"-vs-".join(ids)}/">{e(vs_name(ids))}</a>'
+
+
+def size_link(bid, base="/bed-sizes/", tail=""):
+    return f'<a href="{base}{bid}/">{e(bed_lower(BY_ID[bid]) + tail)}</a>'
+
+
+def room_link(r):
+    return f'<a href="/rooms/{r[0]}x{r[1]}-bedroom/">{r[0]} × {r[1]} ft</a>'
+
+
+def join_and(items):
+    items = list(items)
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def room_links():
+    """Every room page, smallest first (home page and room planner)."""
+    return ", ".join(room_link(r) for r in ROOMS)
+
+
+def rooms_for(b):
+    """Rooms a size fits, from the same rule as the room pages: the five smallest comfortable ones and every tight one."""
+    if b["group"] == "kids":
+        return ""
+    good = [r for r in ROOMS if fit(b, *r)[2] == "good"][:5]
+    tight = [r for r in ROOMS if fit(b, *r)[2] == "tight"]
+    name = bed_lower(b)
+    parts = []
+    if good:
+        parts.append(f"{e(An(name))} fits comfortably in {'a room of ' if len(good) == 1 else 'rooms such as '}{join_and(map(room_link, good))}.")
+    if tight:
+        parts.append(f"It is a tight squeeze in {join_and(map(room_link, tight))}.")
+    return f'<h2>Rooms {e(an(name))} fits</h2><p>{" ".join(parts)}</p>' if parts else ""
+
+
+def trio_links(bid):
+    trios = [t for t in TRIOS if bid in t]
+    return f'<p style="margin-top:18px">Choosing between three? See {join_and(map(compare_link, trios))}.</p>' if trios else ""
+
+
+def compare_more(ids):
+    """Next steps from a comparison: each size on its own, its frame, and the other comparisons that share a size."""
+    rows = [f"<li>Full measurements: {join_and(size_link(i) for i in ids)}.</li>"]
+    framed = [i for i in ids if i in FRAME_SIZES]
+    if framed:
+        rows.append(f"<li>With a frame: {join_and(size_link(i, '/bed-frame-sizes/', ' bed frame') for i in framed)}.</li>")
+    seen = {tuple(ids)}
+    trios = [t for t in TRIOS if t != list(ids) and len(set(t) & set(ids)) >= 2]
+    if trios:
+        rows.append(f"<li>Three at a time: {join_and(map(compare_link, trios))}.</li>")
+    for i in ids:
+        others = [p for p in DATA["comparisons"] if i in p and tuple(p) not in seen]
+        seen.update(map(tuple, others))
+        if others:
+            rows.append(f"<li>More with {e(an(bed_lower(BY_ID[i])))}: {join_and(map(compare_link, others))}.</li>")
+    return f'<div class="prose"><h2>Keep comparing</h2><ul>{"".join(rows)}</ul></div>'
 
 
 def compare_hub():
@@ -546,6 +621,7 @@ def compare_page(*ids):
   <p class="fine">Comfortable means 24 in beside the bed and 30 in at the foot, headboard on the first wall listed.</p>
   <div class="prose"><h2>Who each one suits</h2>{suits}</div>
   {faq}
+  {compare_more(ids)}
 </section>'''
     title = f"{names} Size: Dimensions Compared to Scale | bedsizer"
     if len(title) > 70:
@@ -643,7 +719,10 @@ _LAYOUTS = None
 
 
 def bed_lower(b):
-    return {"california-king": "California king", "twin-xl": "twin XL"}.get(b["id"], b["name"].lower())
+    """Size name as it reads mid-sentence: queen, twin XL, Texas king."""
+    return {"california-king": "California king", "twin-xl": "twin XL", "full-xl": "full XL", "olympic-queen": "Olympic queen",
+            "rv-short-queen": "RV short queen", "wyoming-king": "Wyoming king", "texas-king": "Texas king",
+            "alaskan-king": "Alaskan king"}.get(b["id"], b["name"].lower())
 
 
 def _tries(w, l):
@@ -785,7 +864,7 @@ def frame_size_page(bid):
     n = b["name"]
     rows = "".join(f'<tr><td>{e(name)}</td><td class="m"><span data-dims="{b["w"] + w}x{b["l"] + l}">{fmt(b["w"] + w)} × {fmt(b["l"] + l)} in</span></td>'
                    f'<td class="m">{ft_in(b["w"] + w)} × {ft_in(b["l"] + l)}</td>'
-                   f'<td class="m">{(lambda r: f"{r[0]} × {r[1]} ft" if r else "16 × 16 ft or more")(min_room_with(b, w, l))}</td></tr>'
+                   f'<td class="m">{(lambda r: room_link(r) if r else "16 × 16 ft or more")(min_room_with(b, w, l))}</td></tr>'
                    for name, w, l in FRAMES)
     full = (b["w"] + 4, b["l"] + 8)
     room = min_room_with(b, 4, 8)
@@ -815,6 +894,7 @@ def frame_size_page(bid):
 <section class="wrap section" style="padding-top:0">
   {faq_block}
   <p style="margin-top:28px"><a href="/bed-frame-sizes/">All bed frame sizes</a> · <a href="/bed-sizes/{bid}/">{e(n)} mattress size</a></p>
+  <p>Other frames: {join_and(size_link(i, "/bed-frame-sizes/") for i in FRAME_SIZES if i != bid)}. The mattress on top sets how high you sit: see <a href="/bed-height/">bed height</a>.</p>
 </section>'''
     title = f"{n} Size Bed Frame Dimensions: With Headboard and Footboard | bedsizer"
     if len(title) > 75:
@@ -867,7 +947,7 @@ def sheets_page():
   <p class="lead">Fitted sheet, flat sheet, comforter and duvet sizes for every standard mattress, plus the pocket depth your mattress needs.</p>
   <div class="answer"><b>Short answer.</b> A fitted sheet matches the mattress (a queen fitted sheet is about 60 × 80 in) and needs a pocket 1 to 3 inches deeper than the mattress. Flat sheets and comforters are bigger so they hang over the sides; a queen flat sheet runs about 90–100 × 100–110 in.</div>
   <div class="table-wrap"><table class="sheets"><thead><tr><th>Bed</th><th>Fitted sheet</th><th>Flat sheet</th><th>Comforter</th><th>Duvet sold as</th></tr></thead><tbody>{rows}</tbody></table></div>
-  <p class="fine">Width × length. Flat sheets and comforters vary by brand, so we show the usual range. Fitted sheets from Wayfair's chart; comforters from Sleep Foundation. Pillowcases follow the pillow: see <a href="/pillow-sizes/">pillow sizes</a>.</p>
+  <p class="fine">Width × length. Flat sheets and comforters vary by brand, so we show the usual range. Fitted sheets from Wayfair's chart; comforters from Sleep Foundation. Pillowcases follow the pillow: see <a href="/pillow-sizes/">pillow sizes</a>. Bedding labeled in centimeters? See <a href="/bed-sizes-in-cm/">bed sizes in cm</a> and <a href="/uk-bed-sizes/">UK sizes</a>.</p>
 
   <h2 style="margin-top:48px">Which fitted sheet do I need?</h2>
   <div class="finder pocket" data-pocket>
@@ -1165,7 +1245,7 @@ def headboards_page():
 </section>
 {ad("headboards-1")}
 <section class="wrap section" style="padding-top:0">
-  <div class="prose"><p>Measure the whole bed, headboard included, in <a href="/bed-frame-sizes/">bed frame sizes</a>, and dress it with the right <a href="/pillow-sizes/">pillows</a>.</p></div>
+  <div class="prose"><p>Measure the whole bed, headboard included, in <a href="/bed-frame-sizes/">bed frame sizes</a>, and dress it with the right <a href="/pillow-sizes/">pillows</a>. How much of the headboard shows depends on the mattress: see <a href="/bed-height/">bed height</a>.</p></div>
   {faq_h}
   <div class="prose"><h2>Sources</h2><ul>{src}</ul></div>
 </section>'''
@@ -1362,7 +1442,7 @@ def murphy_page():
   <h2 style="margin:40px 0 8px">Will a murphy bed fit your room?</h2>
   <p>Pick the type, the size and how deep your room is from the bed's wall. The drawing shows the bed open or folded away, and how much floor is left to walk past it.</p>
   {murphy_scene()}
-  <p>To place it with the rest of your furniture, use the <a href="/room-planner/">room planner</a>.</p>
+  <p>To place it with the rest of your furniture, use the <a href="/room-planner/">room planner</a>. The mattress is a standard one: see <a href="/bed-sizes/twin/">twin</a>, <a href="/bed-sizes/full/">full</a> and <a href="/bed-sizes/queen/">queen</a> measurements, or <a href="/compare/full-vs-queen/">full vs queen</a>.</p>
 </section>
 {ad("murphy-1")}
 <section class="wrap section" style="padding-top:0">{faq_h}<div class="prose"><h2>Sources</h2><ul>{src_list(MURPHY_SOURCES)}</ul></div></section>'''
@@ -1502,7 +1582,7 @@ def bunk_page():
     <li>Bunks must be labeled with the right mattress size and thickness: use that label, not the frame's nominal size.</li>
     <li>A gap between mattress and frame is an entrapment risk. The mattress should fit snugly.</li></ul>
   <p>For the floor space it takes, a bunk uses the footprint of its bottom bed plus the frame: see <a href="/bed-frame-sizes/twin/">twin bed frame dimensions</a> and <a href="/bed-frame-sizes/full/">full</a>.</p></div>
-  <p>To place the bunk in your room with a desk and a dresser, open the <a href="/room-planner/">room planner</a>.</p>
+  <p>To place the bunk in your room with a desk and a dresser, open the <a href="/room-planner/">room planner</a>. Choosing the bottom bunk? Compare <a href="/compare/twin-vs-full/">twin vs full</a>.</p>
 </section>
 {ad("bunk-1")}
 <section class="wrap section" style="padding-top:0">{faq_h}<div class="prose"><h2>Sources</h2><ul>{src_list(BUNK_SOURCES)}</ul></div></section>'''
@@ -1692,7 +1772,8 @@ def brands_page():
   <div class="table-wrap"><table class="brands"><thead><tr><th>Brand</th>{head}</tr></thead><tbody>{rows}</tbody></table></div>
   <p class="fine">Width × length in inches, as each brand publishes it. Highlighted cells differ from the standard size in the header. A dash means the brand's page does not list that size. Click a brand to see its source.</p>
   <div class="prose"><h2>What we noticed</h2>
-  <p>{e(diff_txt)}.</p><ul>{notes}</ul></div>
+  <p>{e(diff_txt)}.</p><ul>{notes}</ul>
+  <p>IKEA has its own page, with frames and sheets: <a href="/ikea-bed-sizes/">IKEA bed sizes</a>.</p></div>
 </section>
 {ad("brands-1")}
 <section class="wrap section" style="padding-top:0">{faq_block}</section>'''
@@ -1770,6 +1851,8 @@ def planner_page():
     <tr><td>Wardrobe</td><td class="m">40 × 24 in</td><td>Door width plus 6 in</td></tr>
     <tr><td>Bench at the foot</td><td class="m">48 × 16 in</td><td>24 in to walk around</td></tr>
   </tbody></table></div>
+  <div class="prose"><h2>Start from a common bedroom size</h2>
+  <p>Each of these shows every bed that fits and a furniture layout you can open here: {room_links()}. Any other size: <a href="/rooms/">what size bed fits my room?</a></p></div>
   {faq}
 </section>
 <script src="/planner.js?v={ASSET_V['planner.js']}" defer></script>'''
