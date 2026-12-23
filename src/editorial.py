@@ -12,7 +12,7 @@ EDITORIAL = {
         "faq": [
             ("Is a king just two queens?", "No. A standard king (76 x 80 in) is the same as two twin XL mattresses side by side (38 x 80 in each). Two queens would be 120 inches wide."),
             ("Do queen sheets fit a king?", "No. Queen sheets are made for 60 inches of width and will not stretch over 76 inches."),
-            ("Will a king fit in a 10x12 room?", "It fits, but with the headboard on the 10 ft wall it leaves 22 inches on each side, under the 24 inches most people need to walk and make the bed. A queen leaves 30 inches."),
+            ("Will a king fit in a 10x12 room?", "It fits, but with the headboard on the 10 ft wall it leaves 22 inches on each side, under the 24 inches most people need to walk and make the bed. On the 12 ft wall it leaves 34 inches on each side and 36 at the foot, which is comfortable."),
             ("Which one is more popular?", "The queen. It is the most common size for couples because it fits most bedrooms and costs less, along with its bedding."),
         ],
     },
@@ -43,7 +43,7 @@ EDITORIAL = {
             ("Which is bigger, king or California king?", "The standard king has a bit more surface: 6,080 square inches against 6,048. The California king is longer, not bigger."),
             ("Do king sheets fit a California king?", "No. The fitted sheets are cut for different shapes, 4 inches off in each direction."),
             ("Who should get a California king?", "People taller than about 6 ft, and rooms that are long and narrow, since it is 4 inches slimmer than a king."),
-            ("What room size do I need?", "With the headboard centered on the shorter wall, a California king fits comfortably from 10 x 10 ft (24 inches on each side). A king needs about 11 x 11 ft for the same clearance."),
+            ("What room size do I need?", "With the headboard centered on the shorter wall, a California king fits comfortably from 10 x 10 ft (24 inches on each side). A king needs an 11 ft headboard wall for that clearance, so it fits from 10 x 11 ft if the bed goes on the longer wall."),
         ],
     },
     "alaskan-king-vs-california-king": {
@@ -107,7 +107,7 @@ EDITORIAL.update({
             ("How big is a king bed in feet?", "6 feet 4 inches wide by 6 feet 8 inches long, before the frame."),
             ("Is a king two twin beds?", "Two twin XLs, yes: 38 + 38 = 76 inches wide, 80 inches long. Two regular twins are 5 inches too short."),
             ("King or California king?", "A king is 4 inches wider; a California king is 4 inches longer. The king has slightly more surface."),
-            ("Will a king fit in a 10 x 12 room?", "It fits, but with the headboard on the 10 ft wall it leaves 22 inches on each side, under the 24 most people need to walk past and make the bed."),
+            ("Will a king fit in a 10 x 12 room?", "It fits, but with the headboard on the 10 ft wall it leaves 22 inches on each side, under the 24 most people need to walk past and make the bed. Turn it to the 12 ft wall and it leaves 34 inches on each side and 36 at the foot."),
         ],
     },
     "bed:twin": {

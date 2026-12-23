@@ -89,11 +89,36 @@ def fit(b, w, l):
 VERDICT = {"good": "Fits comfortably", "tight": "Tight squeeze", "no": "Won't fit"}
 
 
+RANK = {"no": 0, "tight": 1, "good": 2}
+
+
+def best_wall(b, w, l):
+    """(side, foot, level, wall): the bed against whichever wall leaves more comfortable space. A tie keeps the first wall."""
+    a, c = fit(b, w, l), fit(b, l, w)
+    return (*c, l) if RANK[c[2]] > RANK[a[2]] else (*a, w)
+
+
+def oriented(b, w, l):
+    """Room as the drawing tool needs it: headboard wall first."""
+    return (l, w) if best_wall(b, w, l)[3] != w else (w, l)
+
+
 def min_room(b):
     for w, l in ROOMS:
-        if fit(b, w, l)[2] == "good":
+        if best_wall(b, w, l)[2] == "good":
             return w, l
     return None
+
+
+def wall_note(b, w, l):
+    """Says which wall, only when the bed has to go on the longer one."""
+    wall = best_wall(b, w, l)[3]
+    return f" with the headboard on the {wall} ft wall" if wall != w else ""
+
+
+def room_text(b):
+    w, l = min_room(b)
+    return f"{w} × {l} ft{wall_note(b, w, l)}"
 
 
 def an(word):
@@ -121,9 +146,8 @@ def answer_box(text, bid=None):
     """Short factual answer under the title. {room} and {brands} come from the data; the date is when the brand pages were last checked."""
     out = e(text)
     if bid:
-        mr = min_room(BY_ID[bid])
         links = [f'<a href="{e(x["url"])}" rel="nofollow">{e(x["name"])}</a>' for x in brands_listing(bid)]
-        out = out.replace("{room}", f"{mr[0]} × {mr[1]} ft").replace("{brands}", join_and(links))
+        out = out.replace("{room}", room_text(BY_ID[bid])).replace("{brands}", join_and(links))
     return f'<div class="answer"><b>Short answer.</b> {out} Last verified {long_date(BRANDS["checked"])}.</div>'
 
 
@@ -327,10 +351,9 @@ def guides_page():
 
 def home():
     q, k = BY_ID["queen"], BY_ID["king"]
-    (qw, ql), (kw, kl) = min_room(q), min_room(k)
     n = len(brands_listing("queen"))
-    answer = answer_box(f"A US queen mattress is {fmt(q['w'])} × {fmt(q['l'])} in and a king is {fmt(k['w'])} × {fmt(k['l'])} in. Leaving 24 in on each side, a queen fits rooms from {qw} × {ql} ft "
-                        f"and a king from {kw} × {kl} ft, before adding a frame. Checked against {n} brands, including Casper, Purple and Saatva.")
+    answer = answer_box(f"A queen mattress is {fmt(q['w'])} × {fmt(q['l'])} in and a king is {fmt(k['w'])} × {fmt(k['l'])} in. Leaving 24 in on each side, a queen fits rooms from {room_text(q)} "
+                        f"and a king from {room_text(k)}, before adding a frame. Checked against {n} brands, including Casper and Saatva.")
     body = f'''
 <section class="wrap" style="padding-top:24px">
   <h1>Will it fit?</h1>
@@ -436,7 +459,7 @@ def size_page(b):
   </div>
   {note}
   <h2>See {e(an(b["name"]))} in your room</h2>
-  {tool("size-tool", b["id"], rw, rl)}
+  {tool("size-tool", b["id"], *oriented(b, rw, rl))}
 </section>
 {ad("size-1")}
 <section class="wrap section" style="padding-top:0">
@@ -546,8 +569,8 @@ def rooms_for(b):
     """Rooms a size fits, from the same rule as the room pages: the five smallest comfortable ones and every tight one."""
     if b["group"] == "kids":
         return ""
-    good = [r for r in ROOMS if fit(b, *r)[2] == "good"][:5]
-    tight = [r for r in ROOMS if fit(b, *r)[2] == "tight"]
+    good = [r for r in ROOMS if best_wall(b, *r)[2] == "good"][:5]
+    tight = [r for r in ROOMS if best_wall(b, *r)[2] == "tight"]
     name = bed_lower(b)
     parts = []
     if good:
@@ -612,7 +635,7 @@ def compare_page(*ids):
     rooms = [r for r in ROOMS if (r[0] >= 12 if big else 9 <= r[0] <= 14)][:8]
     rows = ""
     for w, l in rooms:
-        cells = "".join(f'<td class="lvl-{fit(X, w, l)[2]}">{VERDICT[fit(X, w, l)[2]]}</td>' for X in beds)
+        cells = "".join(f'<td class="lvl-{best_wall(X, w, l)[2]}">{VERDICT[best_wall(X, w, l)[2]]}</td>' for X in beds)
         rows += f'<tr><td><a href="/rooms/{w}x{l}-bedroom/">{w} × {l} ft</a></td>{cells}</tr>'
     ed = EDITORIAL.get(slug, {})
     if len(beds) == 2:
@@ -652,7 +675,7 @@ def compare_page(*ids):
 <section class="wrap section" style="padding-top:0">
   <h2 style="margin-bottom:16px">Which fits your room?</h2>
   <div class="table-wrap"><table><thead><tr><th>Room</th>{head}</tr></thead><tbody>{rows}</tbody></table></div>
-  <p class="fine">Comfortable means 24 in beside the bed and 30 in at the foot, headboard on the first wall listed.</p>
+  <p class="fine">Comfortable means 24 in beside the bed and 30 in at the foot, with the headboard on the wall that leaves more space.</p>
   <div class="prose"><h2>Who each one suits</h2>{suits}</div>
   {faq}
   {compare_more(ids)}
@@ -674,12 +697,13 @@ def finder_rows(w, l):
     rows = []
     for bid in FINDER_BEDS:
         b = BY_ID[bid]
-        side, foot, lvl = fit(b, w, l)
-        space = (f"{inches(side)} each side · {inches(foot)} at the foot" if lvl != "no" else
+        side, foot, lvl, wall = best_wall(b, w, l)
+        turn = " · on the longer wall" if wall != w and lvl != "no" else ""
+        space = (f"{inches(side)} each side · {inches(foot)} at the foot{turn}" if lvl != "no" else
                  "Bigger than the room" if side < 0 or foot < 0 else f"Only {inches(max(0, min(side, foot)))} to walk past")
         rows.append(f'<li data-bed-row="{bid}" data-level="{lvl}"><span class="fn">{e(b["name"])}<small>{dims(b)}</small></span>'
                     f'<span class="fs">{space}</span><span class="fv" data-level="{lvl}">{VERDICT[lvl]}</span>'
-                    f'<a class="fo" href="/?bed={bid}&amp;w={w}&amp;l={l}#home-tool">See it</a></li>')
+                    f'<a class="fo" href="/?bed={bid}&amp;w={oriented(b, w, l)[0]}&amp;l={oriented(b, w, l)[1]}#home-tool">See it</a></li>')
     return "".join(rows)
 
 
@@ -699,9 +723,9 @@ def finder(w=11, l=12):
   </div>
   <p class="finder-hint">Examples: 10, 10' 6", 126 in, 320 cm. The list updates as you type.</p>
   <p class="finder-best">Largest standard bed that fits comfortably: <b data-best>{e(best["name"]) if best else "none, even a twin is tight"}</b></p>
-  <p class="finder-extra" data-extra>{("Bigger, less common sizes that also fit: " + e(", ".join(BY_ID[i]["name"] for i in FINDER_BEDS if BY_ID[i]["group"] != "standard" and fit(BY_ID[i], w, l)[2] == "good" and (not best or BY_ID[i]["w"] * BY_ID[i]["l"] > best["w"] * best["l"])))) if (", ".join(BY_ID[i]["name"] for i in FINDER_BEDS if BY_ID[i]["group"] != "standard" and fit(BY_ID[i], w, l)[2] == "good" and (not best or BY_ID[i]["w"] * BY_ID[i]["l"] > best["w"] * best["l"]))) else ""}</p>
+  <p class="finder-extra" data-extra>{("Bigger, less common sizes that also fit: " + e(", ".join(BY_ID[i]["name"] for i in FINDER_BEDS if BY_ID[i]["group"] != "standard" and best_wall(BY_ID[i], w, l)[2] == "good" and (not best or BY_ID[i]["w"] * BY_ID[i]["l"] > best["w"] * best["l"])))) if (", ".join(BY_ID[i]["name"] for i in FINDER_BEDS if BY_ID[i]["group"] != "standard" and best_wall(BY_ID[i], w, l)[2] == "good" and (not best or BY_ID[i]["w"] * BY_ID[i]["l"] > best["w"] * best["l"]))) else ""}</p>
   <ul class="finder-list">{finder_rows(w, l)}</ul>
-  <p class="fine">Type feet and inches (10' 6"), inches (126 in) or centimeters (320 cm). Comfortable means 24 in beside the bed and 30 in at the foot, past a 4 in headboard on the width wall.</p>
+  <p class="fine">Type feet and inches (10' 6"), inches (126 in) or centimeters (320 cm). Comfortable means 24 in beside the bed and 30 in at the foot, past a 4 in headboard. Each bed is tried against both walls.</p>
 </div>'''
 
 
@@ -722,7 +746,7 @@ def rooms_hub():
 
 
 def best_bed(w, l):
-    ok = [b for b in BEDS if b["group"] == "standard" and fit(b, w, l)[2] == "good"]
+    ok = [b for b in BEDS if b["group"] == "standard" and best_wall(b, w, l)[2] == "good"]
     return max(ok, key=lambda b: (b["w"] * b["l"], b["w"])) if ok else None
 
 
@@ -818,35 +842,68 @@ def room_neighbors(w, l):
     return f'<p class="fine">Room a little different? See {links}, or type any size in the <a href="/rooms/">room calculator</a>.</p>'
 
 
+def room_facts(b, w, l):
+    side, foot, lvl, wall = best_wall(b, w, l)
+    return f"{fmt(side)} in on each side and {fmt(foot)} in at the foot"
+
+
+def room_king_answer(w, l):
+    """The question people type: "Will a king bed fit in a 10x12 room?" Both walls are measured."""
+    k = BY_ID["king"]
+    side, foot, lvl, wall = best_wall(k, w, l)
+    other = l if wall == w else w
+    s2, f2, lvl2 = fit(k, other, w if other == l else l)
+    where = f" with the headboard on the {wall} ft wall" if w != l else ""
+    if lvl == "good":
+        out = f"Yes, comfortably. A king (76 × 80 in) leaves {room_facts(k, w, l)}{where}."
+        if w != l and lvl2 != "good":
+            out += (f" On the {other} ft wall it leaves {fmt(s2)} in on each side and {fmt(f2)} in at the foot, which is tight." if lvl2 == "tight" else
+                    f" It doesn't work on the {other} ft wall, where only {fmt(max(0, min(s2, f2)))} in is left to walk past.")
+    elif lvl == "tight":
+        out = f"Only just. A king (76 × 80 in) leaves {room_facts(k, w, l)}{where}, less than the 24 in beside the bed and 30 in at the foot that feel comfortable."
+    else:
+        out = f"Not really. A king (76 × 80 in) leaves only {fmt(max(0, min(side, foot)))} in to walk past{where}."
+    return out + " That is the mattress alone; a frame takes 2 to 8 in more."
+
+
 def room_page(w, l):
     a = "an" if str(w).startswith(("8", "11", "18")) else "a"
     best = best_bed(w, l)
     start = best["id"] if best else "twin"
     rows = ""
+    square = w == l
     for b in [x for x in BEDS if x["group"] != "kids"]:
-        side, foot, lvl = fit(b, w, l)
+        side, foot, lvl, wall = best_wall(b, w, l)
         rows += (f'<tr><td><a href="/bed-sizes/{b["id"]}/">{e(b["name"])}</a></td><td class="m hide-sm">{dims(b)}</td>'
+                 + ("" if square else f'<td class="m">{wall} ft</td>') +
                  f'<td class="m">{inches(side) if side >= 0 else "none"}</td><td class="m">{inches(foot) if foot >= 0 else "none"}</td>'
                  f'<td class="lvl-{lvl}">{VERDICT[lvl]}</td></tr>')
-    lead = (f"The largest mattress that fits {a} {w} × {l} ft bedroom comfortably is {an(best['name'])} ({fmt(best['w'])} × {fmt(best['l'])} in)."
+    lead = (f"The largest mattress that fits {a} {w} × {l} ft bedroom comfortably is {an(best['name'])} ({fmt(best['w'])} × {fmt(best['l'])} in){wall_note(best, w, l)}."
             if best else f"A {w} × {l} ft room is tight even for a twin bed.")
+    faq = [(f"Will a king bed fit in {a} {w}x{l} room?", room_king_answer(w, l))]
+    q = best_wall(BY_ID["queen"], w, l)
+    q_where = "" if square else f" with the headboard on the {q[3]} ft wall"
+    faq.append((f"Will a queen bed fit in {a} {w}x{l} room?",
+                f"{'Yes, comfortably' if q[2] == 'good' else 'It is a tight squeeze' if q[2] == 'tight' else 'Not really'}. "
+                f"A queen (60 × 80 in) leaves {room_facts(BY_ID['queen'], w, l)}{q_where}."))
+    faq_block, faq_schema = faq_html(f"room-{w}x{l}", faq)
     body = f'''<section class="wrap" style="padding-top:8px">
   <h1>What size bed fits {a} {w}×{l} room?</h1>
   <p class="lead">{e(lead)} That room has {w * l} sq ft of floor.</p>
-  {tool("room-tool", start, w, l)}
+  {tool("room-tool", start, *(oriented(best, w, l) if best else (w, l)))}
 </section>
 {ad("room-1")}
 <section class="wrap section" style="padding-top:0">
-  <h2 style="margin-bottom:16px">Every mattress in {a} {w}×{l} room</h2>
-  <div class="table-wrap"><table><thead><tr><th>Size</th><th class="hide-sm">Mattress</th><th>Each side</th><th>At the foot</th><th>Verdict</th></tr></thead><tbody>{rows}</tbody></table></div>
-  <p class="fine">Headboard on the {w} ft wall. Comfortable means 24 in beside the bed and 30 in at the foot.</p>
+  {faq_block}
+  <h2 style="margin:40px 0 16px">Every mattress in {a} {w}×{l} room</h2>
+  <div class="table-wrap"><table><thead><tr><th>Size</th><th class="hide-sm">Mattress</th>{"" if square else "<th>Headboard wall</th>"}<th>Each side</th><th>At the foot</th><th>Verdict</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">{"" if square else "Each bed is on the wall that leaves more space. "}Comfortable means 24 in beside the bed and 30 in at the foot.</p>
   {room_neighbors(w, l)}
 </section>
 {layout_section(w, l, a)}'''
     return Page(f"/rooms/{w}x{l}-bedroom/", f"What Size Bed Fits {a} {w}x{l} Room? | bedsizer",
-                f"{lead} See every mattress size drawn inside {a} {w} by {l} foot bedroom.",
-                body, crumbs=[("Room sizes", "/rooms/"), (f"{w}×{l} room", f"/rooms/{w}x{l}-bedroom/")])
-
+                (lambda d: d if len(d) <= 160 else f"{lead} See every size drawn to scale.")(f"{lead} See every mattress size drawn inside {a} {w} by {l} foot bedroom."),
+                body, schema=faq_schema, crumbs=[("Room sizes", "/rooms/"), (f"{w}×{l} room", f"/rooms/{w}x{l}-bedroom/")])
 
 FRAMES = [("Mattress only", 0, 0), ("Slim metal or platform frame", 2, 2), ("Upholstered platform bed", 4, 4),
           ("Headboard and footboard", 4, 8)]
@@ -888,7 +945,7 @@ FRAME_SIZES = ["twin", "twin-xl", "full", "queen", "king", "california-king"]
 def min_room_with(b, fw, fl):
     B = {"w": b["w"] + fw, "l": b["l"] + fl}
     for w, l in ROOMS:
-        if fit(B, w, l)[2] == "good":
+        if best_wall(B, w, l)[2] == "good":
             return w, l
     return None
 
@@ -910,7 +967,7 @@ def frame_size_page(bid):
         (f"How big is {an(n.lower() if bid != 'california-king' else 'California king')} bed frame with a headboard?",
          f"Plan on about {fmt(b['w'] + 4)} inches wide and {fmt(b['l'] + 4)} to {fmt(b['l'] + 8)} inches long, depending on whether it also has a footboard."),
         (f"What room size do I need for {an(n.lower() if bid != 'california-king' else 'California king')} bed with a headboard and footboard?",
-         (f"About {room[0]} × {room[1]} ft for 24 inches on each side and 30 at the foot." if room else "More than 16 × 16 ft.")),
+         (f"About {room[0]} × {room[1]} ft{wall_note({**b, 'w': b['w'] + 4, 'l': b['l'] + 8}, *room)} for 24 inches on each side and 30 at the foot." if room else "More than 16 × 16 ft.")),
         (f"Will {an(n.lower() if bid != 'california-king' else 'California king')} mattress fit any {n.lower() if bid != 'california-king' else 'California king'} frame?",
          f"Yes, if the frame is sold as {n.lower() if bid != 'california-king' else 'California king'}: it is built around the {fmt(b['w'])} × {fmt(b['l'])} inch mattress. Check the overall dimensions for the floor space it needs."),
     ]
@@ -922,7 +979,7 @@ def frame_size_page(bid):
   <div class="table-wrap"><table><thead><tr><th>Frame</th><th>Footprint</th><th class="hide-sm">In feet</th><th>Room for comfortable space</th></tr></thead><tbody>{rows}</tbody></table></div>
   <p class="fine">Typical footprints. Frames vary by brand: check the overall dimensions in the product listing. Room sizes use 24 in beside the bed and 30 in at the foot.</p>
   <h2 style="margin-top:48px">See it in your room</h2>
-  {tool("frame-tool", bid, max(10, room[0]) if room else 14, max(10, room[1]) if room else 14, frame="4x8")}
+  {tool("frame-tool", bid, *(oriented({**b, "w": b["w"] + 4, "l": b["l"] + 8}, max(10, room[0]), max(10, room[1])) if room else (14, 14)), frame="4x8")}
 </section>
 {ad("frames-2")}
 <section class="wrap section" style="padding-top:0">
@@ -2060,7 +2117,7 @@ def super_king_page():
   <p class="sub">King and super king depend on the country the bed was sold in, so go by the numbers.</p>
   <div class="table-wrap"><table class="intl"><thead><tr><th>Name</th><th>United States</th><th>United Kingdom</th><th>Australia</th></tr></thead><tbody>{names}</tbody></table></div>
   <h2 style="margin:48px 0 8px">Will a super king fit your room?</h2>
-  <p class="sub">A UK super king leaves comfortable walkways from {ru[0]} × {ru[1]} ft ({ru[0] * 0.3048:.2f} × {ru[1] * 0.3048:.2f} m). A US king needs {rk[0]} × {rk[1]} ft.</p>
+  <p class="sub">A UK super king leaves comfortable walkways from {ru[0]} × {ru[1]} ft ({ru[0] * 0.3048:.2f} × {ru[1] * 0.3048:.2f} m). A US king needs {rk[0]} × {rk[1]} ft{wall_note(k, *rk)}.</p>
   {tool("sk-tool", "uk-super-king", 11, 12, "king", only=["queen", "uk-super-king", "king", "au-super-king"])}
   <div class="prose"><h2>Buying bedding for a super king</h2>
   <p>In the UK, a super king fitted sheet is 180 × 200 cm (71 × 79 in) and the duvet cover is 260 × 220 cm (102 × 87 in). John Lewis lists standard fitted sheets for mattresses up to 30 cm deep and deep ones up to 36 cm.</p>
@@ -2294,7 +2351,7 @@ def info_pages():
                    f"When they disagree, as with the full (53 or 54 inches wide depending on the brand), we use the nominal trade size (54 × 75) and list the differences on the page. The <a href=\"/mattress-sizes-by-brand/\">sizes by brand</a> table shows what {len(BRANDS['brands'])} brands list, checked on {BRANDS['checked']}.</p>"
                    "<p>Sizes from other countries are listed in centimeters, as sold there, and come from retailers and mattress makers in each one. The sources are at the end of each page: <a href=\"/uk-bed-sizes/\">UK</a>, <a href=\"/european-bed-sizes/\">Europe</a>, <a href=\"/australian-bed-sizes/\">Australia</a> and <a href=\"/ikea-bed-sizes/\">IKEA</a>.</p>"
                    "<p>Individual mattresses can still be off by about an inch, and several brands say so in their own guides. Check the listing before you buy.</p>"
-                   "<h2>How the room check works</h2><p>The drawing puts the headboard against the room's width wall, centered, and allows 4 inches for a headboard. "
+                   "<h2>How the room check works</h2><p>The drawing puts the headboard against the room's width wall, centered, and allows 4 inches for a headboard. In the room pages and the calculator, each bed is tried against both walls and we show the one that leaves more space. "
                    "We call it comfortable when there are at least 24 inches (61 cm) on each side of the bed and 30 inches (76 cm) at the foot: enough to walk past and make the bed. "
                    "With less than 12 inches (30 cm) at the sides or 18 inches (46 cm) at the foot nobody can walk past, so we count it as not fitting. "
                    "Nightstands are drawn 20 inches wide and only when there's room for them.</p>"

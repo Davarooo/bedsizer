@@ -174,13 +174,14 @@
       var f = s.frame.split('x').map(parseFloat), best = null, bestArea = 0, fits = [];
       root.querySelectorAll('[data-bed-row]').forEach(function (li) {
         var b = byId[li.getAttribute('data-bed-row')];
-        var B = { w: b.w + f[0], l: b.l + f[1] }, r = D.fit(B, s.w, s.l);
+        var B = { w: b.w + f[0], l: b.l + f[1] }, r = D.fit(B, s.w, s.l), r2 = D.fit(B, s.l, s.w), rank = { no: 0, tight: 1, good: 2 };
+        var turned = rank[r2.level] > rank[r.level]; if (turned) r = r2;  // try the bed against both walls
         li.setAttribute('data-level', r.level);
         var v = li.querySelector('.fv'); v.textContent = D.VERDICT[r.level]; v.setAttribute('data-level', r.level);
         li.querySelector('.fs').textContent = r.level === 'no' ? (r.side < 0 || r.foot < 0 ? 'Bigger than the room'
           : 'Only ' + D.len(Math.max(0, Math.min(r.side, r.foot)), unit) + ' to walk past')
-          : D.len(r.side, unit) + ' each side · ' + D.len(r.foot, unit) + ' at the foot';
-        li.querySelector('.fo').href = '/?bed=' + b.id + '&w=' + +s.w.toFixed(3) + '&l=' + +s.l.toFixed(3) +
+          : D.len(r.side, unit) + ' each side · ' + D.len(r.foot, unit) + ' at the foot' + (turned ? ' · on the ' + (s.l > s.w ? 'longer' : 'shorter') + ' wall' : '');
+        li.querySelector('.fo').href = '/?bed=' + b.id + '&w=' + +(turned ? s.l : s.w).toFixed(3) + '&l=' + +(turned ? s.w : s.l).toFixed(3) +
           (s.frame !== '0x0' ? '&frame=' + s.frame : '') + '#home-tool';
         if (r.level === 'good') fits.push(b);
         if (r.level === 'good' && b.group === 'standard' && b.w * b.l > bestArea) { best = b; bestArea = b.w * b.l; }
