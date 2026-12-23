@@ -1,0 +1,75 @@
+{
+  "_note": "Mattress sizes sold outside the US, width x length in centimeters, plus the sizes IKEA lists in the US (inches). 'us' is the US size a reader would compare it with. 'main' sizes get a button in the comparator.",
+  "checked": "2026-12-23",
+  "regions": [
+    {
+      "id": "uk", "name": "UK", "long": "United Kingdom", "sources": ["dreams", "which", "silentnight"],
+      "sizes": [
+        {"id": "uk-small-single", "name": "Small Single", "cm": [75, 190], "ft": "2 ft 6", "us": "twin", "best": "Small box rooms and guest beds"},
+        {"id": "uk-single", "name": "Single", "cm": [90, 190], "ft": "3 ft", "us": "twin", "main": true, "best": "One person"},
+        {"id": "uk-small-double", "name": "Small Double", "cm": [120, 190], "ft": "4 ft", "us": "full", "main": true, "best": "One person with room to spread; sometimes sold as a queen"},
+        {"id": "uk-double", "name": "Double", "cm": [135, 190], "ft": "4 ft 6", "us": "full", "main": true, "best": "Couples in a smaller room"},
+        {"id": "uk-king", "name": "King", "cm": [150, 200], "ft": "5 ft", "us": "queen", "main": true, "best": "Couples; about the size of a US queen"},
+        {"id": "uk-super-king", "name": "Super King", "cm": [180, 200], "ft": "6 ft", "us": "king", "main": true, "best": "Couples who want more width"},
+        {"id": "uk-emperor", "name": "Emperor", "cm": [200, 200], "ft": "6 ft 6", "us": "king", "main": true, "best": "Families and tall couples; bedding is harder to find"}
+      ]
+    },
+    {
+      "id": "eu", "name": "Europe", "long": "mainland Europe", "sources": ["sleephero", "bett1", "ikea-ch", "ikea-es", "which"],
+      "sizes": [
+        {"id": "eu-80", "name": "80 × 200", "cm": [80, 200], "us": "twin-xl", "best": "Children, teens and narrow rooms"},
+        {"id": "eu-90", "name": "90 × 200", "cm": [90, 200], "us": "twin-xl", "main": true, "best": "One person; two side by side make a 180 bed"},
+        {"id": "eu-120", "name": "120 × 200", "cm": [120, 200], "us": "full", "main": true, "best": "One person with extra room"},
+        {"id": "eu-140", "name": "140 × 200", "cm": [140, 200], "us": "full", "main": true, "best": "One person, or a couple who sleep close"},
+        {"id": "eu-160", "name": "160 × 200", "cm": [160, 200], "us": "queen", "main": true, "best": "Couples"},
+        {"id": "eu-180", "name": "180 × 200", "cm": [180, 200], "us": "king", "main": true, "best": "Couples; same size as a UK super king"},
+        {"id": "eu-200", "name": "200 × 200", "cm": [200, 200], "us": "king", "main": true, "best": "Families with a child in the bed"}
+      ]
+    },
+    {
+      "id": "au", "name": "Australia", "long": "Australia", "sources": ["fortywinks", "amart", "bedshed", "sealy-au"],
+      "sizes": [
+        {"id": "au-single", "name": "Single", "cm": [92, 188], "us": "twin", "main": true, "best": "One person; kids' rooms"},
+        {"id": "au-long-single", "name": "Long Single", "cm": [92, 203], "us": "twin-xl", "best": "One tall person"},
+        {"id": "au-king-single", "name": "King Single", "cm": [107, 203], "us": "twin-xl", "main": true, "best": "Teens and tall adults sleeping alone"},
+        {"id": "au-double", "name": "Double", "cm": [138, 188], "us": "full", "main": true, "best": "One adult, or couples in a small room"},
+        {"id": "au-queen", "name": "Queen", "cm": [153, 203], "us": "queen", "main": true, "best": "Couples; the same bed as a US queen"},
+        {"id": "au-king", "name": "King", "cm": [183, 203], "us": "king", "main": true, "best": "Couples who want more width"},
+        {"id": "au-super-king", "name": "Super King", "cm": [203, 203], "us": "king", "main": true, "best": "Families; a square bed"}
+      ]
+    },
+    {
+      "id": "ikea", "name": "IKEA US", "long": "IKEA in the US", "sources": ["ikea-twin", "ikea-full", "ikea-queen", "ikea-king"],
+      "sizes": [
+        {"id": "ikea-twin", "name": "IKEA Twin", "in": [38.25, 74.375], "label": "38¼ × 74⅜", "us": "twin", "main": true, "best": "One person"},
+        {"id": "ikea-full", "name": "IKEA Full", "in": [53.125, 74.375], "label": "53⅛ × 74⅜", "us": "full", "main": true, "best": "One adult"},
+        {"id": "ikea-queen", "name": "IKEA Queen", "in": [59.875, 79.5], "label": "59⅞ × 79½", "us": "queen", "main": true, "best": "Couples"},
+        {"id": "ikea-king", "name": "IKEA King", "in": [76, 79.5], "label": "76 × 79½", "us": "king", "main": true, "best": "Couples who want space"}
+      ]
+    }
+  ],
+  "sources": {
+    "dreams": ["Dreams: mattress size guide", "https://www.dreams.co.uk/bed-mattress-guide/the-mattress-size-guide"],
+    "which": ["Which?: UK mattress sizes", "https://www.which.co.uk/reviews/mattresses/article/uk-mattress-sizes/bed-mattress-size-guide-aDx4r9b4T99o"],
+    "silentnight": ["Silentnight: bed and mattress size guide", "https://www.silentnight.co.uk/guides/bed-mattress-size-guide"],
+    "sleephero": ["Sleep Hero: Matratzengrößen (Germany)", "https://www.sleep-hero.de/matratzengroessen"],
+    "bett1": ["bett1: mattress sizes (Germany)", "https://en.bett1.de/mattress-sizes"],
+    "ikea-ch": ["IKEA Switzerland: mattress sizes", "https://www.ikea.com/ch/en/customer-service/knowledge/articles/43ee8e12-92db-4f57-bfcc-c6ebg37fbbd7.html"],
+    "ikea-es": ["IKEA Spain: Spanish and European mattress sizes", "https://www.ikea.com/es/en/ideas/any-mattress-size-can-be-found-at-ikea-puba34e0110"],
+    "conforama": ["Conforama: guide taille matelas (France)", "https://www.conforama.fr/guide-taille-matelas"],
+    "fortywinks": ["Forty Winks: bed size guide", "https://www.fortywinks.com.au/help-faqs/Bed-size-guide"],
+    "amart": ["Amart Furniture: mattress size guide", "https://www.amartfurniture.com.au/mattress-size-guide.html"],
+    "bedshed": ["Bedshed: bed sizes guide", "https://bedshed.com.au/bed-sizes-guide"],
+    "sealy-au": ["Sealy Australia: mattress sizes", "https://www.sealy.com.au/mattress-sizes"],
+    "ikea-au": ["IKEA Australia: mattress sizes", "https://www.ikea.com/au/en/customer-service/knowledge/articles/27e325d4-8fbf-40c4-gfc7-f4c9f1g39ge7.html"],
+    "ikea-gb": ["IKEA UK: mattress size guide", "https://www.ikea.com/gb/en/rooms/bedroom/mattress-size-guide-pub63d34391"],
+    "ikea-twin": ["IKEA US: ÅSVANG mattress, twin", "https://www.ikea.com/us/en/p/asvang-foam-mattress-medium-firm-white-80481415/"],
+    "ikea-full": ["IKEA US: BRIMNES bed frame, full", "https://www.ikea.com/us/en/p/brimnes-bed-frame-with-storage-headboard-white-luroey-s29129601/"],
+    "ikea-queen": ["IKEA US: ÅBROTTEN mattress, queen", "https://www.ikea.com/us/en/p/abrotten-foam-mattress-firm-white-00481688/"],
+    "ikea-malm-queen": ["IKEA US: MALM bed frame, queen", "https://www.ikea.com/us/en/p/malm-bed-frame-white-s19931605/"],
+    "ikea-king": ["IKEA US: MALM bed frame, king", "https://www.ikea.com/us/en/p/malm-bed-frame-dark-brown-veneer-luroey-s09574348/"],
+    "ikea-dvala": ["IKEA US: DVALA fitted sheet, king", "https://www.ikea.com/us/en/p/dvala-fitted-sheet-white-60356573/"],
+    "dunelm": ["Dunelm: bed linen buying guide", "https://dunelm.com/info/buying-guides/bed-linen-buying-guide"],
+    "johnlewis": ["John Lewis: bed linen buying guide", "https://johnlewis.com/buying-guides/bed-linen-buying-guide"]
+  }
+}

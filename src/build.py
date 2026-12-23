@@ -26,7 +26,7 @@ PINTEREST_META = '<meta name="p:domain_verify" content="0340618c513fd910e8429e32
 ADS_TXT = "google.com, pub-1997024368338369, DIRECT, f08c47fec0942fa0\n"
 CONTACT_EMAIL = "calendars261@gmail.com"
 YEAR = 2026
-REVIEWED = "December 19, 2026"  # date How we measure was last checked against the sources
+REVIEWED = "December 23, 2026"  # date How we measure was last checked against the sources
 CF_BEACON = "9e7a45b17c0d4aa59f3e25e243a7d741"  # Cloudflare Web Analytics (public token)
 
 DATA = json.loads((ROOT / "data" / "beds.json").read_text(encoding="utf-8"))
@@ -35,6 +35,13 @@ BY_ID = {b["id"]: b for b in BEDS}
 BRANDS = json.loads((ROOT / "data" / "brands.json").read_text(encoding="utf-8"))
 SOURCES = DATA["sources"]
 STANDARD = [b for b in BEDS if b["group"] == "standard"]
+INTL = json.loads((ROOT / "data" / "international.json").read_text(encoding="utf-8"))
+for _r in INTL["regions"]:  # one shape for every size: w and l in inches, like the US beds
+    for _b in _r["sizes"]:
+        _b["r"], _b["group"] = _r["id"], "intl"
+        _b["w"], _b["l"] = [round(n / 2.54, 4) for n in _b["cm"]] if "cm" in _b else _b["in"]
+REGIONS = {r["id"]: r for r in INTL["regions"]}
+INTL_BY_ID = {b["id"]: b for r in INTL["regions"] for b in r["sizes"]}
 ROOMS = sorted(DATA["rooms"], key=lambda r: (r[0] * r[1], r[0]))
 
 e = html.escape
@@ -46,6 +53,11 @@ def fmt(n):
 
 def inches(n):
     return f'<span data-len="{n}">{fmt(round(n, 2)) if n % 1 else int(n)} in</span>'
+
+
+def cm(n):
+    """Whole centimeters, halves up, like the browser: 75 in = 190.5 cm = 191."""
+    return int(n * 2.54 + 0.5)
 
 
 def dims(b):
@@ -95,15 +107,16 @@ def pair_slug(a, b):
     return f"{a}-vs-{b}"
 
 
-def drawing_js_beds():
+def drawing_js_beds(extra=()):
     return json.dumps([{"id": b["id"], "name": b["name"], "w": b["w"], "l": b["l"], "group": b["group"],
-                        "split": b["id"] == "split-king"} for b in BEDS], separators=(",", ":"))
+                        "split": b["id"] == "split-king"} for b in [*BEDS, *extra]], separators=(",", ":"))
 
 
 class Page:
-    def __init__(self, path, title, desc, body, crumbs=None, schema=None):
+    def __init__(self, path, title, desc, body, crumbs=None, schema=None, head="", beds=(), tail=""):
         self.path, self.title, self.desc, self.body = path, title, desc, body
         self.crumbs, self.schema = crumbs or [], schema
+        self.head, self.beds, self.tail = head, beds, tail  # extra <head> tags; beds from abroad for the room tool; scripts that need draw.js loaded first
 
 
 SPECS = {}
@@ -118,28 +131,30 @@ def jsbed(b):
     return {"id": b["id"], "name": b["name"], "w": b["w"], "l": b["l"], "split": b["id"] == "split-king"}
 
 
-def tool(key, bed, room_w, room_l, ghost="none", heading="h2", frame="0x0"):
-    """The interactive room planner, rendered statically and enhanced by app.js."""
-    btns = list(STANDARD)
+def tool(key, bed, room_w, room_l, ghost="none", heading="h2", frame="0x0", only=None):
+    """The interactive room planner, rendered statically and enhanced by app.js.
+    only: ids for the mattress buttons (US or international) instead of the standard US row."""
+    look = {**{i: {**b, "name": intl_named(b)} for i, b in INTL_BY_ID.items()}, **BY_ID}
+    btns = [look[i] for i in only] if only else list(STANDARD)
     if bed not in [b["id"] for b in btns]:
-        btns.append(BY_ID[bed])
+        btns.append(look[bed])
     if ghost != "none" and ghost not in [b["id"] for b in btns]:
-        btns.append(BY_ID[ghost])
+        btns.append(look[ghost])
     cfg = json.dumps({"bed": bed, "ghost": ghost, "roomW": room_w, "roomL": room_l, "frame": frame})
-    b = BY_ID[bed]
+    b = look[bed]
     side, foot, level = fit(b, room_w, room_l)
     line = ((f"{An(b['name'])} is bigger than this room." if side < 0 or foot < 0 else
              f"{An(b['name'])} leaves only {round(max(0, min(side, foot)))} in to walk past: too tight to use.") if level == "no" else
             f"{An(b['name'])} leaves {round(side)} in on each side and {round(foot)} in at the foot.")
     bed_buttons = "".join(
         f'<button type="button" data-bed="{x["id"]}" aria-pressed="{"true" if x["id"] == bed else "false"}" '
-        f'style="--g:{x["w"]}"><span>{e(x["name"].replace("California King", "Cal King"))}</span>'
-        f'<span data-len="{x["w"]}">{fmt(x["w"])} in</span></button>' for x in btns)
+        f'style="--g:{x["w"]}"><span>{e(x["name"].replace("California King", "Cal King").replace("Super King (UK)", "UK Super").replace("Super King (Australia)", "AU Super"))}</span>'
+        f'<span data-len="{x["w"]}">{fmt(x["w"] if x["id"] in BY_ID else round(x["w"]))} in</span></button>' for x in btns)
     ghost_opts = '<option value="none">Nothing</option>' + "".join(
-        f'<option value="{x["id"]}"{" selected" if x["id"] == ghost else ""}>{e(x["name"])}</option>' for x in BEDS)
+        f'<option value="{x["id"]}"{" selected" if x["id"] == ghost else ""}>{e(x["name"])}</option>' for x in [*BEDS, *(b for b in btns if b["id"] not in BY_ID)])
     presets = "".join(f'<button type="button" data-preset="{w}x{l}" data-room="{w}x{l}">{w}×{l}</button>' for w, l in [[9, 10], [10, 10], [10, 12], [12, 12], [12, 14]])
     drawing = svg(key, {"kind": "room", "id": key, "roomW": room_w, "roomL": room_l, "bed": jsbed(b),
-                        "ghost": jsbed(BY_ID[ghost]) if ghost != "none" else None,
+                        "ghost": jsbed(look[ghost]) if ghost != "none" else None,
                         "nightstands": True, "person": True, "unit": "in"})
     return f'''
 <div class="tool" id="{key}" data-tool='{cfg}'>
@@ -265,7 +280,7 @@ def guides():
          {"kind": "single", "bed": g(C), "scale": 1.6, "selected": False}),
         ("/mattress-sizes-by-brand/", "Sizes by brand", "Casper, Purple, Saatva and others, inch by inch.",
          {"kind": "pair", "a": g(T), "b": g(jsbed(BY_ID["twin-xl"])), "size": 70}),
-    ]
+    ] + [(path, t, d, {"kind": "pair", "a": g(abroad(a)), "b": g(jsbed(BY_ID[u])), "size": 70}) for path, t, d, a, u in INTL_GUIDES]
 
 
 def guide_cards(limit=None):
@@ -333,7 +348,7 @@ def sizes_hub():
         parts.append(f'<h2 style="margin:40px 0 16px">{title}</h2>' + size_table(beds))
     body = f'''<section class="wrap" style="padding-top:24px">
   <h1>Bed sizes</h1>
-  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a> and <a href="/pillow-sizes/">pillow sizes</a>; for the headboard, <a href="/headboard-sizes/">headboard sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>. Have only the numbers from a label? <a href="/mattress-size-by-dimensions/">Look up the size by its dimensions</a>. Special beds: <a href="/bunk-bed-sizes/">bunk beds</a>, <a href="/rv-mattress-sizes/">RV mattresses</a>, <a href="/murphy-bed-dimensions/">murphy beds</a> and <a href="/bed-height/">bed height</a>.</p>
+  <p class="lead">All {len(BEDS)} mattress sizes sold in the US, with width, length, area and who each one suits. A frame adds more: see <a href="/bed-frame-sizes/">bed frame sizes</a>. For bedding, see <a href="/sheet-sizes/">sheet sizes</a> and <a href="/pillow-sizes/">pillow sizes</a>; for the headboard, <a href="/headboard-sizes/">headboard sizes</a>. Brands differ a little: see <a href="/mattress-sizes-by-brand/">sizes by brand</a>. Have only the numbers from a label? <a href="/mattress-size-by-dimensions/">Look up the size by its dimensions</a>. Special beds: <a href="/bunk-bed-sizes/">bunk beds</a>, <a href="/rv-mattress-sizes/">RV mattresses</a>, <a href="/murphy-bed-dimensions/">murphy beds</a> and <a href="/bed-height/">bed height</a>. Shopping abroad or with metric bedding? See <a href="/bed-sizes-in-cm/">bed sizes in cm</a>, <a href="/super-king-size/">super king</a>, <a href="/uk-bed-sizes/">UK</a>, <a href="/european-bed-sizes/">European</a>, <a href="/australian-bed-sizes/">Australian</a> and <a href="/ikea-bed-sizes/">IKEA</a> sizes.</p>
   {"".join(parts)}
   <h2 style="margin:48px 0 18px">To scale</h2>
   {lineup([b for b in BEDS if b["group"] != "kids"], 0.9)}
@@ -389,14 +404,14 @@ def size_page(b):
   <div class="prose">
     <h2>Who it's for</h2>
     <p>{e(b["best"])}.</p>
-    {frame_line(b)}{CRIB_EXTRA if b["id"] == "crib" else ""}{RV_LINE if b["id"] == "rv-short-queen" else ""}
+    {frame_line(b)}{CRIB_EXTRA if b["id"] == "crib" else ""}{RV_LINE if b["id"] == "rv-short-queen" else ""}{INTL_LINES.get(b["id"], "")}
     <p class="fine">Measurement source: {src_html}.</p>
   </div>
   {('<h2 style="margin:40px 0 18px">Compare it</h2><div class="grid">' + "".join(pair_card(x, y) for x, y in pairs) + "</div>") if pairs else ""}
   {faq}
 </section>'''
     title = f"{b['name']} Size Bed Dimensions: {fmt(b['w'])} x {fmt(b['l'])} Inches | bedsizer"
-    desc = (f"{An(b['name'])} mattress measures {fmt(b['w'])} x {fmt(b['l'])} inches ({round(b['w'] * 2.54)} x {round(b['l'] * 2.54)} cm). "
+    desc = (f"{An(b['name'])} mattress measures {fmt(b['w'])} x {fmt(b['l'])} inches ({cm(b['w'])} x {cm(b['l'])} cm). "
             f"See it to scale in your bedroom and check the room size you need.")
     return Page(f"/bed-sizes/{b['id']}/", title, desc, body, schema=faq_schema, crumbs=[("Bed sizes", "/bed-sizes/"), (b["name"], f"/bed-sizes/{b['id']}/")])
 
@@ -414,7 +429,7 @@ def dims_page():
     """Reverse lookup: people search the numbers on a label ("76x80 mattress size", "what size bed is 38 x 75")."""
     beds = [b for b in BEDS]
     rows = "".join(
-        f'<tr><td class="m">{fmt(b["w"])} × {fmt(b["l"])} in</td><td class="m hide-sm">{round(b["w"] * 2.54)} × {round(b["l"] * 2.54)} cm</td>'
+        f'<tr><td class="m">{fmt(b["w"])} × {fmt(b["l"])} in</td><td class="m hide-sm">{cm(b["w"])} × {cm(b["l"])} cm</td>'
         f'<td><a href="/bed-sizes/{b["id"]}/">{e(b["name"])}</a>{(" (" + e(b["aka"]) + ")") if b.get("aka") else ""}</td></tr>'
         for b in sorted(beds, key=lambda x: (x["w"] * x["l"])))
     data = json.dumps([{"id": b["id"], "n": b["name"], "w": b["w"], "l": b["l"]} for b in beds], separators=(",", ":"))
@@ -978,7 +993,7 @@ def pillow_scene(bed="queen", pil="queen"):
 
 def pillows_page():
     P = {x[0]: x for x in PILLOWS}
-    rows = "".join(f'<tr><td><b>{e(n)}</b></td><td class="m">{d} × {w} in</td><td class="m hide-sm">{round(d * 2.54)} × {round(w * 2.54)} cm</td><td>{e(use)}</td></tr>'
+    rows = "".join(f'<tr><td><b>{e(n)}</b></td><td class="m">{d} × {w} in</td><td class="m hide-sm">{round(d * 2.54)} × {cm(w)} cm</td><td>{e(use)}</td></tr>'
                    for _, n, d, w, use in PILLOWS)
     combos = " · ".join(f"{e(BY_ID[bid]['name'])}: {n} × {e(P[pid][1].lower())}" for bid, pid, n in PILLOW_BEDS)
     faq = [
@@ -1763,6 +1778,383 @@ def planner_page():
                 body, crumbs=[("Room planner", "/room-planner/")], schema=schema)
 
 
+# ---------------------------------------------------------------- sizes outside the US (data/international.json)
+
+US_CMP = ["twin", "twin-xl", "full", "queen", "king", "california-king"]
+INTL_GUIDES = [  # path, card title, card text, size from abroad, US size it is drawn against
+    ("/super-king-size/", "Super king", "UK and Australian super kings next to a US king.", "uk-super-king", "king"),
+    ("/bed-sizes-in-cm/", "Bed sizes in cm", "Every US size in centimeters, and what a metric label means.", "eu-160", "queen"),
+    ("/uk-bed-sizes/", "UK bed sizes", "Single to emperor in cm, inches and feet, with the closest US size.", "uk-king", "queen"),
+    ("/european-bed-sizes/", "European bed sizes", "90, 140, 160 and 180 × 200 cm, and the exceptions by country.", "eu-140", "full"),
+    ("/australian-bed-sizes/", "Australian bed sizes", "King single, queen, king and super king against US beds.", "au-king-single", "twin-xl"),
+    ("/ikea-bed-sizes/", "IKEA bed sizes", "What IKEA beds measure in the US, and which sheets fit.", "ikea-queen", "queen"),
+]
+INTL_LINES = {
+    "king": '<p>A king means something else abroad: a British king is only 150 cm (59 in) wide. See <a href="/super-king-size/">super king vs US king</a> and <a href="/bed-sizes-in-cm/">bed sizes in cm</a>.</p>',
+    "queen": '<p>Outside the US, the closest beds are the <a href="/uk-bed-sizes/">UK king</a>, the <a href="/australian-bed-sizes/">Australian queen</a> and the 160 × 200 cm <a href="/european-bed-sizes/">European bed</a>.</p>',
+}
+
+
+def abroad(i):
+    """A size from another country as the drawing code wants it."""
+    b = INTL_BY_ID[i]
+    return {"id": b["id"], "name": b["name"], "w": b["w"], "l": b["l"], "split": False}
+
+
+def intl_label(b):
+    return b["label"] + " in" if "label" in b else f'{b["cm"][0]} × {b["cm"][1]} cm'
+
+
+def intl_tag(b):
+    """Second line of a size button: the metric size, or inches where the name is already the metric size."""
+    if b["r"] == "eu":
+        return f'{round(b["w"])} × {round(b["l"])} in'
+    return b.get("label") or f'{b["cm"][0]} × {b["cm"][1]}'
+
+
+def intl_named(b):
+    """Name that also makes sense away from its own page: Super King (UK)."""
+    return b["name"] if b["r"] == "ikea" else f'{b["name"]} ({REGIONS[b["r"]]["name"]})'
+
+
+def intl_beds(*ids):
+    return [{**INTL_BY_ID[i], "name": intl_named(INTL_BY_ID[i])} for i in ids]
+
+
+def intl_data():
+    """Every size, US and abroad, for intl.js: m marks the ones that get a button."""
+    us = [{"id": b["id"], "r": "us", "name": b["name"], "w": b["w"], "l": b["l"]} for b in (BY_ID[i] for i in US_CMP)]
+    return us + [{"id": b["id"], "r": b["r"], "name": b["name"], "w": b["w"], "l": b["l"], "us": b["us"], "m": 1 if b.get("main") else 0,
+                  "t": intl_tag(b)} for b in INTL_BY_ID.values()]
+
+
+_INTL_RUN = None
+
+
+def intl_run():
+    """Differences, sheet verdicts and drawings from static/intl.js, so tables, drawings and the live tool can't disagree."""
+    global _INTL_RUN
+    if _INTL_RUN is None:
+        js = ("const I=require(process.argv[1]);const A=JSON.parse(require('fs').readFileSync(0,'utf8'));const by={};A.forEach(b=>by[b.id]=b);const o={};"
+              "A.filter(b=>b.us).forEach(b=>{const u=by[b.us];o[b.id]={w:I.words(b,u,'in'),cm:I.words(b,u,'cm'),svg:I.draw(b,u,'in','it'),area:I.area(b,u),"
+              "size:I.size(b,'in'),us:I.size(u,'in'),name:I.full(b)};});"
+              "o.look=I.answer(180/2.54,200/2.54,'cm',A);process.stdout.write(JSON.stringify(o));")
+        res = subprocess.run(["node", "-e", js, str(ROOT / "static" / "intl.js")], input=json.dumps(intl_data()), capture_output=True, text=True, check=True)
+        _INTL_RUN = json.loads(res.stdout)
+    return _INTL_RUN
+
+
+def intl_compare(a):
+    """The comparator: any size from abroad, made up, with a US size outlined on top."""
+    b, run = INTL_BY_ID[a], intl_run()[a]
+    u, w = BY_ID[b["us"]], run["w"]
+
+    def btns(attr, items, cur):
+        return "".join(f'<button type="button" data-it-{attr}="{i}" aria-pressed="{"true" if i == cur else "false"}"><span>{e(n)}</span>'
+                       + (f"<span>{e(t)}</span>" if t else "") + "</button>" for i, n, t in items)
+    regions = btns("r", [(r["id"], r["name"], "") for r in INTL["regions"]], b["r"])
+    sizes = btns("a", [(x["id"], x["name"].replace("IKEA ", ""), intl_tag(x)) for x in REGIONS[b["r"]]["sizes"] if x.get("main")], a)
+    uss = btns("u", [(i, BY_ID[i]["name"].replace("California King", "Cal King"), f'{fmt(BY_ID[i]["w"])} × {fmt(BY_ID[i]["l"])}') for i in US_CMP], b["us"])
+    data = json.dumps(intl_data(), separators=(",", ":"), ensure_ascii=False)
+    return f'''<div class="tool it" id="it" data-intl data-a="{a}" data-u="{b["us"]}">
+  <div class="tool-controls">
+    <div class="it-pick"><div class="label">Sold in</div><div class="beds it-grid it-4" role="group" aria-label="Country">{regions}</div></div>
+    <div class="it-pick"><div class="label">Size there</div><div class="beds it-grid" role="group" aria-label="Size abroad" data-it-sizes>{sizes}</div></div>
+    <div class="it-pick"><div class="label">Compare with a US</div><div class="beds it-grid" role="group" aria-label="US size">{uss}</div></div>
+    <div class="ps-result" aria-live="polite">
+      <span class="ps-head">{e(w["head"])}</span>
+      <span class="ps-line">{e(w["line"])}</span>
+      <ul class="bs-checks">
+        <li><span class="bs-k" data-k="a">{e(run["name"])}</span><b class="bs-v" data-v="a">{run["size"]}</b></li>
+        <li><span class="bs-k" data-k="u">US {e(u["name"])}</span><b class="bs-v" data-v="u">{run["us"]}</b></li>
+        <li><span class="bs-k" data-k="s">US {e(u["name"])} fitted sheet</span><b class="bs-v it-s {w["sheet"]["level"]}" data-v="s">{w["sheet"]["text"]}</b></li>
+      </ul>
+    </div>
+  </div>
+  <figure class="tool-figure">
+    <div class="it-drawing">{run["svg"]}</div>
+    <figcaption><div class="it-key"><span><i></i>Size abroad</span><span><i class="us"></i>US size</span></div>
+    <p class="fine">Drawn to scale, headboards lined up. A fitted sheet counts as a close fit when it is within 1.5 in (4 cm) of the mattress each way.</p></figcaption>
+  </figure>
+  <script type="application/json" class="it-data">{data}</script>
+</div>'''
+
+
+def intl_table(ids, first="Size", ft=False):
+    rows = ""
+    for i in ids:
+        b, run = INTL_BY_ID[i], intl_run()[i]
+        u, w = BY_ID[b["us"]], run["w"]
+        metric = f'{b["cm"][0]} × {b["cm"][1]} cm' if "cm" in b else f'{b["label"]} in'
+        other = run["size"] if "cm" in b else f'{cm(b["w"])} × {cm(b["l"])} cm'
+        feet = f'<td class="m">{e(b["ft"])}</td>' if ft else ""
+        rows += (f'<tr><td><b>{e(b["name"])}</b><small>{e(b["best"])}</small></td>{feet}<td class="m">{metric}<small>{other}</small></td>'
+                 f'<td><a href="/bed-sizes/{u["id"]}/">US {e(u["name"])}</a><small>{e(w["wide"])}; {e(w["long"])}{" length" if w["long"] == "same" else ""}</small></td>'
+                 f'<td class="it-s {w["sheet"]["level"]}"><b>{w["sheet"]["text"]}</b></td></tr>'.replace("<small>same;", "<small>same width;"))
+    return (f'<div class="table-wrap"><table class="intl"><thead><tr><th>{first}</th>{"<th>Called</th>" if ft else ""}<th>Width × length</th><th>Closest US size</th>'
+            f'<th>US fitted sheet</th></tr></thead><tbody>{rows}</tbody></table></div>')
+
+
+def intl_sources(*keys):
+    checked = __import__("datetime").date.fromisoformat(INTL["checked"])
+    return (f'<div class="prose"><h2>Sources</h2><ul>{src_list([INTL["sources"][k] for k in keys])}</ul>'
+            f'<p class="fine">Checked on {checked.strftime("%B")} {checked.day}, {checked.year}. Conversions and differences are calculated from the sizes each source lists.</p></div>')
+
+
+def intl_more(path):
+    return ('<h2 style="margin:40px 0 0">Other countries and units</h2><ul class="it-more">'
+            + "".join(f'<li><a href="{p}">{e(t)}</a></li>' for p, t, *_ in INTL_GUIDES if p != path) + "</ul>")
+
+
+def intl_page(path, title, desc, h1, lead, answer, top, below, faq, sources, beds=()):
+    faq_h, schema = faq_html(path.strip("/"), faq)
+    crumb = next(t for p, t, *_ in INTL_GUIDES if p == path)
+    body = f'''<section class="wrap" style="padding-top:8px">
+  <h1>{e(h1)}</h1>
+  <p class="lead">{e(lead)}</p>
+  <div class="answer"><b>Short answer.</b> {e(answer)}</div>
+  {top}
+</section>
+{ad("intl-1")}
+<section class="wrap section" style="padding-top:0">{below}{faq_h}{intl_sources(*sources)}{intl_more(path)}</section>'''
+    return Page(path, title, desc, body, schema=schema, crumbs=[("Bed sizes", "/bed-sizes/"), (crumb, path)],
+                head=f'<link rel="stylesheet" href="/intl.css?v={ASSET_V["intl.css"]}">', beds=beds,
+                tail=f'<script src="/intl.js?v={ASSET_V["intl.js"]}" defer></script>')
+
+
+def super_king_page():
+    uk, au, k, ck = INTL_BY_ID["uk-super-king"], INTL_BY_ID["au-super-king"], BY_ID["king"], BY_ID["california-king"]
+    less = -intl_run()["uk-super-king"]["area"]
+    ru, rk = min_room(uk), min_room(k)
+    names = "".join(f'<tr><td><b>{n}</b></td>' + "".join(f'<td class="m">{c}<small>{i}</small></td>' if i else f'<td>{c}</td>' for c, i in cells) + "</tr>" for n, cells in [
+        ("King", [("193 × 203 cm", "76 × 80 in"), ("150 × 200 cm", "59.1 × 78.7 in"), ("183 × 203 cm", "72 × 79.9 in")]),
+        ("Super king", [("Not a standard size", ""), ("180 × 200 cm", "70.9 × 78.7 in"), ("203 × 203 cm", "79.9 × 79.9 in")]),
+        ("Queen", [("152 × 203 cm", "60 × 80 in"), ("120 × 190 cm when used", "47.2 × 74.8 in"), ("153 × 203 cm", "60.2 × 79.9 in")]),
+    ])
+    top = f'''<div class="facts">
+    <div><span>UK super king</span><b>180 × 200 cm</b>70.9 × 78.7 in</div>
+    <div><span>Australian super king</span><b>203 × 203 cm</b>79.9 × 79.9 in</div>
+    <div><span>US king</span><b>193 × 203 cm</b>76 × 80 in</div>
+    <div><span>US California king</span><b>183 × 213 cm</b>72 × 84 in</div>
+  </div>
+  <h2>Super king vs US king, to scale</h2>
+  {intl_compare("uk-super-king")}'''
+    below = f'''<h2 style="margin-bottom:12px">The same name, three different beds</h2>
+  <p class="sub">King and super king depend on the country the bed was sold in, so go by the numbers.</p>
+  <div class="table-wrap"><table class="intl"><thead><tr><th>Name</th><th>United States</th><th>United Kingdom</th><th>Australia</th></tr></thead><tbody>{names}</tbody></table></div>
+  <h2 style="margin:48px 0 8px">Will a super king fit your room?</h2>
+  <p class="sub">A UK super king leaves comfortable walkways from {ru[0]} × {ru[1]} ft ({ru[0] * 0.3048:.2f} × {ru[1] * 0.3048:.2f} m). A US king needs {rk[0]} × {rk[1]} ft.</p>
+  {tool("sk-tool", "uk-super-king", 11, 12, "king", only=["queen", "uk-super-king", "king", "au-super-king"])}
+  <div class="prose"><h2>Buying bedding for a super king</h2>
+  <p>In the UK, a super king fitted sheet is 180 × 200 cm (71 × 79 in) and the duvet cover is 260 × 220 cm (102 × 87 in). John Lewis lists standard fitted sheets for mattresses up to 30 cm deep and deep ones up to 36 cm.</p>
+  <p>A US king fitted sheet is cut for a 76 × 80 in mattress, so on a UK super king it has about 5 in of spare width and won't stay tight. If you brought the bed to the US, order UK super king or European 180 × 200 cm sheets. Flat sheets and comforters are more forgiving, since they hang over the sides anyway: see the <a href="/sheet-sizes/">US sheet size chart</a>.</p></div>'''
+    faq = [
+        ("Is a super king bigger than a king?", f"In the UK, yes: a super king is 180 cm wide and a king is 150 cm, both 200 cm long. But a UK super king is smaller than a US king, which is 193 × 203 cm. It has about {less}% less surface."),
+        ("What is a super king bed called in the US?", "There is no standard US super king. The closest US size to a UK super king is the king, 76 × 80 in, which is about 5 in wider. For something larger than a US king, look at a Wyoming, Texas or Alaskan king."),
+        ("Is a super king the same as a California king?", "No, though they are nearly the same width. A UK super king is 70.9 × 78.7 in and a California king is 72 × 84 in, so the California king is about 5 in longer."),
+        ("What size is a super king in feet?", "A UK super king is sold as 6 ft wide, and it is about 6 ft 6 in long. The exact size is 180 × 200 cm."),
+        ("How big is a super king in Australia?", "203 × 203 cm, a square bed of about 80 × 80 in. It is 20 cm wider than an Australian king and 23 cm wider than a UK super king."),
+        ("Will a US king mattress fit a UK super king frame?", "No. A US king mattress is 13 cm (about 5 in) wider and 3 cm longer than the 180 × 200 cm space in a UK super king frame."),
+    ]
+    return intl_page("/super-king-size/", "Super King Size Bed Dimensions vs US King (cm and Inches) | bedsizer",
+                     "A UK super king is 180 x 200 cm (71 x 79 in), smaller than a US king. In Australia it is 203 x 203 cm. Compare them to scale and check sheets.",
+                     "Super king size bed", "What a super king measures in the UK and Australia, and how it compares with the king sold in the US.",
+                     f"A UK super king is 180 × 200 cm, or about 71 × 79 inches. Despite the name it is smaller than a US king (76 × 80 in): 5 inches narrower and about an inch shorter. An Australian super king is larger, 203 × 203 cm (80 × 80 in).",
+                     top, below, faq, ["dreams", "which", "silentnight", "fortywinks", "amart", "dunelm", "johnlewis"],
+                     beds=intl_beds("uk-super-king", "au-super-king"))
+
+
+def cm_page():
+    rows = "".join(f'<tr><td><a href="/bed-sizes/{b["id"]}/">{e(b["name"])}</a></td><td class="m">{cm(b["w"])} × {cm(b["l"])} cm</td>'
+                   f'<td class="m">{fmt(round(b["w"] * 2.54, 1))} × {fmt(round(b["l"] * 2.54, 1))} cm</td><td class="m">{fmt(b["w"])} × {fmt(b["l"])} in</td></tr>' for b in BEDS)
+    seen = {}
+    for b in INTL_BY_ID.values():  # one row per metric size, with every country that sells it
+        if "cm" in b:
+            seen.setdefault(tuple(b["cm"]), []).append(b)
+    metric = ""
+    for (w, l), bs in sorted(seen.items()):
+        u, run = BY_ID[bs[0]["us"]], intl_run()[bs[0]["id"]]
+        who = ", ".join("Europe" if b["r"] == "eu" else f'{REGIONS[b["r"]]["name"]} {b["name"].lower()}' for b in bs)
+        metric += (f'<tr><td class="m"><b>{w} × {l} cm</b></td><td class="m">{run["size"]}</td><td>{e(who)}</td><td><a href="/bed-sizes/{u["id"]}/">US {e(u["name"])}</a>'
+                   f'<small>{e(run["cm"]["wide"])}; {e(run["cm"]["long"])}{" length" if run["cm"]["long"] == "same" else ""}</small></td></tr>'.replace("<small>same;", "<small>same width;"))
+    data = json.dumps(intl_data(), separators=(",", ":"), ensure_ascii=False)
+    top = f'''<div class="table-wrap"><table><thead><tr><th>US size</th><th>In cm, rounded</th><th>Exact</th><th>In inches</th></tr></thead><tbody>{rows}</tbody></table></div>
+  <p class="fine">1 inch is exactly 2.54 cm. Width × length, mattress only.</p>
+  <h2 style="margin:48px 0 8px">What size is my metric mattress?</h2>
+  <p class="sub">Type the numbers on the label. We check them against US, UK, European, Australian and IKEA sizes.</p>
+  <div class="finder" data-cmlook style="margin-bottom:56px">
+    <div class="finder-in"><label><span class="label">Width</span><input class="finder-input" data-cw inputmode="decimal" value="180" aria-label="Width"></label>
+      <span class="finder-x" aria-hidden="true">×</span>
+      <label><span class="label">Length</span><input class="finder-input" data-cl inputmode="decimal" value="200" aria-label="Length"></label>
+      <label class="ghost-pick finder-frame"><span>Units</span><span class="select"><select data-cu><option value="cm">cm</option><option value="in">inches</option></select></span></label></div>
+    <p class="finder-best" data-cout aria-live="polite">{intl_run()["look"]}</p>
+    <p class="fine">Matches sizes within 0.75 in (2 cm) each way.</p>
+    <script type="application/json" class="it-data">{data}</script>
+  </div>'''
+    below = f'''<h2 style="margin-bottom:12px">Metric bed sizes and their closest US size</h2>
+  <p class="sub">Beds sold in centimeters rarely match a US size exactly. The last column shows how far off each one is.</p>
+  <div class="table-wrap"><table class="intl"><thead><tr><th>Label</th><th>In inches</th><th>Sold as</th><th>Closest US size</th></tr></thead><tbody>{metric}</tbody></table></div>
+  <h2 style="margin:48px 0 0">See the difference to scale</h2>
+  {intl_compare("eu-160")}'''
+    faq = [
+        ("What is a queen size bed in cm?", "A US queen is 152 × 203 cm (60 × 80 in). The Australian queen is practically the same, 153 × 203 cm."),
+        ("What is a king size bed in cm?", "A US king is 193 × 203 cm. A UK king is 150 × 200 cm and an Australian king is 183 × 203 cm, so check where the bed is sold."),
+        ("What is a full or double bed in cm?", "A US full is 137 × 191 cm. A UK double is 135 × 190 cm and a European double is usually 140 × 200 cm."),
+        ("What is a twin bed in cm?", "A US twin is 97 × 191 cm and a twin XL is 97 × 203 cm. The usual single is 90 × 190 cm in the UK and 90 × 200 cm in most of Europe."),
+        ("Is 160 × 200 cm a queen?", "It is the closest European size to a queen, but not the same: 160 × 200 cm is 63 × 78.7 in, about 3 in wider than a US queen and 1.3 in shorter. US queen fitted sheets are too narrow for it."),
+        ("Is 180 × 200 cm a king?", "Some European shops sell it as a king, and in the UK it is a super king. It is 70.9 × 78.7 in, about 5 in narrower than a US king."),
+    ]
+    return intl_page("/bed-sizes-in-cm/", "Bed Sizes in cm: US Chart with UK and European Equivalents | bedsizer",
+                     "Bed sizes in cm: twin 97 x 191, full 137 x 191, queen 152 x 203, king 193 x 203. Plus what metric labels like 160 x 200 cm match in US sizes.",
+                     "Bed sizes in cm", "Every US mattress size in centimeters, and what a metric label means in US sizes.",
+                     "A twin is 97 × 191 cm, a full 137 × 191 cm, a queen 152 × 203 cm, a king 193 × 203 cm and a California king 183 × 213 cm.",
+                     top, below, faq, ["dreams", "which", "sleephero", "ikea-es", "fortywinks", "amart"])
+
+
+def uk_page():
+    ids = [b["id"] for b in REGIONS["uk"]["sizes"]]
+    beds = [abroad(i) for i in ids]
+    bedding = "".join(f'<tr><td><b>{n}</b></td><td class="m">{a} × {b} cm<small>{round(a / 2.54)} × {round(b / 2.54)} in</small></td><td class="m">{c} × {d} cm<small>{round(c / 2.54)} × {round(d / 2.54)} in</small></td></tr>'
+                      for n, a, b, c, d in UK_BEDDING)
+    top = f'''{intl_table(ids, "UK size", ft=True)}
+  <p class="fine">British shops often name beds by width in feet. The centimeters are the exact size.</p>
+  <h2 style="margin-top:48px">UK sizes against US sizes</h2>
+  {intl_compare("uk-king")}'''
+    below = f'''<h2 style="margin-bottom:18px">Every UK size, side by side</h2>
+  {metric_lineup(beds)}
+  <h2 style="margin:48px 0 12px">UK sheet and duvet sizes</h2>
+  <div class="table-wrap"><table class="intl"><thead><tr><th>Bed</th><th>Fitted sheet</th><th>Duvet cover</th></tr></thead><tbody>{bedding}</tbody></table></div>
+  <p class="fine">Dunelm and John Lewis list the same duvet covers. The emperor row comes from John Lewis.</p>
+  <div class="prose"><h2>Moving between the UK and the US</h2>
+  <p>A UK king and a US queen are close enough to share many sheets: 1 in apart in width and 1.3 in in length. The UK double and the US full are closer still. The others are a poor match, and the super king is the one that surprises people: it is <a href="/super-king-size/">smaller than a US king</a>.</p>
+  <p>Frames are stricter than sheets. A mattress that is even an inch too long won't drop into a frame with a footboard, so measure the inside of the frame first.</p></div>'''
+    faq = [
+        ("What is a UK king size in US terms?", "It is close to a US queen. A UK king is 150 × 200 cm (59.1 × 78.7 in) and a US queen is 60 × 80 in. A US king is far wider, at 76 in."),
+        ("What is a UK double in US sizes?", "A US full. The UK double is 135 × 190 cm (53.1 × 74.8 in), less than an inch smaller than a 54 × 75 in full in both directions."),
+        ("Is there a queen size bed in the UK?", "Not as a standard name. When a British shop says queen it usually means a small double, 120 × 190 cm, which is much narrower than a US queen."),
+        ("Are UK and European bed sizes the same?", "Only some. UK singles and doubles are 190 cm long and European ones are 200 cm. The UK king is 150 cm wide against 160 cm in Europe. The super king and the European 180 × 200 cm bed are the same size."),
+        ("What is an emperor bed?", "The largest common UK size, usually 200 × 200 cm (78.7 × 78.7 in). That is about 3 in wider than a US king."),
+    ]
+    return intl_page("/uk-bed-sizes/", "UK Bed Sizes in cm, Inches and Feet, with US Equivalents | bedsizer",
+                     "UK bed sizes from small single to emperor in cm, inches and feet, the closest US size for each, and which US sheets fit. Drawn to scale.",
+                     "UK bed sizes", "British mattress sizes in centimeters, inches and feet, matched to the closest US size.",
+                     "A UK single is 90 × 190 cm, a double 135 × 190, a king 150 × 200 and a super king 180 × 200. A UK king is about the size of a US queen, and a UK double is about a US full.",
+                     top, below, faq, ["dreams", "which", "silentnight", "dunelm", "johnlewis"])
+
+
+UK_BEDDING = [  # bed, fitted sheet w × l, duvet cover w × l in cm: Dunelm and John Lewis; emperor from John Lewis (December 2026)
+    ("Single", 90, 190, 135, 200), ("Double", 135, 190, 200, 200), ("King", 150, 200, 230, 220), ("Super king", 180, 200, 260, 220), ("Emperor", 200, 200, 290, 235)]
+
+
+def metric_lineup(beds, scale=1.5):
+    return '<div class="lineup">' + "".join(
+        f'<div class="lu">{svg("single-" + b["id"] + "-" + str(scale), {"kind": "single", "bed": b, "scale": scale, "selected": False})}'
+        f'<strong>{e(b["name"])}</strong><span class="mono">{intl_run()[b["id"]]["size"] if b["id"].startswith("eu-") else intl_label(INTL_BY_ID[b["id"]])}</span></div>' for b in beds) + "</div>"
+
+
+def eu_page():
+    ids = [b["id"] for b in REGIONS["eu"]["sizes"]]
+    top = f'''{intl_table(ids, "European size")}
+  <p class="fine">Mattresses in most of Europe are named by their numbers, width first. Longer versions of 210 and 220 cm are also sold in Germany.</p>
+  <h2 style="margin-top:48px">European sizes against US sizes</h2>
+  {intl_compare("eu-160")}'''
+    below = f'''<h2 style="margin-bottom:12px">Sizes by country</h2>
+  <p class="sub">Widths are shared, but length isn't: France and Spain still sell many beds 190 cm long.</p>
+  <div class="table-wrap"><table class="intl it-wrap"><thead><tr><th>Country</th><th>Single beds</th><th>Double beds</th><th>Good to know</th></tr></thead><tbody>
+    <tr><td><b>Germany</b></td><td class="m">80, 90, 100 or 120 × 200 cm</td><td class="m">140, 160, 180 or 200 × 200 cm</td><td>200 cm is the standard length. 190 cm is sold for older frames.</td></tr>
+    <tr><td><b>Switzerland</b></td><td class="m">80, 90 or 120 × 200 cm</td><td class="m">140, 160 or 180 × 200 cm</td><td>Widths sold by IKEA Switzerland.</td></tr>
+    <tr><td><b>France</b></td><td class="m">90 × 190 cm</td><td class="m">140 × 190, 160 × 200 or 180 × 200 cm</td><td>90 × 190 cm is the standard single. Check the length: 190 and 200 are both sold.</td></tr>
+    <tr><td><b>Spain</b></td><td class="m">90 or 105 × 190 cm</td><td class="m">135 or 150 × 190 cm</td><td>IKEA Spain sells these Spanish sizes and the 200 cm European ones.</td></tr>
+  </tbody></table></div>
+  <h2 style="margin:48px 0 18px">European sizes side by side</h2>
+  {metric_lineup([abroad(i) for i in ids])}
+  <div class="prose"><h2>One mattress or two?</h2>
+  <p>A 180 × 200 cm bed can hold one mattress or two of 90 × 200 cm side by side. Two let each person pick a firmness, at the cost of a seam in the middle. It is the same idea as a US <a href="/bed-sizes/split-king/">split king</a>, with narrower halves: 90 cm against 97.</p>
+  <h2>Using US bedding on a European bed</h2>
+  <p>European mattresses fall between US sizes, so fitted sheets are the problem. A 160 × 200 is 3 in too wide for queen sheets and a 140 × 200 is almost 4 in too long for full sheets. Buy fitted sheets in centimeters. A US flat sheet or comforter works if it is wide enough for the overhang you like.</p></div>'''
+    faq = [
+        ("What is a European king size bed?", "Shops use the name for different widths. Dreams in the UK calls 160 × 200 cm a Euro king, while Conforama in France uses king size for 180 × 200 cm. Go by the numbers."),
+        ("What is the European equivalent of a queen bed?", "160 × 200 cm (63 × 78.7 in). It is 3 in wider and 1.3 in shorter than a US queen."),
+        ("Is a European double the same as a US full?", "Close in width, not in length. A European double is 140 × 200 cm (55.1 × 78.7 in), about an inch wider and nearly 4 in longer than a US full."),
+        ("Are IKEA beds European sizes?", "It depends on the country. IKEA in Switzerland and Spain sells European sizes. IKEA in the UK says it now sells only UK sizes, and in the US it sells twin, full, queen and king."),
+    ]
+    return intl_page("/european-bed-sizes/", "European Bed Sizes in cm and Inches, with US Equivalents | bedsizer",
+                     "European bed sizes: 90, 140, 160 and 180 x 200 cm in inches, the closest US size for each, and how Germany, France and Spain differ.",
+                     "European bed sizes", "Mattress sizes in mainland Europe, in centimeters and inches, next to the US size each one is closest to.",
+                     "Most European mattresses are 200 cm (79 in) long. Singles are 90 cm wide, and doubles are 140, 160 or 180 cm. The 160 × 200 is the nearest to a US queen and the 180 × 200 the nearest to a US king, but neither takes the same fitted sheets.",
+                     top, below, faq, ["sleephero", "bett1", "ikea-ch", "conforama", "ikea-es", "which", "dreams", "ikea-gb"])
+
+
+def au_page():
+    ids = [b["id"] for b in REGIONS["au"]["sizes"]]
+    top = f'''{intl_table(ids, "Australian size")}
+  <p class="fine">Sizes as listed by Forty Winks, Amart and Bedshed, which all agree. Sealy lists its single and double 190 cm long, and Bedshed notes a tolerance of 2 cm.</p>
+  <h2 style="margin-top:48px">Australian sizes against US sizes</h2>
+  {intl_compare("au-king")}'''
+    below = f'''<h2 style="margin-bottom:18px">Every Australian size, side by side</h2>
+  {metric_lineup([abroad(i) for i in ids])}
+  <div class="prose"><h2>Which sizes match the US?</h2>
+  <p>The Australian queen (153 × 203 cm) is the US queen to within a quarter of an inch, so US queen fitted sheets are a close fit. The double is nearly a US full. The king is where they part: it is 183 cm wide, 4 in narrower than a US king. That is the width of a California king, but 4 in shorter.</p>
+  <h2>What is a king single?</h2>
+  <p>A single bed that is wider and longer than normal: 107 × 203 cm, or 42 × 80 in. It is as long as a queen, so it suits teenagers and tall adults. The US has no equivalent. The nearest is a <a href="/bed-sizes/twin-xl/">twin XL</a>, 4 in narrower, so US twin XL fitted sheets are too small.</p>
+  <h2>IKEA in Australia</h2>
+  <p>IKEA Australia lists its single at 92 × 189 cm, double at 135 × 189 cm and queen at 152 × 202 cm. It also sells European 140 × 200 and 180 × 200 cm mattresses, so check the numbers before you buy sheets elsewhere.</p></div>'''
+    faq = [
+        ("Is an Australian queen the same as a US queen?", "Practically, yes. It is 153 × 203 cm, and a US queen is 152.4 × 203.2 cm."),
+        ("Is an Australian king the same as a US king?", "No. An Australian king is 183 × 203 cm (72 × 80 in). A US king is 193 × 203 cm (76 × 80 in), 4 in wider."),
+        ("How big is an Australian super king?", "203 × 203 cm, about 80 × 80 in. It is 4 in wider than a US king, and wider than a UK super king, which is 180 × 200 cm."),
+        ("What size is a king single in inches?", "About 42 × 80 in (107 × 203 cm)."),
+        ("What is a double bed in Australia?", "138 × 188 cm, about 54 × 74 in, close to a US full. Some brands make it 190 cm long."),
+    ]
+    return intl_page("/australian-bed-sizes/", "Australian Bed Sizes in cm: King Single to Super King vs US | bedsizer",
+                     "Australian bed sizes in cm and inches: single 92 x 188, king single 107 x 203, double, queen, king and super king, with the closest US size.",
+                     "Australian bed sizes", "Mattress sizes sold in Australia in centimeters and inches, and how each one compares with a US bed.",
+                     "An Australian single is 92 × 188 cm, a king single 107 × 203, a double 138 × 188, a queen 153 × 203, a king 183 × 203 and a super king 203 × 203. The queen matches a US queen; the king is 4 in narrower than a US king.",
+                     top, below, faq, ["fortywinks", "amart", "bedshed", "sealy-au", "ikea-au"])
+
+
+IKEA_FRAMES = [  # IKEA US product pages, December 2026: frame, size, footprint width and length in inches
+    ("BRIMNES with storage and headboard", "Full", "55½", 55.5, "90⅛", 90.125, 53.125, 74.375, "ikea-full"),
+    ("MALM", "Queen", "66⅛", 66.125, "83⅛", 83.125, 59.875, 79.5, "ikea-malm-queen"),
+    ("MALM", "King", "82¼", 82.25, "83⅛", 83.125, 76, 79.5, "ikea-king")]
+
+
+def ikea_page():
+    ids = [b["id"] for b in REGIONS["ikea"]["sizes"]]
+    frames = "".join(f'<tr><td><a href="{INTL["sources"][src][1]}" rel="nofollow">{n}</a></td><td>{s}</td><td class="m">{ws} × {ls} in<small>{cm(w)} × {cm(l)} cm</small></td>'
+                     f'<td class="m">+{fmt(round(w - mw, 1))} × {fmt(round(l - ml, 1))} in</td></tr>' for n, s, ws, w, ls, l, mw, ml, src in IKEA_FRAMES)
+    top = f'''{intl_table(ids, "IKEA size")}
+  <p class="fine">Mattress sizes from IKEA's US product pages. Its shopping pages round them to 38 × 75, 54 × 75, 60 × 80 and 76 × 80 in.</p>
+  <h2 style="margin-top:48px">IKEA against the US standard</h2>
+  {intl_compare("ikea-queen")}'''
+    below = f'''<h2 style="margin-bottom:12px">How much floor an IKEA bed takes</h2>
+  <p class="sub">The frame is what has to fit your wall. These are the overall sizes IKEA lists for two popular frames.</p>
+  <div class="table-wrap"><table class="intl"><thead><tr><th>Frame</th><th>Size</th><th>Overall width × length</th><th>Added to the mattress</th></tr></thead><tbody>{frames}</tbody></table></div>
+  <p>See what other frames add in <a href="/bed-frame-sizes/">bed frame sizes</a>, or place the bed in your room with the <a href="/room-planner/">room planner</a>.</p>
+  <div class="prose"><h2>Do regular sheets fit an IKEA mattress?</h2>
+  <p>If you bought the bed at a US store, yes. The four sizes are within an inch of the US standard, and IKEA's own king fitted sheet (DVALA) is 76 × 80 in, the standard US king size. Check the pocket, though: DVALA is made for mattresses up to 10 in thick.</p>
+  <h2>Can I put another brand's mattress on an IKEA frame?</h2>
+  <p>Usually the numbers are close, but they aren't identical. The queen MALM is built for a mattress 59⅞ × 79½ in, and a standard queen is 60 × 80, half an inch longer. IKEA doesn't guarantee a precise fit for mattresses it didn't make. Measure the inside of the frame, and the real mattress if you already own it.</p>
+  <h2>IKEA beds bought in another country</h2>
+  <p>IKEA sells local sizes, so the same MALM isn't the same bed everywhere. In Switzerland it sells European sizes such as 140, 160 and 180 × 200 cm. In the UK it says it now sells only UK sizes, such as 135 × 190 and 150 × 200 cm. If you brought the bed from abroad, look for its numbers in <a href="/bed-sizes-in-cm/">bed sizes in cm</a>.</p></div>'''
+    faq = [
+        ("Are IKEA beds standard US sizes?", "In US stores, yes: twin, full, queen and king. Most run a little under the usual numbers, by less than an inch. The queen is 59⅞ × 79½ in, for example."),
+        ("What size is an IKEA queen bed?", "The mattress is 59⅞ × 79½ in (152 × 202 cm). A queen MALM frame takes 66⅛ × 83⅛ in of floor."),
+        ("What size is an IKEA king bed?", "The mattress is 76 × 79½ in (193 × 202 cm). A king MALM frame takes 82¼ × 83⅛ in of floor."),
+        ("What size is an IKEA full bed?", "The mattress is 53⅛ × 74⅜ in (135 × 189 cm), a little under the standard 54 × 75 in full."),
+        ("Is IKEA 160 × 200 a queen?", "No. It is a European size, 63 × 78.7 in: about 3 in wider than a US queen and an inch shorter, so US queen fitted sheets are too small."),
+    ]
+    return intl_page("/ikea-bed-sizes/", "IKEA Bed Sizes: Twin, Full, Queen and King Dimensions | bedsizer",
+                     "IKEA bed sizes in the US: twin, full, queen and king mattress dimensions in inches and cm, MALM frame footprints and which sheets fit.",
+                     "IKEA bed sizes", "What IKEA mattresses and beds measure in the US, whether regular sheets fit, and what changes in other countries.",
+                     "IKEA's US beds follow the standard sizes to within an inch: twin 38¼ × 74⅜ in, full 53⅛ × 74⅜, queen 59⅞ × 79½ and king 76 × 79½. Regular US sheets are a close fit. IKEA beds bought in Europe are different sizes.",
+                     top, below, faq, ["ikea-twin", "ikea-full", "ikea-queen", "ikea-malm-queen", "ikea-king", "ikea-dvala", "ikea-gb", "ikea-ch"])
+
+
+def intl_pages():
+    return [super_king_page(), cm_page(), uk_page(), eu_page(), au_page(), ikea_page()]
+
+
 def prose_page(path, title, h1, paragraphs, desc):
     body = f'<section class="wrap" style="padding-top:24px"><div class="prose"><h1>{e(h1)}</h1>{paragraphs}</div></section>'
     return Page(path, title, desc, body, crumbs=[(h1, path)])
@@ -1783,6 +2175,7 @@ def info_pages():
                    "<h2>Where the numbers come from</h2>"
                    "<p>There is no federal standard for adult mattress sizes in the US, only crib mattresses (16 CFR part 1241). The adult sizes are a trade convention, so we take each one from the published size charts listed below and keep it only when the major makers agree. "
                    f"When they disagree, as with the full (52 to 54 inches wide depending on the brand), we use the most common figure and say so on the page. The <a href=\"/mattress-sizes-by-brand/\">sizes by brand</a> table shows what {len(BRANDS['brands'])} brands list, checked on {BRANDS['checked']}.</p>"
+                   "<p>Sizes from other countries are listed in centimeters, as sold there, and come from retailers and mattress makers in each one. The sources are at the end of each page: <a href=\"/uk-bed-sizes/\">UK</a>, <a href=\"/european-bed-sizes/\">Europe</a>, <a href=\"/australian-bed-sizes/\">Australia</a> and <a href=\"/ikea-bed-sizes/\">IKEA</a>.</p>"
                    "<p>Individual mattresses can still be off by about an inch, and several brands say so in their own guides. Check the listing before you buy.</p>"
                    "<h2>How the room check works</h2><p>The drawing puts the headboard against the room's width wall, centered, and allows 4 inches for a headboard. "
                    "We call it comfortable when there are at least 24 inches (61 cm) on each side of the bed and 30 inches (76 cm) at the foot: enough to walk past and make the bed. "
@@ -1827,7 +2220,7 @@ def info_pages():
 # ---------------------------------------------------------------- layout
 
 import hashlib as _hl
-ASSET_V = {f: _hl.sha1((ROOT / "static" / f).read_bytes()).hexdigest()[:8] for f in ("style.css", "draw.js", "app.js", "planner.js")}
+ASSET_V = {f: _hl.sha1((ROOT / "static" / f).read_bytes()).hexdigest()[:8] for f in ("style.css", "draw.js", "app.js", "planner.js", "intl.js", "intl.css")}
 
 
 def layout(p):
@@ -1859,7 +2252,7 @@ def layout(p):
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Hanken+Grotesk:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css?v={ASSET_V['style.css']}">
-{ld}{ads_head}{PINTEREST_META}
+{ld}{ads_head}{PINTEREST_META}{p.head}
 </head>
 <body>
 <header class="site-head"><div class="wrap">
@@ -1873,8 +2266,8 @@ def layout(p):
 <span><b>bedsizer</b> · Mattress sizes drawn to scale. Measurements follow US industry standards.</span>
 <nav aria-label="Footer"><a href="/guides/">All guides</a><a href="/mattress-size-by-dimensions/">Size by dimensions</a><a href="/mattress-sizes-by-brand/">Sizes by brand</a><a href="/bed-frame-sizes/">Bed frame sizes</a><a href="/sheet-sizes/">Sheet sizes</a><a href="/pillow-sizes/">Pillow sizes</a><a href="/headboard-sizes/">Headboard sizes</a><a href="/bunk-bed-sizes/">Bunk beds</a><a href="/rv-mattress-sizes/">RV mattresses</a><a href="/murphy-bed-dimensions/">Murphy beds</a><a href="/bed-height/">Bed height</a><a href="/how-we-measure/">How we measure</a><a href="/about/">About</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a><a href="/contact/">Contact</a></nav>
 </div></footer>
-<script type="application/json" id="bed-data">{drawing_js_beds()}</script>
-<script src="/draw.js?v={ASSET_V['draw.js']}" defer></script><script src="/app.js?v={ASSET_V['app.js']}" defer></script>
+<script type="application/json" id="bed-data">{drawing_js_beds(p.beds)}</script>
+<script src="/draw.js?v={ASSET_V['draw.js']}" defer></script><script src="/app.js?v={ASSET_V['app.js']}" defer></script>{p.tail}
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{{"token": "{CF_BEACON}"}}'></script>
 </body>
 </html>'''
@@ -1893,6 +2286,7 @@ def all_pages():
     pages += [compare_page(*t) for t in TRIOS]
     pages += [room_page(w, l) for w, l in ROOMS]
     pages += [frames_page()] + [frame_size_page(b) for b in FRAME_SIZES] + [sheets_page(), brands_page(), planner_page(), dims_page(), pillows_page(), headboards_page(), rv_page(), murphy_page(), bunk_page(), height_page()]
+    pages += intl_pages()
     pages += info_pages()
     return pages
 

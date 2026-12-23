@@ -381,3 +381,86 @@ def test_murphy_scene_checks_the_walkway():
     assert "data-mb" in h and "87 in from the wall" in h and "33 in walkway" in h
     assert build.mb_verdict(120 - 87)[0] == "good" and build.mb_verdict(108 - 87)[0] == "no"
     assert build.mb_verdict(111 - 87)[0] == "tight"
+
+
+# ---------------------------------------------------------------- sizes outside the US (dec 2026)
+
+INTL_EXPECTED = {  # cm, checked against the retailers listed in data/international.json
+    "uk-single": [90, 190], "uk-small-double": [120, 190], "uk-double": [135, 190], "uk-king": [150, 200], "uk-super-king": [180, 200],
+    "uk-emperor": [200, 200], "eu-90": [90, 200], "eu-140": [140, 200], "eu-160": [160, 200], "eu-180": [180, 200],
+    "au-single": [92, 188], "au-king-single": [107, 203], "au-double": [138, 188], "au-queen": [153, 203], "au-king": [183, 203], "au-super-king": [203, 203],
+}
+INTL_PATHS = [g[0] for g in build.INTL_GUIDES]
+
+
+def intl_html(path):
+    return (DIST / path.strip("/") / "index.html").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("bid,cm", INTL_EXPECTED.items())
+def test_international_dimensions(bid, cm):
+    b = build.INTL_BY_ID[bid]
+    assert b["cm"] == cm and abs(b["w"] * 2.54 - cm[0]) < 0.02 and abs(b["l"] * 2.54 - cm[1]) < 0.02
+
+
+def test_international_data_is_sourced_and_never_clashes_with_us_ids():
+    assert not set(build.INTL_BY_ID) & set(build.BY_ID)
+    for r in build.INTL["regions"]:
+        assert r["sources"] and all(build.INTL["sources"][s][1].startswith("https://") for s in r["sources"]), r["id"]
+        assert all(b["us"] in build.US_CMP for b in r["sizes"])
+
+
+def test_closest_us_size_is_never_beaten_by_another():
+    for b in build.INTL_BY_ID.values():
+        gap = lambda u: abs(b["w"] - build.BY_ID[u]["w"]) + abs(b["l"] - build.BY_ID[u]["l"])
+        assert gap(b["us"]) <= min(map(gap, build.US_CMP)) + 0.1, b["id"]  # 0.1: a 180 or 183 cm king ties with the California king
+
+
+def test_sheet_verdicts():
+    run = build.intl_run()
+    v = {i: run[i]["w"]["sheet"]["level"] for i in build.INTL_BY_ID}
+    assert v["uk-super-king"] == "tight" and v["uk-king"] == v["uk-double"] == v["au-queen"] == "good"
+    assert v["eu-160"] == v["eu-140"] == v["uk-emperor"] == v["au-king-single"] == "no"
+    assert all(v[f"ikea-{s}"] == "good" for s in ("twin", "full", "queen", "king"))
+
+
+def test_comparator_drawing_is_to_scale():
+    s = build.intl_run()["uk-super-king"]["svg"]
+    assert 'data-us x="37" y="21" width="76" height="80"' in s
+    assert 'width="70.87" height="78.74"' in s
+
+
+@pytest.mark.parametrize("path,needle", [
+    ("/super-king-size/", "180 × 200 cm"), ("/bed-sizes-in-cm/", "152 × 203 cm"), ("/uk-bed-sizes/", "150 × 200 cm"),
+    ("/european-bed-sizes/", "160 × 200 cm"), ("/australian-bed-sizes/", "107 × 203 cm"), ("/ikea-bed-sizes/", "59⅞ × 79½ in")])
+def test_international_pages(path, needle):
+    h = intl_html(path)
+    assert needle in h and 'data-intl' in h and "FAQPage" in h and "<h2>Sources</h2>" in h and h.index("/draw.js?v=") < h.index("/intl.js?v=") and "/intl.css?v=" in h
+    assert f'href="{path}"' in (DIST / "bed-sizes" / "index.html").read_text() and f'href="{path}"' in (DIST / "guides" / "index.html").read_text()
+    for other in INTL_PATHS:
+        assert other == path or f'href="{other}"' in h, (path, other)
+
+
+def test_claims_written_in_the_international_pages():
+    I, B, inch = build.INTL_BY_ID, build.BY_ID, lambda a, b, k: abs(a[k] - b[k])
+    sk, k, ck = I["uk-super-king"], B["king"], B["california-king"]
+    assert sk["w"] * sk["l"] < k["w"] * k["l"] and round(inch(sk, k, "w")) == 5 and round(inch(sk, k, "l")) == 1
+    assert round(inch(ck, sk, "l")) == 5 and I["au-super-king"]["w"] > k["w"]
+    assert round(k["w"] * 2.54) - 180 == 13 and round(k["l"] * 2.54) - 200 == 3
+    assert round(inch(I["eu-160"], B["queen"], "w")) == 3 and 3.5 < inch(I["eu-140"], B["full"], "l") < 4
+    assert round(inch(I["au-king"], k, "w")) == 4 and round(inch(I["au-king"], ck, "l")) == 4 and inch(I["au-king"], ck, "w") < 0.1
+    assert max(inch(I["au-queen"], B["queen"], "w"), inch(I["au-queen"], B["queen"], "l")) < 0.25
+    assert round(I["au-king-single"]["w"] - B["twin-xl"]["w"]) == 4 and round(I["uk-emperor"]["w"] - k["w"]) == 3
+    for s in ("twin", "full", "queen", "king"):
+        assert inch(I["ikea-" + s], B[s], "w") < 1 and inch(I["ikea-" + s], B[s], "l") < 1
+    for d in ("w", "l"):
+        assert inch(I["uk-double"], B["full"], d) < 1
+
+
+def test_metric_lookup():
+    js = ("const I=require(process.argv[1]);const A=JSON.parse(process.argv[2]);const f=(w,l,u)=>{const k=u==='cm'?2.54:1;return I.answer(w/k,l/k,u,A)};"
+          "process.stdout.write(JSON.stringify([f(180,200,'cm'),f(200,180,'cm'),f(76,80,'in'),f(170,195,'cm'),f(5,5,'cm')]))")
+    out = json.loads(subprocess.run(["node", "-e", js, str(ROOT / "static" / "intl.js"), json.dumps(build.intl_data())], capture_output=True, text=True, check=True).stdout)
+    assert "UK Super King" in out[0] and "European 180 × 200" in out[0] and out[0] == out[1]
+    assert "US King" in out[2] and "IKEA King" in out[2] and "closest" not in out[2]
+    assert "not a standard size" in out[3] and "Check the numbers" in out[4]

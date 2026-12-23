@@ -1,0 +1,19 @@
+/* International size pages: comparator and tables. Loaded only on those pages. */
+.it-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.it-grid.it-4{grid-template-columns:repeat(4,1fr)}
+.it-grid button{min-height:52px}
+.it-grid.it-4 button{min-height:44px}
+.it .tool-controls{gap:20px}
+.it:not(.is-live) .it-pick{display:none}
+.it-drawing svg{display:block;width:100%;height:auto;border-radius:22px}
+.it-s.good{color:var(--good)}.it-s.tight{color:#8A5200}.it-s.no{color:var(--no)}
+.it-key{display:flex;flex-wrap:wrap;gap:6px 22px;margin:12px 0 0;font-size:14px;color:var(--ink2)}
+.it-key span{display:inline-flex;align-items:center;gap:8px}
+.it-key i{width:22px;height:0;border-top:3px solid var(--accent-d)}
+.it-key i.us{border-top:3px dashed #A84B29}
+.intl td small{display:block;font-size:12px;color:var(--muted);font-weight:400;line-height:1.35;margin-top:2px}
+.intl td{vertical-align:top}
+.it-more{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.it-more a{display:block;padding:9px 14px;border:1px solid var(--line2);border-radius:999px;background:var(--panel);text-decoration:none;font-weight:600;font-size:15px}
+.it-wrap .m{white-space:normal}
+.it-wrap td:last-child{min-width:200px}
