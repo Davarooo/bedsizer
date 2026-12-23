@@ -131,7 +131,7 @@
     var out = [];
     out.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + [-16, -18, r(W + 26), r(L + 26)].join(' ') +
       '" role="img" aria-label="' + esc('Top view of a ' + feet(o.roomW, unit) + ' by ' + feet(o.roomL, unit) +
-      ' room with a ' + B.name + ' mattress (' + len(B.w, unit) + ' by ' + len(B.l, unit) + ') drawn to scale') + '">');
+      ' room with ' + (/^([AEIO]|RV)/.test(B.name) ? 'an ' : 'a ') + B.name + ' mattress (' + len(B.w, unit) + ' by ' + len(B.l, unit) + ') drawn to scale') + '">');
     out.push(defs(id) + '<defs><clipPath id="' + id + '-c"><rect width="' + r(W) + '" height="' + r(L) + '"/></clipPath></defs>');
     out.push('<rect width="' + r(W) + '" height="' + r(L) + '" fill="url(#' + id + '-oak)"/>');
 

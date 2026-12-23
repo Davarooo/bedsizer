@@ -62,3 +62,22 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - Enlaces entrantes: /guides/, /bed-sizes/, king, queen y How we measure. `cm()` redondea 190,5 a 191 igual que el navegador (antes el texto decía 190 en twin y full).
 - Publicado con el sí de Juanda el 23 dic. Falta pedir la indexación (super king, cm e IKEA primero, según la cuota).
 - 80 pruebas.
+
+## 23 dic: enlaces internos (rama enlaces-internos, publicado el 23 dic)
+- Motivo: Search Console (datos al 17 dic) tenía 45 páginas "Descubierta: sin indexar", y las comparaciones no enlazaban ni a sus tamaños ni entre ellas.
+- Comparaciones: bloque "Keep comparing" (`compare_more()`): medidas de cada tamaño, su base y las demás comparaciones que comparten tamaño.
+- Páginas de tamaño: "Rooms a … fits" (`rooms_for()`, con la misma regla de `fit()`) y las comparaciones de tres.
+- Portada y planificador: enlaces a los 16 cuartos; la portada también a las comparaciones de tres y a los tamaños de otros países.
+- Bases, cabeceros, sábanas, literas, murphy, buscador por medidas y marcas: enlaces a páginas afines sin indexar.
+- `an()` ya escribe "an RV"; `bed_lower()` cubre todos los tamaños.
+- No se tocó style.css ni el menú ni el pie, para no cambiar el `<lastmod>` de las páginas que no cambian.
+- 84 pruebas (4 nuevas: ninguna página de contenido con menos de 3 enlaces desde otras).
+
+## 23 dic: revisión de errores (misma rama, publicado el 23 dic)
+- Móvil: las tablas medían 600 px como mínimo y dejaban columnas fuera de la pantalla (el veredicto de cada cuarto, por ejemplo). Ahora caben a 360 px; solo la de marcas se desliza. En móvil se ocultan columnas secundarias (`hide-sm`).
+- Botones de colchón: los nombres largos se parten en dos líneas en vez de salirse (RV Short Queen desbordaba la página 3 px).
+- Fuentes: Sleep Doctor redirige a su portada, así que full, queen y king citan ahora a Saatva. Sleep Number ya no publica queen ni king en su guía. IKEA enlaza a su ficha de producto y coincide con /ikea-bed-sizes/. Raymour & Flanigan da tres anchos para el full (52, 53 y 54). Marcas revisadas el 23 dic.
+- Edredón de California king: 90–110 × 92–108 in (Sleep Foundation). Cuna: se quitó "no más de 6 in de grosor", que la fuente citada no respalda.
+- Textos: "an Alaskan King" y "an RV…" también en la herramienta y en el texto alternativo; dos descripciones de más de 160 caracteres acortadas.
+- `fingerprint()`: un cambio de CSS o JS ya no cambia el `<lastmod>` de todas las páginas.
+- 88 pruebas.

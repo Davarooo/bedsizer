@@ -73,7 +73,7 @@
       var f = D.fit(B, s.w, s.l);
       verdict.textContent = D.VERDICT[f.level];
       verdict.setAttribute('data-level', f.level);
-      var art = /^[AEIOU]/i.test(B.name) ? 'An ' : 'A ';
+      var art = /^([AEIO]|RV)/.test(B.name) ? 'An ' : 'A ';
       var what = s.frame === '0x0' ? B.name : B.name + ' on this frame';
       var msg = f.level === 'no' ? (f.side < 0 || f.foot < 0 ? art + what + ' is bigger than this room.'
         : art + what + ' leaves only ' + D.len(Math.max(0, Math.min(f.side, f.foot)), unit) + ' to walk past: too tight to use.')
