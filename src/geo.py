@@ -58,7 +58,7 @@ def llms(B):
 
     def ms(b):
         r = B.min_room(b)
-        return f"{r[0]} x {r[1]} ft" if r else "none up to 16 x 16 ft"
+        return B.room_text(b).replace("×", "x") if r else "none up to 16 x 16 ft"
 
     main = "\n".join(f"- {b['name']}: {d(b)}. Smallest common room with comfortable walkways: {ms(b)}." for b in B.STANDARD)
     more = "\n".join(f"- {b['name']}: {d(b)}." for b in B.BEDS if b['group']!='standard')

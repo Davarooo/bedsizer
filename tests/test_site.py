@@ -200,7 +200,7 @@ def test_comparison_sentences_read_naturally():
 
 def test_room_claims_in_editorial_follow_the_fit_rule():
     B, f = build.BY_ID, build.fit
-    assert build.min_room(B["king"]) == (11, 11) and f(B["king"], 10, 10)[0] == 22
+    assert build.min_room(B["king"]) == (10, 11) and f(B["king"], 11, 10)[0] == 28 and f(B["king"], 10, 10)[0] == 22
     assert f(B["california-king"], 10, 10)[2] == "good" and f(B["california-king"], 10, 10)[0] == 24
     assert f(B["queen"], 9, 10)[0] == 24 and f(B["queen"], 9, 10)[1] == 36 and f(B["queen"], 10, 10)[0] == 30
 
@@ -503,7 +503,7 @@ def test_rooms_named_on_size_pages_follow_the_fit_rule():
         good, _, tight = h.partition("tight squeeze")
         for part, level in ((good, "good"), (tight, "tight")):
             for w, l in re.findall(r"/rooms/(\d+)x(\d+)-bedroom/", part):
-                assert build.fit(b, int(w), int(l))[2] == level, (b["id"], w, l)
+                assert build.best_wall(b, int(w), int(l))[2] == level, (b["id"], w, l)
 
 
 def test_home_and_planner_link_to_every_room_page():
@@ -587,3 +587,20 @@ def test_full_size_claim_matches_the_brand_table():
     assert sizes["Casper"] == [53, 75] and sizes["Tempur-Pedic"] == [53, 74]
     for p in pages():
         assert "54 × 75 in is the most common figure" not in p.read_text(encoding="utf-8"), p
+
+
+def test_beds_are_tried_against_both_walls():
+    k = build.BY_ID["king"]
+    assert build.fit(k, 10, 12)[:2] == (22, 60) and build.best_wall(k, 10, 12) == (34, 36, "good", 12)
+    assert build.best_bed(10, 12)["id"] == "king" and build.min_room(k) == (10, 11)
+    for w, l in build.ROOMS:
+        assert build.best_wall(k, w, l)[2] == build.best_wall(k, l, w)[2]
+
+
+@pytest.mark.parametrize("w,l", [tuple(r) for r in build.ROOMS])
+def test_room_pages_answer_the_king_question(w, l):
+    t = (DIST / "rooms" / f"{w}x{l}-bedroom" / "index.html").read_text(encoding="utf-8")
+    faq = next(x for x in ld(f"rooms/{w}x{l}-bedroom") if x["@type"] == "FAQPage")["mainEntity"]
+    assert faq[0]["name"].startswith("Will a king bed fit in") and html.escape(faq[0]["acceptedAnswer"]["text"]) in t
+    lvl = build.best_wall(build.BY_ID["king"], w, l)[2]
+    assert faq[0]["acceptedAnswer"]["text"].startswith({"good": "Yes, comfortably", "tight": "Only just", "no": "Not really"}[lvl])

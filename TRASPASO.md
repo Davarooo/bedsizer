@@ -89,3 +89,9 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - Sin `sameAs` a Pinterest: la cuenta es la misma de los calendarios y uniría las webs.
 - Cambian 11 páginas; el resto conserva su `<lastmod>`.
 - 100 pruebas.
+
+## 23 dic: camas contra las dos paredes (rama cuartos-dos-paredes, en PR)
+- Error corregido: los cuartos solo se medían con la cabecera en la primera pared. Ahora `best_wall()` prueba las dos y se queda con la que deja más espacio. Cambian de resultado 10×11 y 10×12 (de California king a king) y el cuarto mínimo del king (de 11×11 a 10×11, con la cabecera en la pared de 11 ft).
+- Lo usan las páginas de cuartos, la calculadora de /rooms/ (también en app.js), las tablas de comparaciones, las de tamaños, las de bases, la portada y llms.txt. El dibujo sigue poniendo la cabecera en "Room width": los enlaces y el dibujo inicial ya llegan girados.
+- Cada cuarto responde "Will a king bed fit in a WxL room?" y la misma pregunta para queen, con FAQPage.
+- La sección "Furnishing" usa su propio planificador y no cambió.
