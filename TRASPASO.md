@@ -54,11 +54,11 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - Menú superior: Bed sizes, Comparisons, Room sizes, Guides, Room planner. En móvil son botones en dos filas (antes había un scroll horizontal que escondía enlaces). "How we measure" sigue en el pie.
 - Nueva página /guides/ (guides_page) con 12 tarjetas dibujadas (guides() en build.py, reutiliza draw.js). La portada muestra 8 tras la herramienta. Las tarjetas usan ids "g-<cama>" para no chocar con el lineup.
 
-## 23 dic: tamaños internacionales (rama tamanos-internacionales, SIN PUBLICAR)
-- Seis páginas nuevas: /super-king-size/, /bed-sizes-in-cm/, /uk-bed-sizes/, /european-bed-sizes/, /australian-bed-sizes/, /ikea-bed-sizes/. Publicar solo con el sí de Juanda, tras la revisión de indexación del 28 dic.
+## 23 dic: tamaños internacionales (publicado el 23 dic)
+- Seis páginas nuevas: /super-king-size/, /bed-sizes-in-cm/, /uk-bed-sizes/, /european-bed-sizes/, /australian-bed-sizes/, /ikea-bed-sizes/.
 - Datos en `data/international.json` (cm tal como se venden; IKEA EE. UU. en pulgadas), con fuente por país y fecha. `us` = tamaño de EE. UU. con el que se compara.
 - `static/intl.js` (Node y navegador): comparador a escala (`data-intl`), veredicto de sábana (±1,5 in = "Close fit"; más pequeña = "Too small"; más grande = "Loose") y buscador en cm (`data-cmlook`). Las tablas de build.py usan los mismos cálculos (`intl_run()`), así no pueden contradecirse. Debe cargar después de draw.js.
 - intl.js e intl.css solo se cargan en esas páginas y no se tocó el pie: así las páginas que no cambian conservan su `<lastmod>`.
 - Enlaces entrantes: /guides/, /bed-sizes/, king, queen y How we measure. `cm()` redondea 190,5 a 191 igual que el navegador (antes el texto decía 190 en twin y full).
-- Al publicar: reconstruir ese día y hacer commit de data/lastmod.json, para que las fechas sean las reales.
+- Publicado con el sí de Juanda el 23 dic. Falta pedir la indexación (super king, cm e IKEA primero, según la cuota).
 - 80 pruebas.
