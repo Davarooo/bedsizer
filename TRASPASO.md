@@ -81,3 +81,11 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - Textos: "an Alaskan King" y "an RV…" también en la herramienta y en el texto alternativo; dos descripciones de más de 160 caracteres acortadas.
 - `fingerprint()`: un cambio de CSS o JS ya no cambia el `<lastmod>` de todas las páginas.
 - 88 pruebas.
+
+## 23 dic: datos para buscadores e IA (rama geo-citas, en PR)
+- `src/geo.py` genera llms.txt, robots.txt (bots de búsqueda e IA nombrados) y el JSON-LD nuevo: Organization + WebSite + WebApplication en la portada, WebApplication en /room-planner/ y Dataset en /mattress-sizes-by-brand/.
+- Respuesta corta de 40 a 60 palabras con marcas enlazadas y "Last verified" en la portada (debajo de la herramienta), /bed-sizes/ y los 6 tamaños estándar. `answer_box()` saca marcas, cuarto mínimo y fecha de los datos; la fecha es `checked` de data/brands.json. **Cambiarla solo después de volver a revisar las marcas.**
+- Full: se quitó "the most common figure", que la tabla de marcas no respalda (solo Purple y Saatva listan 54 × 75).
+- Sin `sameAs` a Pinterest: la cuenta es la misma de los calendarios y uniría las webs.
+- Cambian 11 páginas; el resto conserva su `<lastmod>`.
+- 100 pruebas.

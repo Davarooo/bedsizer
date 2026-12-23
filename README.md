@@ -20,6 +20,7 @@ Needs Python 3.10+ and Node 18+ (Node only runs `static/draw.js` to pre-render t
 | `static/app.js` | Interactivity: mattress buttons, room steppers, units, compare ghost. |
 | `static/style.css` | Design (palette B2). |
 | `src/build.py` | Page generator. Settings at the top: `ADS_ENABLED`, `ADSENSE_CLIENT`, `CONTACT_EMAIL`. |
+| `src/geo.py` | llms.txt, robots.txt and the JSON-LD for the tools, the publisher and the brand table. Generated from the data. |
 | `tests/test_site.py` | Checks that block publishing. |
 | `.github/workflows/publish.yml` | On every push to `main`: build, test, publish to GitHub Pages, ping IndexNow. |
 | `data/lastmod.json` | Fingerprint and date per page for the sitemap `<lastmod>`. Commit it after building. |
