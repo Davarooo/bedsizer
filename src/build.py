@@ -17,6 +17,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import geo  # noqa: E402
 from editorial import EDITORIAL, TRIOS  # noqa: E402
+from editorial_more import COMPARE_MORE, ROOM_NOTES  # noqa: E402
+EDITORIAL = {**COMPARE_MORE, **EDITORIAL}
 
 ROOT = Path(__file__).resolve().parent.parent
 DIST = ROOT / "dist"
@@ -890,6 +892,7 @@ def room_page(w, l):
     body = f'''<section class="wrap" style="padding-top:8px">
   <h1>What size bed fits {a} {w}×{l} room?</h1>
   <p class="lead">{e(lead)} That room has {w * l} sq ft of floor.</p>
+  {f'<p>{e(ROOM_NOTES[(w, l)])}</p>' if (w, l) in ROOM_NOTES else ""}
   {tool("room-tool", start, *(oriented(best, w, l) if best else (w, l)))}
 </section>
 {ad("room-1")}
@@ -2340,7 +2343,12 @@ def info_pages():
             return '<li><a href="%s" rel="nofollow">%s</a></li>' % (e(s["url"]), e(s["title"]))
         return "<li>%s</li>" % e(s["title"])
     src_items = "".join(src_li(s) for s in SOURCES.values())
-    contact = (f'<p>Write to <a href="mailto:{e(CONTACT_EMAIL)}">{e(CONTACT_EMAIL)}</a>. We read every message about a wrong measurement.</p>'
+    contact = (f'<p>Write to <a href="mailto:{e(CONTACT_EMAIL)}">{e(CONTACT_EMAIL)}</a>. We read every message.</p>'
+               "<h2>Reporting a wrong measurement</h2><p>Tell us the page, the number you think is wrong and, if you can, where you saw the right one: a brand's size chart, a product listing or your own tape measure. "
+               "We check it against the published sources, correct the page if needed and update the review date on <a href=\"/how-we-measure/\">How we measure</a>.</p>"
+               "<h2>Other messages</h2><p>Ideas for a size, a room or a tool we're missing are welcome too. "
+               "We don't accept paid placements, sponsored measurements or link exchanges, so we won't reply to those.</p>"
+               "<p>bedsizer is run by the bedsizer team. More about the site on the <a href=\"/about/\">About</a> page.</p>"
                if CONTACT_EMAIL else "<p>A contact address will be listed here shortly.</p>")
     return [
         prose_page("/how-we-measure/", "How We Measure | bedsizer", "How we measure",
@@ -2370,7 +2378,11 @@ def info_pages():
                    f"<li><a href=\"/compare/\">{len(DATA['comparisons']) + len(TRIOS)} comparisons</a> drawn at the same scale.</li>"
                    f"<li><a href=\"/rooms/\">{len(ROOMS)} common room sizes</a> and a calculator for any room.</li>"
                    "<li>A <a href=\"/room-planner/\">bedroom layout planner</a> for the bed plus the rest of the furniture.</li>"
-                   "<li><a href=\"/bed-frame-sizes/\">Bed frame</a>, <a href=\"/sheet-sizes/\">sheet</a> and <a href=\"/mattress-sizes-by-brand/\">brand-by-brand</a> size tables.</li></ul>"
+                   "<li><a href=\"/bed-frame-sizes/\">Bed frame</a>, <a href=\"/sheet-sizes/\">sheet</a> and <a href=\"/mattress-sizes-by-brand/\">brand-by-brand</a> size tables.</li>"
+                   "<li><a href=\"/guides/\">Guides</a> to pillows, headboards, bunk, murphy and RV beds, and bed height.</li>"
+                   "<li>Sizes sold in the <a href=\"/uk-bed-sizes/\">UK</a>, <a href=\"/european-bed-sizes/\">Europe</a>, <a href=\"/australian-bed-sizes/\">Australia</a> and at <a href=\"/ikea-bed-sizes/\">IKEA</a>, in centimeters.</li></ul>"
+                   "<h2>Who runs it</h2><p>bedsizer is written and maintained by the bedsizer team, a small independent team that builds free reference sites. "
+                   "We are not mattress makers or retailers, and nothing on the site is written by a brand.</p>"
                    "<h2>How we work</h2><p>Every measurement comes from a published source, listed on <a href=\"/how-we-measure/\">How we measure</a>, and the brand table shows the date each brand was checked. "
                    "Automated tests check every number and drawing before a change goes live. We re-check the brand table every six months.</p>"
                    "<h2>Independent</h2><p>bedsizer doesn't sell mattresses and has no affiliate links. No brand pays to be listed or to have its numbers shown. Display ads cover the running costs.</p>"
@@ -2378,14 +2390,26 @@ def info_pages():
                    "bedsizer is a free, independent tool that draws mattress sizes to scale inside your room. Where the numbers come from and how the site works."),
         prose_page("/privacy/", "Privacy Policy | bedsizer", "Privacy policy",
                    f"<p>Last updated: December {YEAR}.</p><p>bedsizer doesn't ask for an account or any personal details. Your unit choice (inches or centimeters) is saved in your own browser.</p>"
-                   "<p>We count visits with Cloudflare Web Analytics, which doesn't use cookies or track you across sites.</p>"
+                   "<p>We count visits with Cloudflare Web Analytics, which doesn't use cookies or track you across sites. It records the page, the referring site, the browser and the country, not who you are.</p>"
+                   "<h2>Services the site uses</h2><ul><li>The site is hosted on GitHub Pages. Like any web server, GitHub receives your IP address when your browser asks for a page; see <a href=\"https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement\" rel=\"nofollow\">GitHub's privacy statement</a>.</li>"
+                   "<li>The fonts load from Google Fonts, so your browser also contacts Google's font servers; see <a href=\"https://developers.google.com/fonts/faq/privacy\" rel=\"nofollow\">Google Fonts and privacy</a>.</li>"
+                   "<li>The room planner runs entirely in your browser. Room sizes and layouts you enter are not sent to us; a plan link only carries the layout in the link itself.</li></ul>"
+                   "<h2>Advertising</h2>"
                    "<p>When ads are shown, they're served by Google AdSense, which may use cookies to show ads based on your visits to this and other sites. "
                    "You can turn off personalized ads in <a href=\"https://adssettings.google.com\" rel=\"nofollow\">Google's ad settings</a>, and read how Google uses data at "
-                   "<a href=\"https://policies.google.com/technologies/partner-sites\" rel=\"nofollow\">policies.google.com</a>.</p>",
+                   "<a href=\"https://policies.google.com/technologies/partner-sites\" rel=\"nofollow\">How Google uses information from sites that use its services</a>. "
+                   "Third-party vendors, including Google, use cookies to serve ads based on prior visits to this or other websites. "
+                   "Visitors in the European Economic Area, the UK and Switzerland are asked for consent through Google's consent message before personalized ads are shown.</p>"
+                   "<h2>Your choices</h2><p>You can block or delete cookies in your browser settings; the site works without them. "
+                   "bedsizer does not sell personal information. Questions about privacy: "
+                   f"<a href=\"mailto:{e(CONTACT_EMAIL)}\">{e(CONTACT_EMAIL)}</a>.</p>",
                    "What bedsizer collects (very little) and how ads and analytics work on this site."),
         prose_page("/terms/", "Terms of Use | bedsizer", "Terms of use",
                    "<p>The measurements and drawings on bedsizer are for planning only. Real mattresses, frames and rooms vary, so measure your space and check the product's listed size before you buy.</p>"
-                   "<p>The content may be shared with a link back to the page it came from.</p>",
+                   "<p>We check every number against published sources (see <a href=\"/how-we-measure/\">How we measure</a>), but we can't guarantee that a particular mattress, frame or room matches them. bedsizer is not responsible for purchases made on the basis of the site.</p>"
+                   "<p>The text, tables and drawings may be quoted or shared with a link back to the page they came from. Please don't copy whole pages or present them as your own.</p>"
+                   "<p>Links to other sites are there for reference; we don't control their content. We may update these terms; the date below shows the last change.</p>"
+                   f"<p>Last updated: December {YEAR}.</p>",
                    "Terms for using bedsizer's mattress measurements and drawings."),
         prose_page("/contact/", "Contact | bedsizer", "Contact", contact, "How to reach bedsizer about a measurement or the site."),
     ]
