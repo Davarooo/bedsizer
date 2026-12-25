@@ -95,3 +95,8 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - Lo usan las páginas de cuartos, la calculadora de /rooms/ (también en app.js), las tablas de comparaciones, las de tamaños, las de bases, la portada y llms.txt. El dibujo sigue poniendo la cabecera en "Room width": los enlaces y el dibujo inicial ya llegan girados.
 - Cada cuarto responde "Will a king bed fit in a WxL room?" y la misma pregunta para queen, con FAQPage.
 - La sección "Furnishing" usa su propio planificador y no cambió.
+
+## 25 dic: repaso AdSense (contenido propio)
+- src/editorial_more.py: respuesta + FAQ en 14 comparaciones (COMPARE_MORE, se mezcla con EDITORIAL), nota propia en 16 cuartos (ROOM_NOTES) y en 6 marcos por tamaño (FRAME_NOTES).
+- About con "Who runs it" (bedsizer team), contacto, privacidad y términos ampliados. La privacidad menciona el mensaje de consentimiento de Google: activarlo en AdSense antes de mostrar anuncios.
+- Similitud (5-gramas en main): páginas >= 0,50 de 37 a 12 (solo cuartos, por la herramienta y la tabla).
