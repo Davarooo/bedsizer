@@ -157,3 +157,18 @@ ROOM_NOTES = {
     (16, 16): "A 16 x 16 room, 256 square feet, fits even an Alaskan king with a comfortable walkway around it. "
               "With a standard king it leaves enough floor to divide the room into a sleeping side and a sitting side.",
 }
+
+FRAME_NOTES = {
+    "twin": "Twin frames come in more styles than any other size: bunk beds, loft beds, daybeds and trundle frames that hide a second twin underneath all use the 38 x 75 inch mattress. "
+            "A trundle adds no floor space when closed, but needs about 40 inches clear in front of the bed to pull out.",
+    "twin-xl": "Twin XL frames are the dorm standard, and many college frames can be raised to make room for storage underneath. "
+               "Two twin XL frames pushed together hold a split king, so a pair bought for a dorm or a guest room can later become one king-size bed.",
+    "full": "Many headboards are sold as full/queen and bolt to either frame, because the two sizes differ by only 6 inches in width. "
+            "A full frame is the last size where a center support leg is often optional; check the mattress warranty before skipping it.",
+    "queen": "From queen size up, most mattress makers ask for a center support rail with at least one leg to the floor, and some warranties are void without it. "
+             "Slatted platform frames should have slats close enough that the mattress cannot sag between them; the mattress maker lists the maximum gap.",
+    "king": "A king foundation usually comes as two twin XL halves, because a single 76 x 80 inch box spring will not fit up most staircases. "
+            "King frames need a center rail with legs, and the same frame holds a split king, which is two twin XL mattresses on the same footprint.",
+    "california-king": "A California king needs its own frame: it is 4 inches narrower and 4 inches longer than a king, so king frames, foundations and headboards do not fit it. "
+                       "Like the king, its foundation usually ships as two halves to get through doors and up stairs.",
+}

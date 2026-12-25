@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import geo  # noqa: E402
 from editorial import EDITORIAL, TRIOS  # noqa: E402
-from editorial_more import COMPARE_MORE, ROOM_NOTES  # noqa: E402
+from editorial_more import COMPARE_MORE, ROOM_NOTES, FRAME_NOTES  # noqa: E402
 EDITORIAL = {**COMPARE_MORE, **EDITORIAL}
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -979,6 +979,7 @@ def frame_size_page(bid):
   <h1>{e(n)} size bed frame dimensions</h1>
   <p class="lead">How much floor {an(n.lower() if bid != "california-king" else "California king")} bed really takes once it sits on a frame.</p>
   <div class="answer"><b>Short answer.</b> {e(answer)}</div>
+  {f'<p>{e(FRAME_NOTES[bid])}</p>' if bid in FRAME_NOTES else ""}
   <div class="table-wrap"><table><thead><tr><th>Frame</th><th>Footprint</th><th class="hide-sm">In feet</th><th>Room for comfortable space</th></tr></thead><tbody>{rows}</tbody></table></div>
   <p class="fine">Typical footprints. Frames vary by brand: check the overall dimensions in the product listing. Room sizes use 24 in beside the bed and 30 in at the foot.</p>
   <h2 style="margin-top:48px">See it in your room</h2>
