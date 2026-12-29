@@ -54,6 +54,18 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - Menú superior: Bed sizes, Comparisons, Room sizes, Guides, Room planner. En móvil son botones en dos filas (antes había un scroll horizontal que escondía enlaces). "How we measure" sigue en el pie.
 - Nueva página /guides/ (guides_page) con 12 tarjetas dibujadas (guides() en build.py, reutiliza draw.js). La portada muestra 8 tras la herramienta. Las tarjetas usan ids "g-<cama>" para no chocar con el lineup.
 
+## 22 dic: escenas interactivas y gráficos (publicado el 22 dic)
+- Cada guía tiene una escena a escala hecha con divs (posiciones en %), dibujada en el servidor y movida por app.js. La misma geometría está en Python y en JS: si cambias una, cambia la otra.
+  - /pillow-sizes/: `pillow_scene()` + `PillowScene` (`ps_geom`, marco 760 × 640 a 6 px/in). Cama, almohadas, mesas, tapete; sobra o se montan.
+  - /bunk-bed-sizes/: `bunk_scene()` + `BunkScene` (`bs_geom`). Techo 7-10 ft, colchón 5-8 in; techo ≥33 in bien, 28-32 justo; baranda ≥5 in (CPSC); marco de ejemplo: plataforma 52 in, baranda 64 in.
+  - /headboard-sizes/: `headboard_scene()` + `HeadboardScene` (`hs_geom`). Sobresale por lado: 0-3 in bien, 3-6 justo, más o menos de 0 mal; pared = cabecero + 42 in.
+  - /bed-height/: `height_scene()` + `HeightScene` (`ht_calc`). Rodilla = 0,25 × estatura + 1 in; el borde se hunde 4 in; −2 a +4 in = buena altura.
+  - /murphy-bed-dimensions/: `murphy_scene()` + `MurphyScene` (`MB_SIZES`, extremo alto de Amerisleep). Pasillo ≥30 in bien, 24-29 justo. El atributo es `data-mbroom`: `data-room` lo reescribe applyUnits.
+- Personas por partes (`.hu`, `.hu-kid`) en literas y abatibles; persona sentada de perfil en altura.
+- draw.js y planner.js con materiales nuevos: tablas de roble, tapete verde con borde crema, cobija con acolchado, cabecero tapizado, almohadas con volumen, lámparas, persona acostada (`personTop`). Cambia la portada, las páginas de cada cama, comparaciones, bases y el planificador.
+- Se quitó la herramienta de cuarto (la de la portada) de almohadas, literas, cabeceros y altura: queda un enlace al planificador.
+- Pendiente: pedir reindexación de las 5 guías y la portada; el 12 ene comparar en Cloudflare el tiempo en esas páginas.
+
 ## 23 dic: tamaños internacionales (publicado el 23 dic)
 - Seis páginas nuevas: /super-king-size/, /bed-sizes-in-cm/, /uk-bed-sizes/, /european-bed-sizes/, /australian-bed-sizes/, /ikea-bed-sizes/.
 - Datos en `data/international.json` (cm tal como se venden; IKEA EE. UU. en pulgadas), con fuente por país y fecha. `us` = tamaño de EE. UU. con el que se compara.
