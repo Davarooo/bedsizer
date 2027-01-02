@@ -267,14 +267,29 @@ def test_sitemap_lastmod_is_a_real_date_for_every_url():
     assert set(stored) == set(re.findall(r"<loc>https://bedsizer.com(.*?)</loc>", xml))
 
 
-def test_room_pages_have_a_computed_furniture_layout():
+def test_room_pages_have_scale_plans_that_match_their_drawings():
+    import base64
+    import html as H
     for w, l in build.ROOMS:
         h = (DIST / "rooms" / f"{w}x{l}-bedroom" / "index.html").read_text()
-        assert f"Furnishing" in h and "/room-planner/?plan=" in h, (w, l)
-        plan = re.search(r'/room-planner/\?plan=([A-Za-z0-9+/=]+)', h).group(1)
-        import base64
-        s = json.loads(base64.b64decode(plan))
-        assert s["W"] == w * 12 and s["L"] == l * 12 and s["items"], (w, l)
+        plans = re.findall(r'/room-planner/\?plan=([A-Za-z0-9+/=]+)', h)
+        imgs = re.findall(r'src="(/plans/[^"]+\.svg)"', h)
+        assert len(plans) == len(imgs) == len(set(imgs)) >= 3, (w, l, imgs)
+        assert f"<title>{w}x{l} Bedroom Layout: {len(plans)} Plans" in h
+        for plan, img in zip(plans, imgs):
+            s = json.loads(base64.b64decode(H.unescape(plan)))
+            assert sorted((s["W"], s["L"])) == sorted((w * 12, l * 12)), (w, l)
+            assert f"-{s['bed']}-" in img
+            svg = (DIST / img.strip("/")).read_text()
+            assert svg.startswith("<svg xmlns=") and "NaN" not in svg
+
+
+def test_room_plans_never_overlap_and_say_when_they_are_tight():
+    for w, l in build.ROOMS:
+        h = (DIST / "rooms" / f"{w}x{l}-bedroom" / "index.html").read_text()
+        plans = build.room_plans(w, l)
+        assert all(p["v"]["level"] != "no" for p in plans), (w, l)
+        assert h.count("Tight: at least one walkway") == sum(p["v"]["level"] == "tight" for p in plans)
 
 
 def test_size_pages_link_to_their_frame_page():
