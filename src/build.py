@@ -752,23 +752,30 @@ def best_bed(w, l):
     return max(ok, key=lambda b: (b["w"] * b["l"], b["w"])) if ok else None
 
 
-LAYOUT_SETS = [("nightstands", "dresser", "desk"), ("nightstands", "dresser"), ("nightstands",)]
-LAYOUT_NAMES = {("nightstands", "dresser", "desk"): "two nightstands, a 60 in dresser and a 48 in desk",
-                ("nightstands", "dresser"): "two nightstands and a 60 in dresser",
-                ("nightstands",): "two nightstands"}
+# Furniture sets tried in every room page, and how each plan is titled and described.
+PLAN_SETS = {
+    "bed": ((), "just the bed", ""),
+    "ns": (("nightstands",), "two nightstands", ""),
+    "ns-dresser": (("nightstands", "dresser"), "two nightstands and a 60 in dresser", " and a dresser"),
+    "ns-wardrobe": (("nightstands", "wardrobe"), "two nightstands and a 40 in wardrobe", " and a wardrobe"),
+    "ns-desk": (("nightstands", "desk"), "two nightstands and a 48 in desk", " and a desk"),
+    "ns-dresser-desk": (("nightstands", "dresser", "desk"), "two nightstands, a 60 in dresser and a 48 in desk", ", a dresser and a desk"),
+}
 
 
 def room_layouts():
     """Every standard bed with each furniture set, placed by the same planner code the browser uses.
-    The door is tried on each wall (corner and middle) and the best result kept, since a door can be moved in the planner."""
+    Both headboard walls are tried, and the door on each wall (corner and middle): the best result is kept, since a door can be moved in the planner."""
     beds = [b["id"] for b in sorted((x for x in BEDS if x["group"] == "standard"), key=lambda x: -(x["w"] * x["l"]))]
-    jobs = [{"key": f"{w}x{l}", "W": w * 12, "L": l * 12, "beds": beds, "sets": [list(x) for x in LAYOUT_SETS]} for w, l in ROOMS]
+    jobs = [{"key": f"{w}x{l}", "walls": [[w * 12, l * 12]] + ([[l * 12, w * 12]] if w != l else []), "beds": beds,
+             "sets": {k: list(v[0]) for k, v in PLAN_SETS.items()}} for w, l in ROOMS]
     js = """const P=require(process.argv[1]);const jobs=JSON.parse(require('fs').readFileSync(0,'utf8'));const out={};
-const R={good:0,tight:1,no:2};
-for(const j of jobs){out[j.key]=[];for(const set of j.sets)for(const bed of j.beds){let best=null;
-for(const wall of ['left','right','bottom'])for(const at of [1,0.5]){const s={W:j.W,L:j.L,bed:bed,frame:'2x2',door:{wall:wall,at:at,w:32},items:[]};
-set.forEach(k=>P.add(s,k));const v=P.verdict(s,'in');if(!best||R[v.level]<R[best.v.level])best={set:set,s:s,v:v};}
-out[j.key].push(best);}}
+const R={good:0,tight:1,no:2};const low=v=>Math.min(...v.gaps.map(g=>g.gap));
+for(const j of jobs){out[j.key]=[];for(const [name,set] of Object.entries(j.sets))for(const bed of j.beds){let best=null;
+for(const [W,L] of j.walls)for(const wall of ['left','right','bottom'])for(const at of [1,0.5]){const s={W:W,L:L,bed:bed,frame:'2x2',door:{wall:wall,at:at,w:32},items:[]};
+set.forEach(k=>P.add(s,k));const v=P.verdict(s,'in');const d=best?R[v.level]-R[best.v.level]:-1;
+if(d<0||(d===0&&low(v)>low(best.v)+0.5))best={set:name,s:s,v:v};}
+best.svg=P.draw(best.s,'in','p');out[j.key].push(best);}}
 process.stdout.write(JSON.stringify(out));"""
     res = subprocess.run(["node", "-e", js, str(ROOT / "static" / "planner.js")], input=json.dumps(jobs),
                          capture_output=True, text=True, check=True)
@@ -792,46 +799,79 @@ def _tries(w, l):
     return _LAYOUTS[f"{w}x{l}"]
 
 
-def pick_layout(w, l, sets=(("nightstands", "dresser"), ("nightstands",))):
-    """Biggest bed that still leaves every walkway comfortable with the first furniture set that works; else the first tight one."""
-    tries = _tries(w, l)
-    for level in ("good", "tight"):
-        for want in sets:
-            for t in tries:  # beds biggest first
-                if tuple(t["set"]) == want and t["v"]["level"] == level:
-                    return t
+def pick_layout(w, l, name, levels=("good",), skip=()):
+    """Biggest bed that works with a furniture set, leaving out the sizes in skip."""
+    for level in levels:
+        for t in _tries(w, l):  # beds biggest first
+            if t["set"] == name and t["v"]["level"] == level and t["s"]["bed"] not in skip:
+                return t
     return None
 
 
-def layout_section(w, l, a):
-    pick = pick_layout(w, l)
-    if not pick:
-        return ""
-    bed = BY_ID[pick["s"]["bed"]]
-    names = LAYOUT_NAMES[tuple(pick["set"])]
-    link = "/room-planner/?plan=" + base64.b64encode(json.dumps(pick["s"], separators=(",", ":"), ensure_ascii=False).encode()).decode()
-    gaps = "".join(f'<li data-level="{g["level"]}"><span>{e(g["label"][0].upper() + g["label"][1:])}{(" (" + g["bedSide"] + ")") if g.get("bedSide") and g["bedSide"] != "foot" else ""}</span>'
-                   f'<b>{inches(g["gap"])}</b></li>' for g in pick["v"]["gaps"])
-    good = pick["v"]["level"] == "good"
-    text = (f"The biggest bed that leaves room for {names} in {a} {w}×{l} room is {an(bed_lower(bed))} on a slim frame. "
-            + ("Placed by the same planner you can use yourself, every walkway stays at 24 in or more." if good
-               else f"Placed by the same planner you can use yourself, it fits with {pick['v']['head'].split(', ', 1)[-1]}: {pick['v']['line']}"))
-    big = best_bed(w, l)
-    if big and big["id"] != bed["id"]:
-        text += (f" {An(bed_lower(big))} also fits this room on its own, but with {'the dresser' if len(pick['set']) > 1 else 'two nightstands'} "
-                 f"some walkway drops under 24 in wherever the door is.")
-    desk = pick_layout(w, l, sets=(LAYOUT_SETS[0],))
-    if desk and desk["v"]["level"] == "good":
-        db = BY_ID[desk["s"]["bed"]]
-        text += (" A 48 in desk fits as well." if db["id"] == bed["id"] else
-                 f" Want a 48 in desk too? In the automatic layout, {an(bed_lower(db))} is the biggest bed that keeps every walkway comfortable; arranging the pieces by hand may fit more.")
-    else:
-        text += " In the automatic layout, a desk as well blocks a walkway."
-    return f'''<section class="wrap section" style="padding-top:0">
-  <h2 style="margin-bottom:12px">Furnishing {a} {w}×{l} bedroom</h2>
-  <div class="prose"><p>{e(text)}</p></div>
-  <ul class="pv-list layout-gaps">{gaps}</ul>
-  <p><a href="{e(link)}">Open this layout in the room planner</a> to move the pieces, change the door or add a wardrobe.</p>
+def room_plans(w, l):
+    """Three or four different plans for a room: biggest bed first, then the biggest bed for each furniture set.
+    No size appears more than twice, so a large room also shows plans for smaller beds."""
+    plans = []
+
+    def take(*names, levels=("good",)):
+        used = [p["s"]["bed"] for p in plans]
+        skip = {b for b in used if used.count(b) >= 2}
+        if skip & {"king", "california-king"}:
+            skip |= {"king", "california-king"}
+        for n in names:
+            t = pick_layout(w, l, n, levels, skip)
+            if t and t not in plans:
+                plans.append(t)
+                return
+    take("ns", "bed")
+    take("ns-dresser")
+    take("ns-dresser-desk")
+    take("ns-wardrobe")
+    take("ns-desk")
+    if len(plans) < 3:
+        for n in ("ns", "ns-wardrobe", "ns-desk", "ns-dresser", "bed"):
+            if len(plans) < 3 and n not in [p["set"] for p in plans]:
+                take(n, levels=("good", "tight"))
+    return plans[:4]
+
+
+def plan_link(s):
+    return "/room-planner/?plan=" + base64.b64encode(json.dumps(s, separators=(",", ":"), ensure_ascii=False).encode()).decode()
+
+
+def plan_slug(w, l, t):
+    return f"{w}x{l}-bedroom-layout-{t['s']['bed']}-{t['set']}"
+
+
+def plan_files():
+    """Each plan as its own SVG file, so image search can find it and the page stays light."""
+    return {f"{plan_slug(w, l, t)}.svg": t["svg"] for w, l in ROOMS for t in room_plans(w, l)}
+
+
+def plans_section(w, l, a):
+    cards = ""
+    plans = room_plans(w, l)
+    for n, t in enumerate(plans, 1):
+        s, v, bed = t["s"], t["v"], BY_ID[t["s"]["bed"]]
+        _, names, extra = PLAN_SETS[t["set"]]
+        title = f"{bed['name']} bed{extra}"
+        wall = "" if w == l else f" Headboard on the {s['W'] // 12} ft wall."
+        gaps = "".join(f'<li data-level="{g["level"]}"><span>{e(g["label"][0].upper() + g["label"][1:])}{(" (" + g["bedSide"] + ")") if g.get("bedSide") and g["bedSide"] != "foot" else ""}</span>'
+                       f'<b>{inches(g["gap"])}</b></li>' for g in v["gaps"])
+        note = "Every walkway is comfortable." if v["level"] == "good" else "Tight: at least one walkway is under the comfortable size."
+        vw, vh = (round(92 + x * 4.5) for x in (s["W"], s["L"]))
+        alt = f"{w}x{l} bedroom layout with {an(bed_lower(bed))} bed" + (f" and {names}" if t["set"] != "bed" else "") + ", top view drawn to scale"
+        cards += f'''<li class="plan">
+  <h3>{n}. {e(title)}</h3>
+  <img src="/plans/{plan_slug(w, l, t)}.svg" width="{vw}" height="{vh}" alt="{e(alt)}"{' loading="lazy"' if n > 1 else ""}>
+  <p>{e(bed["name"])} on a slim frame with {names}.{wall} {note}</p>
+  <ul class="pv-list">{gaps}</ul>
+  <p><a href="{e(plan_link(s))}" rel="nofollow">Edit this plan in the room planner</a></p>
+</li>'''
+    return f'''<section class="wrap section" id="plans" style="padding-top:0">
+  <h2 style="margin-bottom:12px">{len(plans)} ways to lay out {a} {w}×{l} bedroom</h2>
+  <p>Drawn to scale, with the door where it leaves the most room. Open any plan to move the pieces, change the door or type your exact size.</p>
+  <ol class="plans plans-{len(plans)}">{cards}</ol>
 </section>'''
 
 
@@ -890,9 +930,13 @@ def room_page(w, l):
                 f"A queen (60 × 80 in) leaves {room_facts(BY_ID['queen'], w, l)}{q_where}."))
     faq_block, faq_schema = faq_html(f"room-{w}x{l}", faq)
     body = f'''<section class="wrap" style="padding-top:8px">
-  <h1>What size bed fits {a} {w}×{l} room?</h1>
+  <h1>{w}×{l} bedroom layout: what size bed fits?</h1>
   <p class="lead">{e(lead)} That room has {w * l} sq ft of floor.</p>
   {f'<p>{e(ROOM_NOTES[(w, l)])}</p>' if (w, l) in ROOM_NOTES else ""}
+</section>
+{plans_section(w, l, a)}
+<section class="wrap section" style="padding-top:0">
+  <h2 style="margin-bottom:12px">Try another mattress in this room</h2>
   {tool("room-tool", start, *(oriented(best, w, l) if best else (w, l)))}
 </section>
 {ad("room-1")}
@@ -902,10 +946,11 @@ def room_page(w, l):
   <div class="table-wrap"><table><thead><tr><th>Size</th><th class="hide-sm">Mattress</th>{"" if square else "<th>Headboard wall</th>"}<th>Each side</th><th>At the foot</th><th>Verdict</th></tr></thead><tbody>{rows}</tbody></table></div>
   <p class="fine">{"" if square else "Each bed is on the wall that leaves more space. "}Comfortable means 24 in beside the bed and 30 in at the foot.</p>
   {room_neighbors(w, l)}
-</section>
-{layout_section(w, l, a)}'''
-    return Page(f"/rooms/{w}x{l}-bedroom/", f"What Size Bed Fits {a} {w}x{l} Room? | bedsizer",
-                (lambda d: d if len(d) <= 160 else f"{lead} See every size drawn to scale.")(f"{lead} See every mattress size drawn inside {a} {w} by {l} foot bedroom."),
+</section>'''
+    n = len(room_plans(w, l))
+    biggest = f"{an(best['name'])} is the largest bed that fits comfortably" if best else "even a twin is tight"
+    return Page(f"/rooms/{w}x{l}-bedroom/", f"{w}x{l} Bedroom Layout: {n} Plans and What Size Bed Fits | bedsizer",
+                f"{n} {w}x{l} bedroom layouts drawn to scale, with every walkway measured. In {a} {w} × {l} ft room {biggest}.",
                 body, schema=faq_schema, crumbs=[("Room sizes", "/rooms/"), (f"{w}×{l} room", f"/rooms/{w}x{l}-bedroom/")])
 
 FRAMES = [("Mattress only", 0, 0), ("Slim metal or platform frame", 2, 2), ("Upholstered platform bed", 4, 4),
@@ -2527,6 +2572,9 @@ def build():
         target = DIST / path.strip("/") / "index.html" if path != "/" else DIST / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(doc, encoding="utf-8")
+    (DIST / "plans").mkdir()
+    for name, svg in plan_files().items():
+        (DIST / "plans" / name).write_text(svg, encoding="utf-8")
     for f in ROOT.joinpath("static").iterdir():
         shutil.copy(f, DIST / f.name)
     hashes = {p.path: fingerprint(out_html[p.path]) for p in pages}

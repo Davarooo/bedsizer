@@ -112,3 +112,8 @@ Push a `main` → GitHub Actions construye (`python src/build.py`), corre `pytes
 - src/editorial_more.py: respuesta + FAQ en 14 comparaciones (COMPARE_MORE, se mezcla con EDITORIAL), nota propia en 16 cuartos (ROOM_NOTES) y en 6 marcos por tamaño (FRAME_NOTES).
 - About con "Who runs it" (bedsizer team), contacto, privacidad y términos ampliados. La privacidad menciona el mensaje de consentimiento de Google: activarlo en AdSense antes de mostrar anuncios.
 - Similitud (5-gramas en main): páginas >= 0,50 de 37 a 12 (solo cuartos, por la herramienta y la tabla).
+
+## 2 ene 2027: planos en las páginas de cuartos (borrador, sin publicar)
+- Diagnóstico con Search Console del 31 dic: 2 clics, ~11.000 impresiones y posición media 60 en 28 días; 0 enlaces externos. El problema es la posición, no los textos.
+- Las 16 páginas de cuartos apuntaban a "what size bed fits in a 10x10 room" (10-100 búsquedas al mes en EE. UU.); la gente busca "10x10 bedroom layout" (100-1.000).
+- Cambio: título y H1 "10x12 Bedroom Layout", y 3 o 4 planos a escala por cuarto en vez de la sección "Furnishing". `PLAN_SETS`, `room_plans()` y `plans_section()` en build.py; los dibujos los hace planner.js y salen como archivos /plans/*.svg. URL sin cambios.
